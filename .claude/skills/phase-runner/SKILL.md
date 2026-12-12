@@ -54,6 +54,8 @@ After every 3 cards and after the last one:
 The same problem defeated three attempts, or a hard rule in `CLAUDE.md` would have to be
 broken: write the blocker and what was tried to `plan/STATE.md`, commit the working state,
 create `plan/state/phase-N.blocked`, and stop.
+Running low on budget or turns is never a blocker: commit, update `plan/STATE.md` and
+stop without the blocked file. The driver starts a fresh session that continues.
 
 ## Advisor use
 Consult the advisor only for a major or hard-to-reverse decision or a failure that

@@ -45,6 +45,7 @@ LEDGER="$LOG_DIR/ledger.tsv"
 LAST_OUT=""
 LAST_RC=0
 LAST_SUBTYPE=""
+LAST_COST=0
 
 # ---- helpers ---------------------------------------------------------------------
 log() { printf '%s  %s\n' "$(date '+%F %T')" "$*" | tee -a "$LOG_DIR/driver.log"; }
@@ -76,7 +77,7 @@ phase_cap() {
 phase_prompt() {
   local n="$1" note="${2:-}"
   local done_when="Phase $n of plan/BACKLOG.md is finished: every task under the Phase $n heading is ticked, the gate command named in that phase printed GATE PASS in this conversation, the work is committed on the overnight branch, plan/STATE.md is updated, and the file plan/state/phase-$n.done exists. Or the phase is honestly blocked: plan/state/phase-$n.blocked exists and plan/STATE.md explains the blocker."
-  local how="To get there, read CLAUDE.md, plan/STATE.md and only the Phase $n section of plan/BACKLOG.md, then follow the phase-runner skill. Do not start any other phase. $note"
+  local how="To get there, read CLAUDE.md, plan/STATE.md and only the Phase $n section of plan/BACKLOG.md, then follow the phase-runner skill. Do not start any other phase. Running low on budget or turns is not a blocker: commit the working state, update plan/STATE.md and stop without creating the blocked file; the driver starts another session. $note"
   if [[ "$USE_GOAL" == "1" ]]; then
     printf '/goal %s %s Or stop after %s turns.' "$done_when" "$how" "${PHASE_TURNS[$n]}"
   else
@@ -109,6 +110,7 @@ run_claude() {
   LAST_SUBTYPE="$(json_field subtype "$LAST_OUT")"
   # No readable cost means the session was cut off: assume it used its whole cap.
   [[ -z "$cost" ]] && cost="$budget"
+  LAST_COST="$cost"
 
   printf '%s\t%s\t%s\t%s\t%s\n' "$(date -Is)" "$label" "$cost" "${turns_used:-?}" \
     "exit=$LAST_RC error=${is_error:-unknown} ${LAST_SUBTYPE:-}" >>"$LEDGER"
@@ -133,6 +135,13 @@ push_progress() {
   else
     log "push failed (see $LOG_DIR/push.log); carrying on"
   fi
+}
+
+# True when the last session stopped on its own caps: a max_* result, or 90% or more of
+# its budget spent. A blocked marker written then is a budget stop, not a real blocker.
+ran_out_of_budget() {
+  [[ "$LAST_SUBTYPE" == *max_* ]] && return 0
+  awk -v cost="$LAST_COST" -v cap="$1" 'BEGIN { exit !(cost >= 0.9 * cap) }'
 }
 
 # After a session that failed for a reason other than its own caps, wait: the usual
@@ -164,6 +173,12 @@ run_phase() {
     run_claude "phase-$n-session-$attempt" "$cap" "${PHASE_TURNS[$n]}" "$(phase_prompt "$n" "$note")"
 
     if [[ -f "plan/state/phase-$n.blocked" ]]; then
+      if (( attempt < ATTEMPTS )) && ran_out_of_budget "$cap"; then
+        log "phase $n marked blocked after spending \$$LAST_COST of its \$$cap cap; treating it as a budget stop and retrying"
+        rm -f "plan/state/phase-$n.blocked"
+        note="Your previous session ran out of budget and marked the phase blocked; the driver removed that marker because a budget limit is not a blocker. Continue from plan/STATE.md and the git log; do not start over."
+        continue
+      fi
       log "phase $n reported a blocker; see plan/STATE.md"
       return 1
     fi
