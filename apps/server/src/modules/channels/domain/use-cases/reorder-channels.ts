@@ -42,6 +42,10 @@ export function reorderChannels(
       }),
     );
     const byId = new Map(visible.map((channel) => [channel.id, channel]));
-    return toChannelList(request.channelIds.flatMap((id) => byId.get(id) ?? []));
+    return toChannelList(
+      deps,
+      caller.userId,
+      request.channelIds.flatMap((id) => byId.get(id) ?? []),
+    );
   });
 }

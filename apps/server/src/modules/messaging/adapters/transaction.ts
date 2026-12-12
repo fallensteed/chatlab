@@ -5,6 +5,7 @@ import type { RealtimeBus } from '../../realtime';
 import { createScopeReader } from '../../servers';
 import type { RunInTransaction } from '../domain/ports';
 import { createMessageRepo } from './message-repo';
+import { createReadStateRepo } from './read-state-repo';
 
 /** Opens a database transaction that also publishes to the bus, so both commit or neither does. */
 export function createTransactionRunner(
@@ -17,6 +18,7 @@ export function createTransactionRunner(
         servers: createScopeReader(tx),
         channels: createChannelScopeReader(tx),
         messages: createMessageRepo(tx),
+        readState: createReadStateRepo(tx),
         recordAudit: (entry) => recordAudit(tx, entry),
         publish: (notification) => bus.publish(tx, notification),
       }),

@@ -5,7 +5,7 @@ import { connectDatabase, type Database } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
-import { createMessaging } from './modules/messaging';
+import { createMessaging, createReadStateReader } from './modules/messaging';
 import { createPgBus } from './modules/realtime';
 import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
@@ -18,6 +18,7 @@ function createFeatureModules(config: Config, db: Database, identity: Identity) 
   const channels = createChannels(db, {
     ...session,
     channelWriteRateLimitPerMinute: config.channelWriteRateLimitPerMinute,
+    readState: createReadStateReader(db),
   });
   const servers = createServers(db, {
     ...session,
@@ -29,7 +30,15 @@ function createFeatureModules(config: Config, db: Database, identity: Identity) 
     connectionString: config.databaseUrl,
     onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
   });
-  return { channels, servers, messaging: createMessaging(db, { ...session, bus }) };
+  return {
+    channels,
+    servers,
+    messaging: createMessaging(db, {
+      ...session,
+      bus,
+      sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
+    }),
+  };
 }
 
 /**

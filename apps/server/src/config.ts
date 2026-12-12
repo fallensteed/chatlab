@@ -5,6 +5,7 @@ const DEFAULT_PORT = 13000; // ADR-007
 const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 20;
 const DEFAULT_INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE = 10;
 const DEFAULT_CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE = 20;
+const DEFAULT_MESSAGE_SEND_RATE_LIMIT_PER_MINUTE = 60; // ADR-019 item 7
 const MAX_PORT = 65535;
 
 const booleanText = z.enum(['true', 'false']).transform((text) => text === 'true');
@@ -25,6 +26,9 @@ const environmentSchema = z.object({
   ),
   CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE: positiveInteger.default(
     DEFAULT_CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE,
+  ),
+  MESSAGE_SEND_RATE_LIMIT_PER_MINUTE: positiveInteger.default(
+    DEFAULT_MESSAGE_SEND_RATE_LIMIT_PER_MINUTE,
   ),
   APP_ADMIN_SUBJECTS: z.string().default(''),
   APP_ADMIN_CLAIM: z.string().min(1).optional(),
@@ -51,6 +55,7 @@ export interface Config {
   authRateLimitPerMinute: number;
   inviteAcceptRateLimitPerMinute: number;
   channelWriteRateLimitPerMinute: number;
+  messageSendRateLimitPerMinute: number;
   /** Who is an app-wide admin: listed subjects, or a claim holding a value. */
   appAdmin: AppAdminConfig;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
@@ -83,6 +88,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     authRateLimitPerMinute: values.AUTH_RATE_LIMIT_PER_MINUTE,
     inviteAcceptRateLimitPerMinute: values.INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE,
     channelWriteRateLimitPerMinute: values.CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE,
+    messageSendRateLimitPerMinute: values.MESSAGE_SEND_RATE_LIMIT_PER_MINUTE,
     appAdmin: {
       subjects: splitList(values.APP_ADMIN_SUBJECTS),
       ...(values.APP_ADMIN_CLAIM !== undefined && { claim: values.APP_ADMIN_CLAIM }),

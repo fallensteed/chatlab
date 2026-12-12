@@ -8,11 +8,11 @@ import { createTransactionRunner } from './adapters/transaction';
 import { registerChannelMemberRoutes } from './http/channel-members';
 import { registerChannelRoutes } from './http/channels';
 import type { ChannelRouteDependencies } from './http/route-support';
-import type { ChannelScopeReader } from './domain/ports';
+import type { ChannelScopeReader, ReadStateReader } from './domain/ports';
 
 export { channel, channelMember } from './adapters/schema';
 export { loadChannelScope, type ChannelScope } from './domain/scope';
-export type { ChannelScopeReader } from './domain/ports';
+export type { ChannelScopeReader, ReadProgress, ReadStateReader } from './domain/ports';
 
 /** The read-only channel facts other modules need for permission checks. */
 export function createChannelScopeReader(handle: Queryable): ChannelScopeReader {
@@ -28,6 +28,8 @@ export interface ChannelsOptions {
   sessionOf: SessionOf;
   /** Creating or renaming channels per user per minute. */
   channelWriteRateLimitPerMinute: number;
+  /** Where `channel.list` gets lastReadSeq and unreadCount; messaging implements it. */
+  readState: ReadStateReader;
   now?: () => Date;
 }
 
@@ -40,7 +42,11 @@ export interface Channels {
 /** Wires the channel use cases to the database and registers their routes. */
 export function createChannels(db: Database, options: ChannelsOptions): Channels {
   const now = options.now ?? (() => new Date());
-  const channels = { inTransaction: createTransactionRunner(db), now };
+  const channels = {
+    inTransaction: createTransactionRunner(db),
+    readState: options.readState,
+    now,
+  };
   const writeLimiter = createUserRateLimiter({
     limitPerMinute: options.channelWriteRateLimitPerMinute,
     now,

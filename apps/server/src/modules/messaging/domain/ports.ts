@@ -1,5 +1,5 @@
 import type { AuditWrite, ScopeReader } from '../../servers';
-import type { ChannelScopeReader } from '../../channels';
+import type { ChannelScopeReader, ReadStateReader } from '../../channels';
 import type { Notification } from '../../realtime';
 import type { MessageRecord, TimelineEventType } from './message';
 
@@ -50,6 +50,20 @@ export interface MessageRepo {
   listPage(channelId: string, page: HistoryPage): Promise<MessageRecord[]>;
 }
 
+/** Where one user has read up to in one channel. */
+export interface ReadTarget {
+  serverId: string;
+  channelId: string;
+  userId: string;
+  lastReadSeq: number;
+  now: Date;
+}
+
+export interface ReadStateRepo extends ReadStateReader {
+  /** Moves the user's read position forward; false when the stored one is already at or past it. */
+  advance(target: ReadTarget): Promise<boolean>;
+}
+
 /** What `TimelineReader` returns for one event: its reference and the message as it is now. */
 export interface TimelineEvent {
   seq: number;
@@ -72,6 +86,7 @@ export interface MessagingTransaction {
   servers: ScopeReader;
   channels: ChannelScopeReader;
   messages: MessageRepo;
+  readState: ReadStateRepo;
   recordAudit(entry: AuditWrite): Promise<void>;
   /** Publishes in this transaction: subscribers hear of it only if it commits. */
   publish(notification: Notification): Promise<void>;

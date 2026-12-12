@@ -1,3 +1,4 @@
+import { createReadStateReader } from '../../src/modules/messaging';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { createChannels } from '../../src/modules/channels';
@@ -26,7 +27,11 @@ type Identity = ReturnType<typeof createIdentity>;
 
 async function wiredApp(db: Database, identity: Identity, hook?: MembershipEndedHook) {
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
-  const channels = createChannels(db, { ...options, channelWriteRateLimitPerMinute: 500 });
+  const channels = createChannels(db, {
+    ...options,
+    channelWriteRateLimitPerMinute: 500,
+    readState: createReadStateReader(db),
+  });
   const servers = createServers(db, {
     ...options,
     creationPolicy: { current: () => Promise.resolve('everyone') },

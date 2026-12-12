@@ -71,11 +71,17 @@ describe('loadConfig', () => {
       AUTH_RATE_LIMIT_PER_MINUTE: '5',
       INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE: '3',
       CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE: '7',
+      MESSAGE_SEND_RATE_LIMIT_PER_MINUTE: '9',
     });
 
     expect(config.trustProxy).toBe(true);
     expect(config.authRateLimitPerMinute).toBe(5);
     expect(config.inviteAcceptRateLimitPerMinute).toBe(3);
     expect(config.channelWriteRateLimitPerMinute).toBe(7);
+    expect(config.messageSendRateLimitPerMinute).toBe(9);
+  });
+
+  it('limits message sends to 60 per minute unless configured', () => {
+    expect(loadConfig(validEnv).messageSendRateLimitPerMinute).toBe(60);
   });
 });

@@ -108,7 +108,20 @@ export interface ChannelsTransaction {
 
 export type RunInTransaction = <T>(work: (tx: ChannelsTransaction) => Promise<T>) => Promise<T>;
 
+/** How far a user has read a channel and how many live messages lie beyond it. */
+export interface ReadProgress {
+  lastReadSeq: number;
+  unreadCount: number;
+}
+
+/** Implemented by messaging (ADR-019 item 5): one query over the caller's visible channels. */
+export interface ReadStateReader {
+  /** Progress per channel id; a channel the user never read maps to 0 and all its live messages. */
+  progressIn(userId: string, channelIds: string[]): Promise<Map<string, ReadProgress>>;
+}
+
 export interface ChannelsDependencies {
   inTransaction: RunInTransaction;
+  readState: ReadStateReader;
   now: () => Date;
 }

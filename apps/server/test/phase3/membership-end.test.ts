@@ -1,3 +1,4 @@
+import { createReadStateReader } from '../../src/modules/messaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createChannels } from '../../src/modules/channels';
@@ -29,6 +30,7 @@ describe('membership end and private channels', () => {
   const realHook = () =>
     createChannels(database.db, {
       channelWriteRateLimitPerMinute: 5,
+      readState: createReadStateReader(database.db),
       requireSession: () => Promise.resolve(),
       sessionOf: () => {
         throw new Error('unused');

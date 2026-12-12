@@ -1,3 +1,4 @@
+import { createReadStateReader } from '../../../src/modules/messaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -39,6 +40,7 @@ describe('channels', () => {
     const channels = createChannels(database.db, {
       ...options,
       channelWriteRateLimitPerMinute: WRITE_LIMIT,
+      readState: createReadStateReader(database.db),
       now: () => new Date('2026-03-01T12:00:00Z'),
     });
     const servers = createServers(database.db, {

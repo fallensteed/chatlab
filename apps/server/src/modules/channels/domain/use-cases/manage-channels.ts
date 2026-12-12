@@ -13,7 +13,12 @@ import {
   type AuditWrite,
   type Caller,
 } from '../../../servers';
-import type { ChannelRecord, ChannelsDependencies, ChannelsTransaction } from '../ports';
+import type {
+  ChannelRecord,
+  ChannelsDependencies,
+  ChannelsTransaction,
+  ReadProgress,
+} from '../ports';
 import { loadChannelScope } from '../scope';
 
 const MAX_LIVE_CHANNELS = 500; // ADR-018 item 7
@@ -29,13 +34,22 @@ export function toChannelView(channel: ChannelRecord): ChannelView {
   };
 }
 
-/** Lists channels with read state; read state is not tracked before Phase 5, so it is 0. */
-export function toChannelList(channels: ChannelRecord[]): ChannelListResponse {
+const NOTHING_READ: ReadProgress = { lastReadSeq: 0, unreadCount: 0 };
+
+/** Lists channels in the given order with the caller's read progress on each. */
+export async function toChannelList(
+  deps: ChannelsDependencies,
+  userId: string,
+  channels: ChannelRecord[],
+): Promise<ChannelListResponse> {
+  const progress = await deps.readState.progressIn(
+    userId,
+    channels.map((channel) => channel.id),
+  );
   return {
     items: channels.map((channel) => ({
       ...toChannelView(channel),
-      lastReadSeq: 0,
-      unreadCount: 0,
+      ...(progress.get(channel.id) ?? NOTHING_READ),
     })),
   };
 }
@@ -78,7 +92,8 @@ export function listChannels(
   return deps.inTransaction(async (tx) => {
     const scope = await loadServerScope(tx.servers, serverId, caller.userId);
     requireAllowed(caller, 'channel.list', scope.facts);
-    return toChannelList(await tx.channels.listVisible(serverId, caller.userId));
+    const visible = await tx.channels.listVisible(serverId, caller.userId);
+    return toChannelList(deps, caller.userId, visible);
   });
 }
 

@@ -4,13 +4,18 @@ import type { Database, Queryable } from '../../src/db/client';
 import { createChannels } from '../../src/modules/channels';
 import { appUser, createIdentity, type Identity } from '../../src/modules/identity';
 import type { OidcClient } from '../../src/modules/identity/domain/ports';
-import { createMessaging, type Messaging } from '../../src/modules/messaging';
+import {
+  createMessaging,
+  createReadStateReader,
+  type Messaging,
+} from '../../src/modules/messaging';
 import { createPgBus, type Notification, type RealtimeBus } from '../../src/modules/realtime';
 import { createServers } from '../../src/modules/servers';
 import { membership } from '../../src/modules/servers/adapters/schema';
 import { PUBLIC_ORIGIN, testApp } from './app';
 import { databaseUrl, workerDatabaseName } from './db';
 
+const DEFAULT_SEND_LIMIT = 500;
 const ISSUER = 'https://issuer.example';
 const COOKIE = 'chatlab_session';
 const unusedOidc: OidcClient = {
@@ -59,17 +64,25 @@ async function listenOn(bus: RealtimeBus<Queryable>) {
   return { heard, stop };
 }
 
-function wireModules(database: TestDatabase, bus: RealtimeBus<Queryable>) {
+function wireModules(database: TestDatabase, bus: RealtimeBus<Queryable>, sendLimit: number) {
   const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
-  const channels = createChannels(database.db, { ...options, channelWriteRateLimitPerMinute: 50 });
+  const channels = createChannels(database.db, {
+    ...options,
+    channelWriteRateLimitPerMinute: 50,
+    readState: createReadStateReader(database.db),
+  });
   const servers = createServers(database.db, {
     ...options,
     creationPolicy: { current: () => Promise.resolve('everyone') },
     membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: 10,
   });
-  const messaging = createMessaging(database.db, { ...options, bus });
+  const messaging = createMessaging(database.db, {
+    ...options,
+    bus,
+    sendRateLimitPerMinute: sendLimit,
+  });
   return { identity, servers, channels, messaging };
 }
 
@@ -83,6 +96,19 @@ async function signInAs(identity: Identity, name: string): Promise<string> {
   });
   if (!result.ok) throw new Error('sign-in failed');
   return result.token;
+}
+
+async function userIdOf(db: Database, name: string): Promise<string> {
+  const [user] = await db.select().from(appUser).where(eq(appUser.displayName, name));
+  return user?.id ?? '';
+}
+
+async function setRoleOf(db: Database, serverId: string, name: string, role: string) {
+  const userId = await userIdOf(db, name);
+  await db
+    .update(membership)
+    .set({ role })
+    .where(and(eq(membership.serverId, serverId), eq(membership.userId, userId)));
 }
 
 async function callApp(
@@ -106,6 +132,7 @@ async function callApp(
 export async function messagingWorld(
   database: TestDatabase,
   wrapBus: (bus: RealtimeBus<Queryable>) => RealtimeBus<Queryable> = (bus) => bus,
+  sendRateLimitPerMinute = DEFAULT_SEND_LIMIT,
 ): Promise<MessagingWorld> {
   const connectionString = databaseUrl(
     database.adminUrl,
@@ -113,7 +140,11 @@ export async function messagingWorld(
   );
   const pgBus = createPgBus({ connectionString, onError: () => undefined });
   const { heard, stop } = await listenOn(pgBus);
-  const { identity, servers, channels, messaging } = wireModules(database, wrapBus(pgBus));
+  const { identity, servers, channels, messaging } = wireModules(
+    database,
+    wrapBus(pgBus),
+    sendRateLimitPerMinute,
+  );
   const app = await testApp({
     routes: (instance) => {
       servers.registerRoutes(instance);
@@ -121,23 +152,14 @@ export async function messagingWorld(
       messaging.registerRoutes(instance);
     },
   });
-  const userId = async (name: string): Promise<string> => {
-    const [user] = await database.db.select().from(appUser).where(eq(appUser.displayName, name));
-    return user?.id ?? '';
-  };
   return {
     app,
     messaging,
     heard,
     signIn: (name) => signInAs(identity, name),
     call: (token, method, url, payload) => callApp(app, token, method, url, payload),
-    userId,
-    async setRole(serverId, name, role) {
-      await database.db
-        .update(membership)
-        .set({ role })
-        .where(and(eq(membership.serverId, serverId), eq(membership.userId, await userId(name))));
-    },
+    userId: (name) => userIdOf(database.db, name),
+    setRole: (serverId, name, role) => setRoleOf(database.db, serverId, name, role),
     stop,
   };
 }

@@ -98,7 +98,7 @@ Reference: docs/workflows.md#message-module-messaging, docs/events.md#idempotenc
 Out of scope: read state, rate limits (P4-C4), sockets (P4-C5), uploads (Phase 5).
 - [x] done
 
-### [ ] P4-C4 Read state, unread counts and the send rate limit (P4-5, P4-6 send, P4-11 counts)
+### [x] P4-C4 Read state, unread counts and the send rate limit (P4-5, P4-6 send, P4-11 counts)
 Worker: implementer
 Files: apps/server/src/modules/messaging/domain/use-cases/read-state.ts, .../adapters/read-state-repo.ts,
 .../http/read-state.ts, apps/server/src/modules/channels/domain/ports.ts (ReadStateReader port),

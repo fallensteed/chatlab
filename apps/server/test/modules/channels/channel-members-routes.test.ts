@@ -1,3 +1,4 @@
+import { createReadStateReader } from '../../../src/modules/messaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -35,6 +36,7 @@ describe('channel members and private channel oversight', () => {
     const channels = createChannels(database.db, {
       ...options,
       channelWriteRateLimitPerMinute: 50,
+      readState: createReadStateReader(database.db),
     });
     const servers = createServers(database.db, {
       ...options,

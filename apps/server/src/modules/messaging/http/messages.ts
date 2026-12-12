@@ -10,6 +10,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { answering, callerOf } from '../../../http/use-case-routes';
+import type { UserRateLimiter } from '../../../http/user-rate-limit';
 import type { SessionHook, SessionOf } from '../../servers';
 import type { MessagingDependencies } from '../domain/ports';
 import { deleteMessage } from '../domain/use-cases/delete';
@@ -29,6 +30,7 @@ export interface MessageRouteDependencies {
   messaging: MessagingDependencies;
   requireSession: SessionHook;
   sessionOf: SessionOf;
+  sendLimiter: UserRateLimiter;
 }
 
 const routeOptions = (deps: MessageRouteDependencies, action: string) => ({
@@ -49,9 +51,10 @@ const registerChannelScoped: Register = (app, deps) => {
   );
   app.post(messagesPath, routeOptions(deps, 'message.send'), (request, reply) =>
     answering(async () => {
+      const caller = callerOf(request, deps.sessionOf);
+      deps.sendLimiter.hit(caller.userId);
       const { channelId } = channelParams.parse(request.params);
       const body = messageSendRequestSchema.parse(request.body);
-      const caller = callerOf(request, deps.sessionOf);
       const sent = await sendMessage(messaging, caller, channelId, body);
       return reply
         .status(sent.isNew ? CREATED : OK)
