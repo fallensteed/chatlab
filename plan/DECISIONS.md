@@ -138,6 +138,24 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   replacing it means replacing eslint, which ADR-008 requires. Scoped to this package, not
   to the licence, so a new Python-2.0 package still fails the gate and needs its own entry.
 
+- 2026-12-12, architect (P1-C2 ADR review against `plan/REFERENCES-notes.md`): ADR-001, 002,
+  006, 007, 008, 009, 010 and 011 unchanged (ADR-011 agrees with `#rfc-8252`). ADR-003, 004
+  and 005 get the clarifications below; ADR-015 and ADR-016 added. Keycloak specifics stay
+  unverified (`#keycloak-oidc-clients`) and are checked in P2-8. **Advisor consultation
+  on the whole design: pending (run by the orchestrator); outcome to be added here.**
+- 2026-12-12, architect, ADR-003 clarification. Layout `apps/server/src/modules/<module>/`
+  with `domain/` (pure rules, `ports.ts`, `use-cases/`), `adapters/`, `http/` and `index.ts`
+  as the only cross-module import. Modules form an acyclic order (audit, identity, servers,
+  channels, files, realtime, messaging, admin). Periodic jobs run in-process under a
+  PostgreSQL advisory lock. Reason: ADR-003 named the folders but not where orchestration
+  lives or how modules may call each other; without it the dependency rule cannot be linted.
+  Detail: `docs/architecture.md#3-inside-a-module-and-the-dependency-rule`.
+- 2026-12-12, architect, ADR-005 clarification. The cookie holds a random 256-bit session id;
+  PostgreSQL stores only its SHA-256. State-changing requests and the WebSocket upgrade also
+  require an `Origin` header equal to the configured public origin. Reason: a leaked session
+  table must not yield live sessions, and SameSite=Lax alone does not stop same-site
+  (sibling subdomain) requests.
+
 ## ADR-013 Gitleaks: two historic false positives ignored
 - 2026-12-12, for human review: gitleaks rule `curl-auth-user` flagged `curl -u "$(...)"` in
   commit 2fa49f4 (`scripts/sonar.sh:55`, `scripts/tests/sonar.test.sh:8`). Both lines build the
@@ -156,3 +174,39 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   default export).
 - Coverage excludes `src/**/*.d.mts` in `packages/tooling`: a declaration file with no runtime code.
 - `scripts/podman.sh` now refuses to run unless `chatlab_store_active` (ADR-012).
+
+## ADR-015 Permission model: fixed roles, deny by default
+- 2026-12-12, architect, proposed (for human review). Roles per Membership are a fixed list:
+  owner, admin, moderator, member (P3-5). Outside roles: non-member, and app admin (from a
+  configured claim or subject list, P2-4). One pure function decides every check from
+  (user, action id, scope); anything not granted by `docs/permissions.md` is denied.
+- No channel-level overrides and no private channels: every member can read every live
+  channel of the server. A later ADR may add overrides in a fixed order
+  (`plan/REFERENCES-notes.md#discord-permissions`).
+- App admin has no implicit access to server content. It acts on servers and users only
+  through `app.*` actions, each audited (P6-3).
+- Reason: the backlog asks for fixed roles and table-driven tests over every matrix cell;
+  overrides and admin bypass multiply cells and hide access. Rules out custom roles,
+  permission bitfields, numeric power levels (`#matrix-power-levels`) and admin bypass.
+
+## ADR-016 Realtime delivery and resume through a per-channel event log
+- 2026-12-12, architect, proposed; hard to reverse (adds a table and fixes the resume
+  contract), so it is the main subject of the Phase 1 advisor consultation.
+- Each channel row holds `last_seq`. A timeline change increments it under the row lock in
+  the same transaction, so per-channel commit order equals sequence order.
+- Every timeline change (message created, edited, deleted) appends one ChannelEvent row
+  (channel id, seq, type, payload) in that transaction. Message rows stay the source of
+  truth for history; ChannelEvent is the replay log, pruned after a window stated in
+  `docs/events.md`.
+- `RealtimeBus.publish(tx, ref)` issues `pg_notify` inside the transaction, delivered on
+  commit. The payload is a reference (scope, channel id, seq), never content: NOTIFY
+  payloads are capped (8000 bytes by default; to confirm in P4-2) and content must reach
+  only authorised sockets.
+- Each replica keeps one LISTEN connection, loads referenced events through the
+  `TimelineReader` port, and fills gaps from its last fanned-out seq per channel.
+- Resume: the client sends its last seq per channel; the server replays from ChannelEvent
+  within the window or answers RESYNC_REQUIRED. Server-scope events are not sequenced; the
+  client reloads server and channel lists after reconnecting.
+- Reason: one mechanism gives ordering, cross-replica fan-out and resume with PostgreSQL
+  alone (ADR-004). Rules out Redis or NATS, per-connection server queues
+  (`#zulip-events-system`), a global sequence, and replay of server-scope events.
