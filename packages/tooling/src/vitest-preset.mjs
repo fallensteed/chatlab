@@ -11,7 +11,7 @@ export function createVitestConfig({ environment = 'node', coverageExclude = [] 
         provider: 'v8',
         include: ['src/**'],
         exclude: coverageExclude,
-        reporter: ['text-summary', 'lcov'],
+        reporter: ['text-summary', 'lcov', 'json-summary'],
         thresholds: {
           lines: COVERAGE_THRESHOLD,
           branches: COVERAGE_THRESHOLD,

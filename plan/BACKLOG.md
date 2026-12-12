@@ -24,14 +24,14 @@ Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tas
       branches, functions, statements in every package.
       Accept: each package has at least one real, tested unit (for example id and pagination
       schemas in contracts, a health route in server, an app shell component in web).
-- [ ] P0-4 `scripts/dev.sh up|down|status`: sources `scripts/env.sh` and stops unless
+- [x] P0-4 `scripts/dev.sh up|down|status`: sources `scripts/env.sh` and stops unless
       `chatlab_store_active` (ADR-012); rootless podman, network `chatlab` with subnet
       `10.89.250.0/24` (ADR-007), PostgreSQL on the ADR-007 port with a named volume. Later
       phases add services to this script. `scripts/gate.sh` and `scripts/sonar.sh` source
       `env.sh` the same way.
       Accept: `./scripts/dev.sh up` twice in a row is harmless; `status` lists only `chatlab-*`;
       `podman volume inspect` shows the volume under `/srv/local/chatlab-data/podman/storage`.
-- [ ] P0-5 `scripts/gate.sh` exactly per the quality-gate skill (steps, log files, summary
+- [x] P0-5 `scripts/gate.sh` exactly per the quality-gate skill (steps, log files, summary
       lines, final `GATE PASS` or `GATE FAIL`, exit code).
 - [ ] P0-6 `scripts/sonar.sh up|down|scan|report`: SonarQube Community Build on the ADR-007
       port. First start: replace the default admin password, create a token, store both in

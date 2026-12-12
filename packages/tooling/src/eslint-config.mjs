@@ -8,7 +8,15 @@ export const MAX_FUNCTION_LINES = 40;
 
 /** Shared flat ESLint config: type-aware strict TypeScript plus sonarjs. */
 export const chatlabEslintConfig = tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', 'logs/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      'logs/**',
+      '**/*.sh',
+    ] /* shell scripts are not JavaScript */,
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   sonarjs.configs.recommended,

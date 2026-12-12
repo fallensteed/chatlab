@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs every package's tests with coverage; writes lines/branches/functions per package
+# to the gate summary and to logs/gate/coverage-summary.txt.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+source scripts/env.sh
+LOG_DIR="${GATE_LOG_DIR:-logs/gate}"
+
+rm -f packages/*/coverage/coverage-summary.json  # never report stale numbers
+status=0
+pnpm run test || status=$?
+
+summary=""
+for file in packages/*/coverage/coverage-summary.json; do
+  [[ -f "$file" ]] || continue
+  name="$(basename "$(dirname "$(dirname "$file")")")"
+  summary+="$(jq -r --arg name "$name" \
+    '.total | "\($name) \(.lines.pct)/\(.branches.pct)/\(.functions.pct)"' "$file")  "
+done
+echo "$summary" | tee "$LOG_DIR/coverage-summary.txt" >"$LOG_DIR/test.summary"
+exit "$status"
