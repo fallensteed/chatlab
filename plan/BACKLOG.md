@@ -41,9 +41,9 @@ Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tas
       the instance's own `/web_api` page; do not guess them. `report` prints at most 30 lines.
 - [x] P0-7 Secret scan (gitleaks), dependency audit (`pnpm audit`), licence check and Trivy
       file system scan wired into the gate as pinned containers or local binaries.
-- [ ] P0-8 Install `typescript-language-server` in user space so the typescript-lsp plugin
+- [x] P0-8 Install `typescript-language-server` in user space so the typescript-lsp plugin
       works. If that fails, note it in STATE and move on.
-- [ ] P0-9 `docs/README.md`: how to start services, run the gate, open SonarQube.
+- [x] P0-9 `docs/README.md`: how to start services, run the gate, open SonarQube.
 
 Exit: `./scripts/gate.sh --full` prints `GATE PASS` on the scaffold.
 

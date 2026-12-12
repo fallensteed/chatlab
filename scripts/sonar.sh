@@ -52,16 +52,22 @@ store_secret() {
   chmod 600 "$ENV_FILE"
 }
 
+# curl with basic-auth credentials ($1) read from a config on stdin, so they never appear in the process list.
+curl_as() {
+  local credentials="$1"; shift
+  printf 'user = "%s"\n' "$credentials" | curl -sS --fail-with-body -K - "$@"
+}
+
 # Calls the SonarQube web API with the admin token; extra curl arguments follow the path.
 api() {
   local path="$1"; shift
-  curl -sS --fail-with-body -u "$(env_value SONAR_TOKEN):" "$URL/api/$path" "$@"
+  curl_as "$(env_value SONAR_TOKEN):" "$URL/api/$path" "$@"
 }
 
 # Calls the web API with the admin password (used only while creating the token).
 api_as_admin() {
   local password="$1" path="$2"; shift 2
-  curl -sS --fail-with-body -u "admin:$password" "$URL/api/$path" "$@"
+  curl_as "admin:$password" "$URL/api/$path" "$@"
 }
 
 ensure_network() {
@@ -100,7 +106,7 @@ wait_until_up() {
 ensure_credentials() {
   [[ -n "$(env_value SONAR_TOKEN)" ]] && return
   local password
-  password="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')Aa1"
+  password="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')Aa1!"  # suffix satisfies SonarQube's password complexity rules
   api_as_admin admin users/change_password -X POST \
     --data-urlencode login=admin --data-urlencode previousPassword=admin \
     --data-urlencode "password=$password" >/dev/null
@@ -171,7 +177,7 @@ scan() {
   require_chatlab_store
   [[ -n "$(env_value SONAR_TOKEN)" ]] || { echo "No SONAR_TOKEN: run ./scripts/sonar.sh up first." >&2; exit 1; }
   mkdir -p "$WORK_DIR"
-  podman run --rm --network "$NETWORK" -v "$PWD:/usr/src:z" \
+  podman run --rm --userns=keep-id --network "$NETWORK" -v "$PWD:/usr/src:z" \
     -e "SONAR_HOST_URL=$INTERNAL_URL" -e "SONAR_TOKEN=$(env_value SONAR_TOKEN)" \
     "$SCANNER_IMAGE" -Dsonar.working.directory="/usr/src/$WORK_DIR"
   wait_for_analysis

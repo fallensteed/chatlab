@@ -6,7 +6,7 @@ export const MAX_PAGE_SIZE = 100;
 export const DEFAULT_PAGE_SIZE = 50;
 
 /** Identifier of any stored entity (UUID). */
-export const idSchema = z.string().uuid();
+export const idSchema = z.uuid();
 export type Id = z.infer<typeof idSchema>;
 
 /** Cursor pagination request; `limit` is coerced so query strings work. */

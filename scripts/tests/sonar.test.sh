@@ -5,7 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 source scripts/env.sh
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
-api() { curl -sS -u "$(grep '^SONAR_TOKEN=' .env.local | cut -d= -f2-):" "http://127.0.0.1:19000/api/$1"; }
+api() { printf 'user = "%s:"\n' "$(grep '^SONAR_TOKEN=' .env.local | cut -d= -f2-)" | curl -sS -K - "http://127.0.0.1:19000/api/$1"; }
 
 ./scripts/sonar.sh up >/dev/null
 ./scripts/sonar.sh up >/dev/null || fail "second up must be harmless"
