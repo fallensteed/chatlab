@@ -340,3 +340,34 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   alone (ADR-004). Rules out Redis or NATS, per-connection server queues
   (`#zulip-events-system`), a PostgreSQL SEQUENCE or global sequence, content in the log or
   in NOTIFY, and replay of server- or user-scope events.
+
+## ADR-017 Identity implementation choices (Phase 2)
+- 2026-12-12, architect, for human review. None is hard to reverse; no advisor consultation.
+  1. OIDC client: `openid-client` (MIT) behind an `OidcClient` port in identity; the in-process
+     mock issuer for tests signs tokens with `jose` (MIT). Discovery runs lazily on the first
+     login and is cached; failure answers `UNAVAILABLE`. Issuer URLs must be HTTPS, except a
+     loopback host (127.0.0.1, localhost) for dev and tests. Claims come from the ID token only
+     (no userinfo call). Confidential client (client_secret_basic) when a secret is configured,
+     public client otherwise; PKCE S256 always.
+  2. Callback query is not strict (issuers add `session_state`, `iss`); every failure redirects
+     to `/signin-failed` and is audited as `auth.signin.failed` with a reason, never a 400.
+  3. Sign-out is local: revoke the session and clear the cookie. No RP-initiated logout at the
+     issuer in Phase 2 (open question for the owner: shared terminals keep the issuer session).
+  4. `audit_entry` gains `source_address` (inet, NULL), written only for `auth.*` entries
+     (threat model, identity R row). Taken from `request.ip`; `TRUST_PROXY` (default off)
+     decides whether forwarded headers count.
+  5. Auth rate limit uses `@fastify/rate-limit` with its in-memory store: the limit is per
+     replica (effective limit = replicas x configured). ADR-004 rules out a shared store.
+  6. Security headers are set by one Fastify hook, no helmet: CSP `default-src 'self'`,
+     `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'`; `nosniff`;
+     `Referrer-Policy: no-referrer` (the callback URL holds the code); HSTS; COOP same-origin.
+  7. Logs record the path without the query string on every route (codes, state and returnTo
+     never reach logs). Request ids are always generated; an incoming `x-request-id` is ignored.
+  8. Dev public origin is `http://127.0.0.1:15173` (Vite proxies `/api` to 13000), so the
+     callback and cookies are same-origin with the web client. The Secure cookie works because
+     browsers treat loopback as a secure context; P2-C8 confirms it by hand.
+  9. Integration tests use one database per Vitest worker (`chatlab_test_<pool id>`) on the dev
+     PostgreSQL, migrated once per run; the gate test step starts only PostgreSQL. Tests never
+     need Keycloak.
+  - Rules out: helmet, a shared rate-limit store, userinfo calls, form_post, logging query
+    strings, trusting client request ids.

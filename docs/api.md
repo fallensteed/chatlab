@@ -72,8 +72,8 @@ size 1..configured maximum. Strings are trimmed; a name that is empty after trim
 | --- | --- | --- | --- | --- | --- |
 | GET | /healthz | health.read | - | healthResponse | - |
 | GET | /readyz | health.read | - | healthResponse | UNAVAILABLE |
-| GET | /api/auth/login?returnTo= | auth.login | authLoginRequest (query: `returnTo` relative path) | 302 to issuer | UNAVAILABLE |
-| GET | /api/auth/callback?code=&state= | auth.callback | authCallbackRequest (query; query response mode only, never form_post, so the SameSite=Lax binding cookie arrives, ADR-005) | 302 to `returnTo` or `/signin-failed` | - (failures redirect) |
+| GET | /api/auth/login?returnTo= | auth.login | authLoginRequest (query: `returnTo` optional relative path, max 512, default `/`; an unusable value falls back to `/`) | 302 to issuer | UNAVAILABLE |
+| GET | /api/auth/callback?code=&state= | auth.callback | authCallbackRequest (query, not strict: unknown keys such as `session_state` are dropped; `code`, `state`, `iss`, `error` optional; query response mode only, never form_post, so the SameSite=Lax binding cookie arrives, ADR-005) | 302 to `returnTo` or `/signin-failed` | - (every failure, including a malformed query or an issuer `error`, redirects; never 400) |
 | POST | /api/auth/logout | session.revoke | - | 204 | ORIGIN_REJECTED |
 
 ### Self
