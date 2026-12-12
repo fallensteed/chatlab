@@ -1,3 +1,5 @@
+import type { AuditEntryInput } from '../../audit';
+import type { SessionTimeouts, SessionTimes, SessionTouch } from './session-timing';
 import type { CallbackFailureReason } from './callback-guard';
 
 /** What the sign-in attempt stored before redirecting; the callback must match it. */
@@ -25,4 +27,74 @@ export interface OidcClient {
     callbackQuery: Record<string, string | undefined>,
     expected: ExpectedCallback,
   ): Promise<ExchangeResult>;
+}
+
+export type UserStatus = 'active' | 'disabled';
+
+export interface UserRecord {
+  id: string;
+  displayName: string;
+  isAppAdmin: boolean;
+  status: UserStatus;
+}
+
+export interface UserProfileWrite {
+  issuer: string;
+  subject: string;
+  displayName: string;
+  email: string | null;
+  isAppAdmin: boolean;
+}
+
+export interface UserRepo {
+  /** Inserts or refreshes the user keyed by (issuer, subject); keeps the id. */
+  upsert(profile: UserProfileWrite, now: Date): Promise<UserRecord>;
+}
+
+export interface NewSession extends Pick<SessionTimes, 'idleExpiresAt' | 'absoluteExpiresAt'> {
+  userId: string;
+  tokenHash: Buffer;
+  now: Date;
+}
+
+export interface StoredSession extends SessionTimes {
+  id: string;
+  user: UserRecord;
+}
+
+export interface SessionRepo {
+  create(session: NewSession): Promise<void>;
+  findByTokenHash(tokenHash: Buffer): Promise<StoredSession | null>;
+  /** Ends an active session as 'expired' or 'revoked'; no-op when already ended. */
+  end(id: string, state: 'expired' | 'revoked', now: Date): Promise<void>;
+  touch(id: string, touch: SessionTouch): Promise<void>;
+}
+
+/** Where an audited request came from. */
+export interface RequestOrigin {
+  requestId: string;
+  sourceAddress: string;
+}
+
+/** The repositories of one database transaction. */
+export interface IdentityTransaction {
+  users: UserRepo;
+  sessions: SessionRepo;
+  recordAudit(entry: AuditEntryInput): Promise<void>;
+}
+
+/** Runs the work in one transaction: commit on return, roll back on throw. */
+export type RunInTransaction = <T>(work: (tx: IdentityTransaction) => Promise<T>) => Promise<T>;
+
+/** Session token generation and hashing; injected so tests are deterministic. */
+export interface SessionTokens {
+  /** A fresh unguessable cookie value (256 bits). */
+  generate(): string;
+  /** The SHA-256 digest that is stored instead of the token. */
+  hash(token: string): Buffer;
+}
+
+export interface SessionPolicy {
+  timeouts: SessionTimeouts;
+  now(): Date;
 }

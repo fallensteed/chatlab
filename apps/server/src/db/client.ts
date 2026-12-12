@@ -4,6 +4,12 @@ import pg from 'pg';
 /** The Drizzle handle adapters receive; a transaction handle has the same shape. */
 export type Database = NodePgDatabase;
 
+/** The handle inside `db.transaction(...)`; it has the same query methods. */
+export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** What repositories accept: the pool-backed database or an open transaction. */
+export type Queryable = Database | DatabaseTransaction;
+
 export interface DatabaseHandle {
   db: Database;
   /** The underlying pool, for health checks and test housekeeping only. */
