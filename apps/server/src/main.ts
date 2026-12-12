@@ -4,6 +4,7 @@ import { loadConfig } from './config';
 import { connectDatabase } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createIdentity } from './modules/identity';
+import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
 const CALLBACK_PATH = '/api/auth/callback';
@@ -23,6 +24,11 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   await applyMigrations(config.databaseUrl);
   const database = connectDatabase(config.databaseUrl);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
+  const servers = createServers(database.db, {
+    creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
+    requireSession: identity.requireSession,
+    sessionOf: identity.sessionOf,
+  });
   const app = await buildApp({
     config,
     ping: async () => {
@@ -30,6 +36,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     },
     routes: (instance) => {
       identity.registerRoutes(instance);
+      servers.registerRoutes(instance);
     },
   });
   app.addHook('onClose', () => database.close());

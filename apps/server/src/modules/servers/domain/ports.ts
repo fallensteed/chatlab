@@ -1,0 +1,109 @@
+import type { MemberRole, MembershipState } from './authorize';
+
+export interface ServerRecord {
+  id: string;
+  name: string;
+  visibility: 'public' | 'invite_only';
+  status: 'active' | 'disabled';
+  deletedAt: Date | null;
+}
+
+export interface MembershipRecord {
+  id: string;
+  userId: string;
+  role: MemberRole;
+  state: MembershipState;
+}
+
+export interface MemberListRow {
+  userId: string;
+  displayName: string;
+  role: MemberRole;
+}
+
+export interface JoinedServerRow {
+  server: ServerRecord;
+  role: MemberRole;
+}
+
+/** Sort key of server lists: name, then id. */
+export interface ServerKey {
+  name: string;
+  id: string;
+}
+
+export interface NewServer {
+  name: string;
+  visibility: ServerRecord['visibility'];
+  createdBy: string;
+  now: Date;
+}
+
+export interface ServerChanges {
+  name?: string | undefined;
+  visibility?: ServerRecord['visibility'] | undefined;
+}
+
+/** Reads the facts the permission rule needs; channels reuse it through the module index. */
+export interface ScopeReader {
+  findServer(serverId: string): Promise<ServerRecord | null>;
+  findMembership(serverId: string, userId: string): Promise<MembershipRecord | null>;
+}
+
+export interface ServerRepo extends ScopeReader {
+  insertServer(server: NewServer): Promise<ServerRecord>;
+  insertOwner(serverId: string, userId: string, now: Date): Promise<void>;
+  update(serverId: string, changes: ServerChanges, now: Date): Promise<ServerRecord>;
+  softDelete(serverId: string, now: Date): Promise<void>;
+  /** Makes the user an 'active' 'member', creating the row or reactivating a left or removed one. */
+  activateMember(serverId: string, userId: string, now: Date): Promise<MembershipRecord>;
+  listJoined(userId: string, page: PageOf<ServerKey>): Promise<JoinedServerRow[]>;
+  listPublic(page: PageOf<ServerKey>): Promise<ServerRecord[]>;
+  listActiveMembers(serverId: string, page: PageOf<string>): Promise<MemberListRow[]>;
+}
+
+/** Keyset page request; repositories return up to `limit + 1` rows so callers can see a next page. */
+export interface PageOf<Key> {
+  after: Key | undefined;
+  limit: number;
+}
+
+/** Who may create servers (ADR-018 item 3); admin's settings implement it from Phase 6. */
+export interface ServerCreationPolicy {
+  current(): Promise<'everyone' | 'app_admins'>;
+}
+
+export interface AuditWrite {
+  at: Date;
+  actorId: string;
+  serverId: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  before?: unknown;
+  after?: unknown;
+  requestId: string;
+}
+
+/** The repositories and audit writer of one database transaction. */
+export interface ServersTransaction {
+  servers: ServerRepo;
+  recordAudit(entry: AuditWrite): Promise<void>;
+}
+
+export type RunInTransaction = <T>(work: (tx: ServersTransaction) => Promise<T>) => Promise<T>;
+
+/** Who calls and which request this is; every use case takes one. */
+export interface Caller {
+  userId: string;
+  displayName: string;
+  userStatus: 'active' | 'disabled';
+  isAppAdmin: boolean;
+  requestId: string;
+}
+
+export interface ServersDependencies {
+  inTransaction: RunInTransaction;
+  creationPolicy: ServerCreationPolicy;
+  now: () => Date;
+}

@@ -11,7 +11,7 @@ import { registerAuthRoutes } from './http/auth';
 import { registerLogoutRoute } from './http/logout';
 import { registerMeRoute } from './http/me';
 import { readSessionCookie, setSessionCookie } from './http/session-cookie';
-import { createSessionHook } from './http/session-hook';
+import { createSessionHook, sessionOf, type RequireSession } from './http/session-hook';
 
 export type { AppAdminConfig } from './domain/app-admin';
 
@@ -36,6 +36,10 @@ export interface IdentityOptions {
 export interface Identity {
   signInUser(input: SignInInput): Promise<SignInResult>;
   registerRoutes(app: FastifyInstance): void;
+  /** Route preHandler that answers UNAUTHENTICATED unless the cookie names a usable session. */
+  requireSession: RequireSession;
+  /** The session `requireSession` attached to the request. */
+  sessionOf: typeof sessionOf;
   /** The session cookie value sent with the request, if any. */
   currentToken(request: FastifyRequest): string | undefined;
   /** Puts a new session token into the response cookie. */
@@ -54,7 +58,10 @@ export function createIdentity(db: Database, options: IdentityOptions): Identity
   };
   const tokens = sessionTokens;
   const attempts = createLoginAttemptRepo(db);
+  const requireSession = createSessionHook({ inTransaction, tokens, policy });
   return {
+    requireSession,
+    sessionOf,
     signInUser: (input) =>
       signInUser({ inTransaction, tokens, policy, appAdmin: options.appAdmin }, input),
     currentToken: readSessionCookie,
@@ -73,7 +80,6 @@ export function createIdentity(db: Database, options: IdentityOptions): Identity
           appAdmin: options.appAdmin,
         },
       });
-      const requireSession = createSessionHook({ inTransaction, tokens, policy });
       registerMeRoute(app, requireSession);
       registerLogoutRoute(app, requireSession, { inTransaction, policy });
     },

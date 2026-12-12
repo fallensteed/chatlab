@@ -72,7 +72,7 @@ plan/DECISIONS.md#adr-018-phase-3-scope-and-implementation-choices (item 9)
 Out of scope: message, channel_event, upload, read_state, app_setting tables (Phases 4-6); repositories.
 - [ ] done
 
-### [ ] P3-C3 Servers module: create, read, rename, delete, list, directory, join, member list (P3-1, P3-2)
+### [x] P3-C3 Servers module: create, read, rename, delete, list, directory, join, member list (P3-1, P3-2)
 Worker: implementer
 Files: apps/server/src/modules/servers/{domain/ports.ts,domain/use-cases/*,adapters/*-repo.ts,http/*.ts,index.ts},
 apps/server/src/main.ts, matching tests
