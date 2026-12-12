@@ -90,7 +90,7 @@ Exit: documents exist and agree with each other; contracts package passes the ga
 ## Phase 2: Identity (sign-in end to end)
 Gate: full.
 
-- [ ] P2-1 Add Keycloak to `scripts/dev.sh` on the ADR-007 port with an imported realm:
+- [x] P2-1 Add Keycloak to `scripts/dev.sh` on the ADR-007 port with an imported realm:
       client for Chatlab, users alice (app admin), bob, carol. Add an in-process mock issuer
       for automated tests.
 - [x] P2-2 Server: OIDC Authorization Code with PKCE by discovery (ADR-005). Callback,

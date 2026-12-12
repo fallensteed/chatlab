@@ -2,12 +2,26 @@
   "realm": "chatlab",
   "enabled": true,
   "registrationAllowed": false,
-  "groups": [{ "name": "chatlab-admins" }],
-  "clientScopes": [
+  "groups": [
     {
-      "name": "groups",
+      "name": "chatlab-admins"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "chatlab",
+      "enabled": true,
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true" },
+      "publicClient": false,
+      "secret": "@@CLIENT_SECRET@@",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://127.0.0.1:15173/api/auth/callback"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
       "protocolMappers": [
         {
           "name": "groups",
@@ -24,22 +38,6 @@
       ]
     }
   ],
-  "clients": [
-    {
-      "clientId": "chatlab",
-      "enabled": true,
-      "protocol": "openid-connect",
-      "publicClient": false,
-      "secret": "@@CLIENT_SECRET@@",
-      "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://127.0.0.1:15173/api/auth/callback"],
-      "webOrigins": [],
-      "attributes": { "pkce.code.challenge.method": "S256" },
-      "defaultClientScopes": ["openid", "profile", "email", "groups"]
-    }
-  ],
   "users": [
     {
       "username": "alice",
@@ -49,7 +47,13 @@
       "firstName": "Alice",
       "lastName": "Admin",
       "groups": ["chatlab-admins"],
-      "credentials": [{ "type": "password", "value": "@@ALICE_PASSWORD@@", "temporary": false }]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "@@ALICE_PASSWORD@@",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "bob",
@@ -58,7 +62,13 @@
       "emailVerified": true,
       "firstName": "Bob",
       "lastName": "Builder",
-      "credentials": [{ "type": "password", "value": "@@BOB_PASSWORD@@", "temporary": false }]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "@@BOB_PASSWORD@@",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "carol",
@@ -67,7 +77,13 @@
       "emailVerified": true,
       "firstName": "Carol",
       "lastName": "Chat",
-      "credentials": [{ "type": "password", "value": "@@CAROL_PASSWORD@@", "temporary": false }]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "@@CAROL_PASSWORD@@",
+          "temporary": false
+        }
+      ]
     }
   ]
 }
