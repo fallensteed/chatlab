@@ -384,3 +384,42 @@ body {
   background: var(--color-surface-base);
   font: inherit;
 }
+
+.attachment-chips,
+.attachment-row {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0;
+}
+
+.attachment-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.attachment-chip [role='progressbar'] {
+  position: relative;
+  width: 8rem;
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-skeleton);
+  overflow: hidden;
+}
+
+.attachment-preview {
+  display: block;
+  max-width: min(100%, 24rem);
+  max-height: 16rem;
+  border-radius: var(--radius-md);
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}

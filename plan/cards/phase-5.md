@@ -222,7 +222,7 @@ plan/DECISIONS.md#adr-019-phase-4-scope-and-implementation-choices (item 8), #ad
 Out of scope: invite-expiry, purge, audit-prune jobs.
 - [ ] done
 
-### [ ] P5-C8 Web: attach from composer, progress, attachment row, in-memory image preview (P5-5)
+### [x] P5-C8 Web: attach from composer, progress, attachment row, in-memory image preview (P5-5)
 Worker: frontend-designer
 Files: apps/web/src/screens/timeline/{use-uploads.ts,AttachmentChips.tsx,AttachmentRow.tsx,ImagePreview.tsx},
 apps/web/src/screens/timeline/{TimelineScreen.tsx,strings.ts}, apps/web/src/api.ts, matching tests

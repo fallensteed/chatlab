@@ -118,6 +118,7 @@ New components are appended here in the same change that adds them.
 | `ChannelList`, `ChannelItem` | rail items with lock and unread | see `screens.md` |
 | `MemberPicker` | search and add a person to a channel | combobox over `member.list` |
 | `Timeline`, `MessageItem`, `Composer` | messages | see `screens.md` |
+| `AttachmentChips`, `AttachmentRow`, `ImagePreview` | composer files, message files, in-memory image preview | see `screens.md` section 4 |
 
 ## States (every data screen)
 Loading: skeleton of the final layout, no layout jump, `aria-busy` on the region. Empty:

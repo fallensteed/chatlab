@@ -89,6 +89,7 @@ Named exceptions (package and licence both fixed; anything else still fails the 
 | `argparse` | Python-2.0 | eslint -> js-yaml (dev only) | PSF-style permissive licence, OSI-approved; no copyleft; never shipped |
 | `@csstools/color-helpers` | MIT-0 | web dev tooling | MIT without attribution clause; more permissive than MIT |
 | `minimatch`, `@isaacs/nonrecursive-glob-match` | BlueOak-1.0.0 | glob matching in tooling | permissive, OSI-approved, no copyleft |
+| `tslib` | 0BSD | `@aws-sdk/client-s3` (Phase 5 S3 adapter, runtime) | BSD-family, no attribution clause, more permissive than ISC; no copyleft. Architect ruling for human review (P5-C8 gate) |
 | `eslint-plugin-sonarjs`, `@sonarsource/analyzer-commons-configurations` | LGPL-3.0-only | ESLint plugin required by ADR-008 | **owner confirmed 2026-12-12** (ESLint is needed for the codebase anyway): dev-only lint plugin, not linked into or shipped with any product bundle, so LGPL obligations are not triggered; replacing it means dropping ADR-008's Sonar-aligned rules |
 
 ## ADR-011 Mobile (deferred to Phase 8)

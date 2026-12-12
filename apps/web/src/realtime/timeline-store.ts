@@ -4,6 +4,7 @@ import type { MessageView, RealtimeEvent } from '@chatlab/contracts';
 export type PendingMessage = Readonly<{
   clientKey: string;
   body: string;
+  attachmentIds: readonly string[];
   status: 'sending' | 'failed';
 }>;
 
@@ -72,9 +73,17 @@ export function applyPage(
 }
 
 /** Shows a message at once, before the server answers. */
-export function addPending(timeline: Timeline, clientKey: string, body: string): Timeline {
+export function addPending(
+  timeline: Timeline,
+  clientKey: string,
+  body: string,
+  attachmentIds: readonly string[] = [],
+): Timeline {
   const others = timeline.pending.filter((entry) => entry.clientKey !== clientKey);
-  return { ...timeline, pending: [...others, { clientKey, body, status: 'sending' }] };
+  return {
+    ...timeline,
+    pending: [...others, { clientKey, body, attachmentIds, status: 'sending' }],
+  };
 }
 
 /** Marks a pending message as not sent so the user can retry or discard it. */

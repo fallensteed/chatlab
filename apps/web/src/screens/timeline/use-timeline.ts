@@ -21,7 +21,7 @@ export type TimelineHandle = Readonly<{
   view: TimelineView;
   timeline: Timeline;
   connection: ConnectionStatus;
-  send: (body: string, clientKey?: string) => void;
+  send: (body: string, attachmentIds?: readonly string[], clientKey?: string) => void;
   discard: (clientKey: string) => void;
   edit: (messageId: string, body: string) => void;
   remove: (messageId: string) => void;
@@ -97,9 +97,14 @@ function useSender(
   setTimeline: Dispatch<SetStateAction<Timeline>>,
 ): TimelineHandle['send'] {
   return useCallback(
-    (body: string, clientKey: string = crypto.randomUUID()) => {
-      setTimeline((current) => addPending(current, clientKey, body));
-      void sendMessage(channelId, { clientKey, body }).then((answer) => {
+    (body: string, attachmentIds: readonly string[] = [], clientKey = crypto.randomUUID()) => {
+      setTimeline((current) => addPending(current, clientKey, body, attachmentIds));
+      const request = {
+        clientKey,
+        ...(body === '' ? {} : { body }),
+        ...(attachmentIds.length === 0 ? {} : { attachmentIds: [...attachmentIds] }),
+      };
+      void sendMessage(channelId, request).then((answer) => {
         if (!answer.ok) setTimeline((current) => failPending(current, clientKey));
       });
     },

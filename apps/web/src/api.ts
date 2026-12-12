@@ -14,6 +14,9 @@ import {
   serverJoinResponseSchema,
   serverListResponseSchema,
   serverUpdateResponseSchema,
+  uploadCompleteResponseSchema,
+  uploadCreateResponseSchema,
+  uploadDownloadResponseSchema,
 } from '@chatlab/contracts';
 import type {
   ChannelCreateRequest,
@@ -28,6 +31,7 @@ import type {
   ServerDirectoryResponse,
   ServerListResponse,
   ServerUpdateRequest,
+  UploadCreateRequest,
 } from '@chatlab/contracts';
 
 export type MeResult =
@@ -209,4 +213,64 @@ export function updateReadState(channelId: string, lastReadSeq: number) {
   return callApi('PUT', `${channelPath(channelId)}/read-state`, readStateUpdateResponseSchema, {
     lastReadSeq,
   });
+}
+
+/** Asks for a signed upload slot in a channel. */
+export function createUpload(channelId: string, request: UploadCreateRequest) {
+  return callApi('POST', `${channelPath(channelId)}/uploads`, uploadCreateResponseSchema, request);
+}
+
+/** Tells the server the bytes are in the store; the answer is the attachment. */
+export function completeUpload(uploadId: string) {
+  return callApi(
+    'POST',
+    `/api/uploads/${encodeURIComponent(uploadId)}/complete`,
+    uploadCompleteResponseSchema,
+  );
+}
+
+/** Asks for a short-lived download link; call it at click time, never ahead. */
+export function fetchDownloadLink(uploadId: string) {
+  return callApi(
+    'GET',
+    `/api/uploads/${encodeURIComponent(uploadId)}/download`,
+    uploadDownloadResponseSchema,
+  );
+}
+
+const HTTP_OK_MIN = 200;
+const HTTP_OK_MAX = 300;
+
+/** PUTs a file to its signed URL, reporting 0..100 progress; true when the store accepted it. */
+export function putFile(
+  url: string,
+  headers: Readonly<Record<string, string>>,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const request = new XMLHttpRequest();
+    request.open('PUT', url);
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => {
+      resolve(request.status >= HTTP_OK_MIN && request.status < HTTP_OK_MAX);
+    };
+    request.onerror = () => {
+      resolve(false);
+    };
+    request.send(file);
+  });
+}
+
+/** Fetches a file's bytes from a signed link without letting the browser cache them. */
+export async function fetchBlob(url: string): Promise<Blob | null> {
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
 }

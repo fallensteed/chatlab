@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactElement, SyntheticEvent } from 'react';
 import type { MemberRole, MessageView } from '@chatlab/contracts';
 import { Button } from '../../components/Button';
@@ -7,7 +7,10 @@ import { NoPermission } from '../../components/NoPermission';
 import { Skeleton } from '../../components/Skeleton';
 import type { PendingMessage } from '../../realtime/timeline-store';
 import { visibleMessages } from '../../realtime/timeline-store';
+import { AttachmentChips } from './AttachmentChips';
+import { AttachmentRow } from './AttachmentRow';
 import { timelineStrings as text } from './strings';
+import { useUploads } from './use-uploads';
 import { useTimeline } from './use-timeline';
 import type { TimelineHandle } from './use-timeline';
 
@@ -80,6 +83,19 @@ function MessageActions({ canEdit, canDelete, onEdit, onDelete }: ActionsProps):
   );
 }
 
+function MessageAttachments({
+  attachments,
+}: Readonly<{ attachments: MessageView['attachments'] }>): ReactElement | null {
+  if (attachments.length === 0) return null;
+  return (
+    <ul aria-label={text.attachmentsOfMessage}>
+      {attachments.map((attachment) => (
+        <AttachmentRow key={attachment.id} attachment={attachment} />
+      ))}
+    </ul>
+  );
+}
+
 function MessageRow({ message, isAuthor, canDelete, onEdit, onDelete }: RowProps): ReactElement {
   const [draft, setDraft] = useState<string | null>(null);
   if (message.state === 'deleted') {
@@ -104,6 +120,7 @@ function MessageRow({ message, isAuthor, canDelete, onEdit, onDelete }: RowProps
           }}
         />
       )}
+      <MessageAttachments attachments={message.attachments} />
       <MessageActions
         canEdit={isAuthor && draft === null}
         canDelete={canDelete}
@@ -130,7 +147,7 @@ function PendingRow({
           {text.notSent}{' '}
           <Button
             onClick={() => {
-              handle.send(entry.body, entry.clientKey);
+              handle.send(entry.body, entry.attachmentIds, entry.clientKey);
             }}
           >
             {text.retry}
@@ -148,17 +165,55 @@ function PendingRow({
   );
 }
 
-function Composer({ handle }: Readonly<{ handle: TimelineHandle }>): ReactElement {
+function AttachButton({
+  isDisabled,
+  onPick,
+}: Readonly<{ isDisabled: boolean; onPick: (files: readonly File[]) => void }>): ReactElement {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        data-testid="file-picker"
+        onChange={(event) => {
+          onPick(Array.from(event.target.files ?? []));
+          event.target.value = '';
+        }}
+      />
+      <Button
+        disabled={isDisabled}
+        onClick={() => {
+          picker.current?.click();
+        }}
+      >
+        {text.attach}
+      </Button>
+    </>
+  );
+}
+
+function Composer({
+  handle,
+  channelId,
+}: Readonly<{ handle: TimelineHandle; channelId: string }>): ReactElement {
   const [body, setBody] = useState('');
+  const uploads = useUploads(channelId);
   const isOffline = handle.connection !== 'online';
+  const hasContent = body.trim() !== '' || uploads.readyIds.length > 0;
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
-    if (body.trim() === '') return;
-    handle.send(body.trim());
+    if (!hasContent || uploads.isUploading) return;
+    handle.send(body.trim(), uploads.readyIds);
     setBody('');
+    uploads.clear();
   };
   return (
     <form className="composer" onSubmit={submit}>
+      <AttachmentChips chips={uploads.chips} onRetry={uploads.retry} onRemove={uploads.remove} />
+      {uploads.hasTooMany ? <p role="status">{text.tooManyFiles}</p> : null}
       <label>
         {text.composerLabel}
         <textarea
@@ -169,7 +224,12 @@ function Composer({ handle }: Readonly<{ handle: TimelineHandle }>): ReactElemen
           }}
         />
       </label>
-      <Button type="submit" variant="primary" disabled={isOffline}>
+      <AttachButton isDisabled={isOffline} onPick={uploads.add} />
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={isOffline || uploads.isUploading || !hasContent}
+      >
         {text.send}
       </Button>
     </form>
@@ -231,7 +291,7 @@ export function TimelineScreen({ channelId, userId, role }: TimelineScreenProps)
       )}
       {isEmpty ? <p>{text.empty}</p> : null}
       <MessageList handle={handle} userId={userId} isModerator={isModerator} />
-      <Composer handle={handle} />
+      <Composer handle={handle} channelId={channelId} />
     </section>
   );
 }
