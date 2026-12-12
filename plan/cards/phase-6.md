@@ -69,7 +69,7 @@ Reference: docs/api.md (server members rows), docs/workflows.md#membership, docs
 Out of scope: audit.listServer (P6-C3), web (P6-C5).
 - [ ] done
 
-### P6-C3 Audit reads, private-channel filter and writer rule (P6-1 audit, P6-2 audit, P6-8)
+### P6-C3 Audit reads, private-channel filter and writer rule (P6-1 audit, P6-2 audit, P6-8) [x]
 Worker: implementer
 Files: apps/server/src/modules/audit/domain/entry.ts, apps/server/src/modules/audit/adapters/audit-repo.ts,
 apps/server/src/modules/audit/index.ts, every channel-scope audit writer (channels, messaging, files use cases),
