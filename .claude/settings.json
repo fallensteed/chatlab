@@ -1,0 +1,47 @@
+{
+  "model": "sonnet",
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
+    "BASH_DEFAULT_TIMEOUT_MS": "600000"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(corepack *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git tag *)",
+      "Bash(git mv *)",
+      "Bash(podman *)",
+      "Bash(./scripts/dev.sh *)",
+      "Bash(./scripts/gate.sh *)",
+      "Bash(./scripts/sonar.sh *)"
+    ],
+    "deny": [
+      "Bash(sudo *)",
+      "Bash(git push *)",
+      "Bash(git remote add *)",
+      "Bash(pnpm publish *)",
+      "Bash(npm publish *)",
+      "Bash(podman push *)",
+      "Bash(podman system prune *)",
+      "Bash(podman system reset *)",
+      "Bash(podman container prune *)",
+      "Bash(podman volume prune *)",
+      "Bash(podman network prune *)",
+      "Bash(podman image prune *)",
+      "Bash(podman pod prune *)",
+      "Bash(podman rm -a *)",
+      "Bash(podman rm --all *)",
+      "Bash(podman stop -a *)",
+      "Bash(podman stop --all *)",
+      "Bash(podman kill -a *)",
+      "Bash(podman kill --all *)",
+      "Bash(systemctl *)",
+      "Bash(podman login *)"
+    ]
+  }
+}
