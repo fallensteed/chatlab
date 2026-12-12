@@ -120,7 +120,7 @@ describe('fan-out edges', () => {
       readyState: 1,
       bufferedAmount: 0,
       send: () => undefined,
-      close: (code) => closes.push(code),
+      close: (code?: number) => closes.push(code),
       ping: () => undefined,
       terminate: () => undefined,
       on: (event: string, listener: (data?: Buffer) => void) => {
