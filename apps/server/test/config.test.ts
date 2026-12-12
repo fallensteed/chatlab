@@ -85,3 +85,66 @@ describe('loadConfig', () => {
     expect(loadConfig(validEnv).messageSendRateLimitPerMinute).toBe(60);
   });
 });
+
+describe('loadConfig uploads and object store', () => {
+  const s3Env = {
+    S3_ENDPOINT: 'http://127.0.0.1:19333',
+    S3_BUCKET: 'chatlab-dev',
+    S3_ACCESS_KEY_ID: 'key',
+    S3_SECRET_ACCESS_KEY: 'secret',
+  };
+
+  it('applies the ADR-020 upload defaults', () => {
+    const { uploads } = loadConfig(validEnv);
+
+    expect(uploads.maxBytes).toBe(26214400);
+    expect(uploads.inlineTypes).toEqual(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+    expect(uploads.allowedTypes).toEqual([
+      'image/png',
+      'image/jpeg',
+      'image/gif',
+      'image/webp',
+      'application/pdf',
+      'text/plain',
+      'application/zip',
+    ]);
+    expect(uploads.maxPending).toBe(20);
+  });
+
+  it('reads the S3 settings and defaults the public endpoint to the endpoint', () => {
+    const { s3 } = loadConfig({ ...validEnv, ...s3Env });
+
+    expect(s3).toMatchObject({
+      endpoint: 'http://127.0.0.1:19333',
+      publicEndpoint: 'http://127.0.0.1:19333',
+      bucket: 'chatlab-dev',
+    });
+  });
+
+  it('refuses S3 settings that lack a bucket or keys', () => {
+    expect(() => loadConfig({ ...validEnv, S3_ENDPOINT: s3Env.S3_ENDPOINT })).toThrow(/S3_BUCKET/);
+  });
+
+  it.each(['image/svg+xml', 'text/html', 'application/javascript'])(
+    'refuses %s as an inline type',
+    (type) => {
+      expect(() =>
+        loadConfig({
+          ...validEnv,
+          UPLOAD_ALLOWED_TYPES: `image/png,${type}`,
+          UPLOAD_INLINE_TYPES: type,
+        }),
+      ).toThrow(/UPLOAD_INLINE_TYPES/);
+    },
+  );
+
+  it('refuses an inline type that is not allowed for upload', () => {
+    expect(() =>
+      loadConfig({
+        ...validEnv,
+        UPLOAD_ALLOWED_TYPES: 'application/pdf',
+        UPLOAD_INLINE_TYPES: 'image/png',
+      }),
+    ).toThrow(/UPLOAD_INLINE_TYPES/);
+  });
+});

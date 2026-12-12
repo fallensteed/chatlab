@@ -63,7 +63,7 @@ docs/data-model.md#migrations, .claude/skills/data-workflow-design
 Out of scope: use cases, the job, any change to `message`.
 - [ ] done
 
-### [ ] P5-C3 Files domain: upload rules, ObjectStore port, configuration (P5-3, P5-6 rules)
+### [x] P5-C3 Files domain: upload rules, ObjectStore port, configuration (P5-3, P5-6 rules)
 Worker: implementer
 Files: apps/server/src/modules/files/domain/{upload,disposition,ports}.ts, apps/server/src/config.ts,
 apps/server/test/modules/files/{upload,disposition}.test.ts, apps/server/test/config.test.ts

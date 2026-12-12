@@ -12,10 +12,42 @@ const DEFAULT_UPGRADES_PER_MINUTE = 30;
 const DEFAULT_FRAMES_PER_MINUTE = 120;
 const DEFAULT_MAX_SUBSCRIPTIONS = 1000;
 const MAX_PORT = 65535;
+const DEFAULT_UPLOAD_MAX_BYTES = 26_214_400; // ADR-020 item 5
+const DEFAULT_UPLOAD_MAX_PENDING = 20; // ADR-020 item 5
+const DEFAULT_UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE = 30; // ADR-020 item 5
+const DEFAULT_S3_REGION = 'us-east-1';
+const DEFAULT_INLINE_TYPES = 'image/png,image/jpeg,image/gif,image/webp';
+const DEFAULT_ALLOWED_TYPES = `${DEFAULT_INLINE_TYPES},application/pdf,text/plain,application/zip`;
+// ADR-020 item 4: types a browser may run or render as a document, never served inline.
+const FORBIDDEN_INLINE_TYPES = [
+  'text/html',
+  'image/svg+xml',
+  'application/xhtml+xml',
+  'text/xml',
+  'application/xml',
+  'text/javascript',
+  'application/javascript',
+  'application/x-javascript',
+  'application/ecmascript',
+  'text/ecmascript',
+];
+
+function splitList(text: string): string[] {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+}
 
 const booleanText = z.enum(['true', 'false']).transform((text) => text === 'true');
 const positiveInteger = z.coerce.number().int().positive();
 const portNumber = z.coerce.number().int().min(0).max(MAX_PORT); // 0 lets the OS pick a free port
+
+const mediaTypeList = (defaults: string) =>
+  z
+    .string()
+    .default(defaults)
+    .transform((text) => splitList(text.toLowerCase()));
 
 const environmentSchema = z.object({
   DATABASE_URL: z.string().min(1),
@@ -40,18 +72,24 @@ const environmentSchema = z.object({
   REALTIME_UPGRADES_PER_MINUTE: positiveInteger.default(DEFAULT_UPGRADES_PER_MINUTE),
   REALTIME_FRAMES_PER_MINUTE: positiveInteger.default(DEFAULT_FRAMES_PER_MINUTE),
   REALTIME_MAX_SUBSCRIPTIONS: positiveInteger.default(DEFAULT_MAX_SUBSCRIPTIONS),
+  UPLOAD_MAX_BYTES: positiveInteger.default(DEFAULT_UPLOAD_MAX_BYTES),
+  UPLOAD_ALLOWED_TYPES: mediaTypeList(DEFAULT_ALLOWED_TYPES),
+  UPLOAD_INLINE_TYPES: mediaTypeList(DEFAULT_INLINE_TYPES),
+  UPLOAD_MAX_PENDING_PER_USER: positiveInteger.default(DEFAULT_UPLOAD_MAX_PENDING),
+  UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE: positiveInteger.default(
+    DEFAULT_UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE,
+  ),
+  S3_ENDPOINT: z.url().optional(),
+  S3_PUBLIC_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().min(1).default(DEFAULT_S3_REGION),
+  S3_BUCKET: z.string().min(1).optional(),
+  S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   APP_ADMIN_SUBJECTS: z.string().default(''),
   APP_ADMIN_CLAIM: z.string().min(1).optional(),
   APP_ADMIN_CLAIM_VALUE: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
-
-function splitList(text: string): string[] {
-  return text
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item !== '');
-}
 
 /** WebSocket gateway limits (ADR-019 item 7, docs/events.md). */
 export interface RealtimeConfig {
@@ -60,6 +98,25 @@ export interface RealtimeConfig {
   upgradesPerMinute: number;
   framesPerMinute: number;
   maxSubscriptions: number;
+}
+
+/** Upload limits and the inline allow list (ADR-020 items 4 and 5). */
+export interface UploadConfig {
+  maxBytes: number;
+  allowedTypes: string[];
+  inlineTypes: string[];
+  maxPending: number;
+  createRateLimitPerMinute: number;
+}
+
+/** The S3 connection. `publicEndpoint` is the origin browsers reach; it defaults to `endpoint`. */
+export interface S3Config {
+  endpoint: string;
+  publicEndpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
 }
 
 export interface Config {
@@ -76,6 +133,9 @@ export interface Config {
   channelWriteRateLimitPerMinute: number;
   messageSendRateLimitPerMinute: number;
   realtime: RealtimeConfig;
+  uploads: UploadConfig;
+  /** Undefined until S3_ENDPOINT is set; the files routes need it. */
+  s3: S3Config | undefined;
   /** Who is an app-wide admin: listed subjects, or a claim holding a value. */
   appAdmin: AppAdminConfig;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
@@ -89,6 +149,61 @@ export class ConfigError extends Error {
   }
 }
 
+type Values = z.infer<typeof environmentSchema>;
+
+function invalidUploadVariables(values: Values): string[] {
+  const isInlineSafe = values.UPLOAD_INLINE_TYPES.every(
+    (type) => values.UPLOAD_ALLOWED_TYPES.includes(type) && !FORBIDDEN_INLINE_TYPES.includes(type),
+  );
+  return isInlineSafe ? [] : ['UPLOAD_INLINE_TYPES'];
+}
+
+function missingS3Variables(values: Values): string[] {
+  if (values.S3_ENDPOINT === undefined) return [];
+  const required = {
+    S3_BUCKET: values.S3_BUCKET,
+    S3_ACCESS_KEY_ID: values.S3_ACCESS_KEY_ID,
+    S3_SECRET_ACCESS_KEY: values.S3_SECRET_ACCESS_KEY,
+  };
+  return Object.entries(required)
+    .filter(([, value]) => value === undefined)
+    .map(([name]) => name);
+}
+
+function s3ConfigFrom(values: Values): S3Config | undefined {
+  const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = values;
+  if (S3_ENDPOINT === undefined || S3_BUCKET === undefined) return undefined;
+  if (S3_ACCESS_KEY_ID === undefined || S3_SECRET_ACCESS_KEY === undefined) return undefined;
+  return {
+    endpoint: S3_ENDPOINT,
+    publicEndpoint: values.S3_PUBLIC_ENDPOINT ?? S3_ENDPOINT,
+    region: values.S3_REGION,
+    bucket: S3_BUCKET,
+    accessKeyId: S3_ACCESS_KEY_ID,
+    secretAccessKey: S3_SECRET_ACCESS_KEY,
+  };
+}
+
+function realtimeConfigFrom(values: Values): RealtimeConfig {
+  return {
+    maxReplay: values.REALTIME_MAX_REPLAY,
+    openSocketsPerUser: values.REALTIME_OPEN_SOCKETS_PER_USER,
+    upgradesPerMinute: values.REALTIME_UPGRADES_PER_MINUTE,
+    framesPerMinute: values.REALTIME_FRAMES_PER_MINUTE,
+    maxSubscriptions: values.REALTIME_MAX_SUBSCRIPTIONS,
+  };
+}
+
+function uploadConfigFrom(values: Values): UploadConfig {
+  return {
+    maxBytes: values.UPLOAD_MAX_BYTES,
+    allowedTypes: values.UPLOAD_ALLOWED_TYPES,
+    inlineTypes: values.UPLOAD_INLINE_TYPES,
+    maxPending: values.UPLOAD_MAX_PENDING_PER_USER,
+    createRateLimitPerMinute: values.UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE,
+  };
+}
+
 /** Parses the environment once; throws ConfigError naming each bad variable. */
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const parsed = environmentSchema.safeParse(env);
@@ -97,6 +212,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw new ConfigError([...new Set(names)]);
   }
   const values = parsed.data;
+  const invalid = [...invalidUploadVariables(values), ...missingS3Variables(values)];
+  if (invalid.length > 0) throw new ConfigError(invalid);
   return {
     databaseUrl: values.DATABASE_URL,
     oidcIssuer: values.OIDC_ISSUER,
@@ -109,13 +226,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     inviteAcceptRateLimitPerMinute: values.INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE,
     channelWriteRateLimitPerMinute: values.CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE,
     messageSendRateLimitPerMinute: values.MESSAGE_SEND_RATE_LIMIT_PER_MINUTE,
-    realtime: {
-      maxReplay: values.REALTIME_MAX_REPLAY,
-      openSocketsPerUser: values.REALTIME_OPEN_SOCKETS_PER_USER,
-      upgradesPerMinute: values.REALTIME_UPGRADES_PER_MINUTE,
-      framesPerMinute: values.REALTIME_FRAMES_PER_MINUTE,
-      maxSubscriptions: values.REALTIME_MAX_SUBSCRIPTIONS,
-    },
+    realtime: realtimeConfigFrom(values),
+    uploads: uploadConfigFrom(values),
+    s3: s3ConfigFrom(values),
     appAdmin: {
       subjects: splitList(values.APP_ADMIN_SUBJECTS),
       ...(values.APP_ADMIN_CLAIM !== undefined && { claim: values.APP_ADMIN_CLAIM }),
