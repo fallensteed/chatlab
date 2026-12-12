@@ -1,4 +1,5 @@
-import type { MessageView } from '@chatlab/contracts';
+import type { AttachmentView, MessageView } from '@chatlab/contracts';
+import type { AttachmentStore } from './ports';
 
 export type MessageState = 'live' | 'deleted';
 export type TimelineEventType = 'messageCreated' | 'messageEdited' | 'messageDeleted';
@@ -19,11 +20,13 @@ export interface MessageRecord {
   editedAt: Date | null;
   deletedAt: Date | null;
   deletedBy: string | null;
+  /** Uploads of a live message in upload order; filled by `withAttachments`, empty from the repo. */
+  attachments: AttachmentView[];
 }
 
 /**
  * The public shape of a message for one viewer. Only the author sees `clientKey`, so the
- * composer can match its pending message; attachments wait for Phase 5 (ADR-019 item 6).
+ * composer can match its pending message.
  */
 export function toMessageView(message: MessageRecord, viewerId: string): MessageView {
   return {
@@ -37,6 +40,15 @@ export function toMessageView(message: MessageRecord, viewerId: string): Message
     createdAt: message.createdAt.toISOString(),
     editedAt: message.editedAt?.toISOString() ?? null,
     ...(message.authorId === viewerId && { clientKey: message.clientKey }),
-    attachments: [],
+    attachments: message.attachments,
   };
+}
+
+/** Returns the records with the attachments the store holds for them. */
+export async function withAttachments(
+  store: AttachmentStore,
+  records: readonly MessageRecord[],
+): Promise<MessageRecord[]> {
+  const views = await store.viewsForMessages(records.map((record) => record.id));
+  return records.map((record) => ({ ...record, attachments: views.get(record.id) ?? [] }));
 }

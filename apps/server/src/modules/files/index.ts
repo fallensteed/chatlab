@@ -10,6 +10,7 @@ import type { FilesDependencies, ObjectStore } from './domain/ports';
 import { registerUploadRoutes } from './http/uploads';
 
 export { upload } from './adapters/schema';
+export { createAttachmentStore } from './adapters/attachment-store';
 export { createS3ObjectStore } from './adapters/s3-object-store';
 export type { ObjectStore } from './domain/ports';
 

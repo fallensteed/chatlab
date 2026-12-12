@@ -6,19 +6,26 @@ import type { SessionHook, SessionOf } from '../servers';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
 import { createTimelineReader } from './adapters/timeline-reader';
 import { createTransactionRunner } from './adapters/transaction';
-import type { TimelineReader } from './domain/ports';
+import type { AttachmentStore, TimelineReader } from './domain/ports';
 import { registerMessageRoutes } from './http/messages';
 import { registerReadStateRoutes } from './http/read-state';
 
 export { channelEvent, message, readState } from './adapters/schema';
 export { toMessageView, type MessageRecord, type TimelineEventType } from './domain/message';
 export { createReadStateReader } from './adapters/read-state-repo';
-export type { TimelineEvent, TimelineReader } from './domain/ports';
+export type {
+  AttachmentClaim,
+  AttachmentStore,
+  TimelineEvent,
+  TimelineReader,
+} from './domain/ports';
 
 export interface MessagingOptions {
   bus: RealtimeBus<Queryable>;
   requireSession: SessionHook;
   sessionOf: SessionOf;
+  /** The uploads of messages, bound to a transaction or connection; the files module implements it. */
+  attachments: (handle: Queryable) => AttachmentStore;
   /** message.send per user per minute. */
   sendRateLimitPerMinute: number;
   now?: () => Date;
@@ -32,7 +39,10 @@ export interface Messaging {
 /** Wires the message use cases to the database and the bus and registers their routes. */
 export function createMessaging(db: Database, options: MessagingOptions): Messaging {
   const now = options.now ?? (() => new Date());
-  const messaging = { inTransaction: createTransactionRunner(db, options.bus), now };
+  const messaging = {
+    inTransaction: createTransactionRunner(db, options.bus, options.attachments),
+    now,
+  };
   const sendLimiter = createUserRateLimiter({
     limitPerMinute: options.sendRateLimitPerMinute,
     now,
@@ -47,6 +57,6 @@ export function createMessaging(db: Database, options: MessagingOptions): Messag
       registerMessageRoutes(app, { ...routeDeps, sendLimiter });
       registerReadStateRoutes(app, routeDeps);
     },
-    timeline: createTimelineReader(db),
+    timeline: createTimelineReader(db, options.attachments(db)),
   };
 }

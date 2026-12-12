@@ -1,6 +1,6 @@
 import type { MessageEditRequest, MessageView } from '@chatlab/contracts';
-import { ServerRuleError, type Caller } from '../../../servers';
-import { toMessageView } from '../message';
+import { present, ServerRuleError, type Caller } from '../../../servers';
+import { toMessageView, withAttachments } from '../message';
 import type { MessagingDependencies } from '../ports';
 import { authorizeOnMessage, lockAndReload } from './access';
 import { emitTimelineEvent } from './timeline-event';
@@ -27,6 +27,7 @@ export function editMessage(
       actorId: caller.userId,
       at: now,
     });
-    return toMessageView(edited, caller.userId);
+    const [withViews] = await withAttachments(tx.attachments, [edited]);
+    return toMessageView(present(withViews), caller.userId);
   });
 }

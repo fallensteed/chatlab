@@ -7,7 +7,7 @@ import {
   toPage,
   type Caller,
 } from '../../../servers';
-import { toMessageView } from '../message';
+import { toMessageView, withAttachments } from '../message';
 import type { MessagingDependencies } from '../ports';
 
 /** Reads the cursor of a history page: the seq of the last message of the previous page. */
@@ -31,7 +31,8 @@ export function listHistory(
     const scope = await loadChannelScope(tx, channelId, caller.userId);
     requireAllowed(caller, 'channel.read', scope.facts);
     const before = beforeSeqOf(request.cursor);
-    const rows = await tx.messages.listPage(channelId, { before, limit: request.limit + 1 });
+    const found = await tx.messages.listPage(channelId, { before, limit: request.limit + 1 });
+    const rows = await withAttachments(tx.attachments, found);
     return toPage(
       rows,
       request.limit,

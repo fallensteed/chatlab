@@ -155,7 +155,7 @@ docs/threat-model.md (S3 rows), .claude/skills/secure-defaults
 Out of scope: attaching to messages (P5-C6), the expiry job (P5-C7).
 - [ ] done
 
-### [ ] P5-C6 Attachments on messages and the phase accept tests (P5-4, accept)
+### [x] P5-C6 Attachments on messages and the phase accept tests (P5-4, accept)
 Worker: implementer
 Files: apps/server/src/modules/messaging/domain/{ports,message}.ts, .../use-cases/{send,delete,history,timeline-event}.ts,
 .../adapters/{message-repo,timeline-reader}.ts, apps/server/src/modules/files/adapters/attachment-store.ts,

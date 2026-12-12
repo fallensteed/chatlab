@@ -29,6 +29,13 @@
       "when": 1797107208485,
       "tag": "0003_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797109435405,
+      "tag": "0004_message_body_optional",
+      "breakpoints": true
     }
   ]
 }

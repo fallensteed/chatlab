@@ -5,7 +5,7 @@ import { connectDatabase, type Database, type Queryable } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
-import { createFiles, createS3ObjectStore } from './modules/files';
+import { createAttachmentStore, createFiles, createS3ObjectStore } from './modules/files';
 import { createMessaging, createReadStateReader } from './modules/messaging';
 import { createPgBus, createRealtime, type RealtimeBus } from './modules/realtime';
 import { createServers } from './modules/servers';
@@ -51,6 +51,7 @@ function createFeatureModules(
   const messaging = createMessaging(db, {
     ...session,
     bus,
+    attachments: createAttachmentStore,
     sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
   });
   const realtime = createRealtime(db, {

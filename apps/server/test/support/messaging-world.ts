@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Database, Queryable } from '../../src/db/client';
-import { createFiles, type ObjectStore } from '../../src/modules/files';
+import { createAttachmentStore, createFiles, type ObjectStore } from '../../src/modules/files';
 import { createChannels } from '../../src/modules/channels';
 import { appUser, createIdentity, type Identity } from '../../src/modules/identity';
 import type { OidcClient } from '../../src/modules/identity/domain/ports';
@@ -102,6 +102,7 @@ function wireModules(
   });
   const messaging = createMessaging(database.db, {
     ...options,
+    attachments: createAttachmentStore,
     sendRateLimitPerMinute: sendLimit,
   });
   const realtime = createRealtime(database.db, {

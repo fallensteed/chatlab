@@ -1,3 +1,4 @@
+import type { AttachmentView } from '@chatlab/contracts';
 import type { AuditWrite, ScopeReader } from '../../servers';
 import type { ChannelScopeReader, ReadStateReader } from '../../channels';
 import type { Notification } from '../../realtime';
@@ -9,7 +10,8 @@ export interface NewMessage {
   authorId: string;
   seq: number;
   clientKey: string;
-  body: string;
+  /** Null for a message that carries only attachments. */
+  body: string | null;
   now: Date;
 }
 
@@ -50,6 +52,25 @@ export interface MessageRepo {
   listPage(channelId: string, page: HistoryPage): Promise<MessageRecord[]>;
 }
 
+/** The uploads a new message claims. */
+export interface AttachmentClaim {
+  channelId: string;
+  uploaderId: string;
+  uploadIds: readonly string[];
+  messageId: string;
+  now: Date;
+}
+
+/** The uploads of messages; the files module implements it (ADR-020 item 3). */
+export interface AttachmentStore {
+  /** Locks the uploads and attaches them; false, changing nothing, unless every one is claimable. */
+  attach(claim: AttachmentClaim): Promise<boolean>;
+  /** Expires the uploads attached to a message that was deleted. */
+  expireForMessage(messageId: string, now: Date): Promise<void>;
+  /** Views of the attached uploads by message id, each list in upload order. */
+  viewsForMessages(messageIds: readonly string[]): Promise<Map<string, AttachmentView[]>>;
+}
+
 /** Where one user has read up to in one channel. */
 export interface ReadTarget {
   serverId: string;
@@ -87,6 +108,7 @@ export interface MessagingTransaction {
   channels: ChannelScopeReader;
   messages: MessageRepo;
   readState: ReadStateRepo;
+  attachments: AttachmentStore;
   recordAudit(entry: AuditWrite): Promise<void>;
   /** Publishes in this transaction: subscribers hear of it only if it commits. */
   publish(notification: Notification): Promise<void>;

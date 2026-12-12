@@ -23,12 +23,13 @@ export const messageColumns = {
   deletedBy: message.deletedBy,
 };
 
-type MessageRow = Omit<MessageRecord, 'state'> & { state: string };
+type MessageRow = Omit<MessageRecord, 'state' | 'attachments'> & { state: string };
 
 /** The state column is guarded by a CHECK constraint; parsing makes the type honest. */
 export const toMessageRecord = (row: MessageRow): MessageRecord => ({
   ...row,
   state: messageStateSchema.parse(row.state),
+  attachments: [],
 });
 
 /** Selects messages with their author's name; shared with the timeline reader. */

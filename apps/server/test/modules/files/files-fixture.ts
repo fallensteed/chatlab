@@ -16,6 +16,7 @@ export interface FilesFixture {
   bob: string;
   lobby: string;
   vault: string;
+  serverId: string;
 }
 
 /** Builds the app with the files routes over an in-memory object store. */
@@ -38,7 +39,7 @@ export async function filesFixture(database: {
   const vault = idOf(
     (await world.call(ada, 'POST', url, { name: 'vault', visibility: 'private' })).body,
   );
-  return { world, store, ada, bob, lobby, vault };
+  return { world, store, ada, bob, lobby, vault, serverId };
 }
 
 /** Creates an upload through the route and puts the declared bytes into the store. */

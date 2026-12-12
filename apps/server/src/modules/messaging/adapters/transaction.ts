@@ -3,7 +3,7 @@ import { recordAudit } from '../../audit';
 import { createChannelScopeReader } from '../../channels';
 import type { RealtimeBus } from '../../realtime';
 import { createScopeReader } from '../../servers';
-import type { RunInTransaction } from '../domain/ports';
+import type { AttachmentStore, RunInTransaction } from '../domain/ports';
 import { createMessageRepo } from './message-repo';
 import { createReadStateRepo } from './read-state-repo';
 
@@ -11,6 +11,7 @@ import { createReadStateRepo } from './read-state-repo';
 export function createTransactionRunner(
   db: Database,
   bus: RealtimeBus<Queryable>,
+  attachments: (tx: Queryable) => AttachmentStore,
 ): RunInTransaction {
   return (work) =>
     db.transaction((tx) =>
@@ -19,6 +20,7 @@ export function createTransactionRunner(
         channels: createChannelScopeReader(tx),
         messages: createMessageRepo(tx),
         readState: createReadStateRepo(tx),
+        attachments: attachments(tx),
         recordAudit: (entry) => recordAudit(tx, entry),
         publish: (notification) => bus.publish(tx, notification),
       }),

@@ -60,10 +60,10 @@ export const message = pgTable(
     index('message_author_id_idx').on(table.authorId),
     index('message_deleted_by_idx').on(table.deletedBy),
     check('message_state_check', sql`${table.state} IN ('live', 'deleted')`),
-    // A live message must carry a body; the state check below only ties NULL to deletion.
+    // A live message has a body of 1..4000 characters, or none when it carries attachments.
     check(
       'message_body_length',
-      sql`${table.state} = 'deleted' OR (${table.body} IS NOT NULL AND char_length(${table.body}) BETWEEN 1 AND 4000)`,
+      sql`${table.body} IS NULL OR char_length(${table.body}) BETWEEN 1 AND 4000`,
     ),
     check(
       'message_state_fields_check',

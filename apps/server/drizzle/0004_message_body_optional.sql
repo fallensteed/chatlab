@@ -1,0 +1,2 @@
+ALTER TABLE "message" DROP CONSTRAINT "message_body_length";--> statement-breakpoint
+ALTER TABLE "message" ADD CONSTRAINT "message_body_length" CHECK ("message"."body" IS NULL OR char_length("message"."body") BETWEEN 1 AND 4000);

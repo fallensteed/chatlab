@@ -45,6 +45,11 @@ export class MemoryObjectStore implements ObjectStore {
     return Promise.resolve();
   }
 
+  /** The keys of the stored objects, for tests that check nothing was stored. */
+  keys(): string[] {
+    return [...this.objects.keys()];
+  }
+
   /** Answers the status the store would give a browser's PUT to a presigned URL. */
   upload(url: string, headers: Record<string, string>, body: Buffer): number {
     const expected = this.pendingPuts.get(url);

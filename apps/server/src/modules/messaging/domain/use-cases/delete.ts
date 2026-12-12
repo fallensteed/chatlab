@@ -19,6 +19,7 @@ export function deleteMessage(
     if (current.state === 'deleted') return;
     const seq = await tx.messages.nextSeq(current.channelId);
     const deleted = await tx.messages.applyDelete(messageId, caller.userId, now);
+    await tx.attachments.expireForMessage(messageId, now);
     await emitTimelineEvent(tx, {
       seq,
       type: 'messageDeleted',

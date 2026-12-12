@@ -120,7 +120,7 @@ describe('message routes', () => {
     expect(other.body).toMatchObject({ error: { code: 'IDEMPOTENCY_CONFLICT' } });
   });
 
-  it('answers UPLOAD_NOT_READY for any attachmentIds, with or without a body', async () => {
+  it('answers UPLOAD_NOT_READY for an unknown attachment id, with or without a body', async () => {
     const { ada, lobby, messages } = await setup();
     const attachmentIds = [keyOf(9)];
 

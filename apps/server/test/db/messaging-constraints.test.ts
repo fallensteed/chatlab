@@ -96,12 +96,12 @@ async function countRows(table: 'message' | 'channel_event' | 'read_state'): Pro
 }
 
 describe('message', () => {
-  it('refuses a deleted row that keeps its body and a live row without one', async () => {
+  it('refuses a deleted row that keeps its body and a live row with an empty one', async () => {
     const world = await insertWorld();
     const deleted = { ...liveMessage(world, 1), state: 'deleted', deletedAt: now };
     await expectRejected(database.db.insert(message).values(deleted), CHECK_VIOLATION);
     await expectRejected(
-      database.db.insert(message).values({ ...liveMessage(world, 1), body: null }),
+      database.db.insert(message).values({ ...liveMessage(world, 1), body: '' }),
       CHECK_VIOLATION,
     );
   });
