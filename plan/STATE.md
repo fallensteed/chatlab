@@ -9,7 +9,7 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 - Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 5
 
 ## Phase 6 Administration: IN PROGRESS (session 1 ran low on budget)
-- Done: cards plan/cards/phase-6.md (8 cards, C1..C8) and ADR-021 (committed). P6-C1 (schema, app_setting, audit_entry.channel_id, chatlab_app role, DATABASE_MIGRATION_URL) is DONE: card tests pass as chatlab_app (commit 0fbb779); full gate not yet run: migrations 0005/0006, config, dev.sh, test support changed. Next session: run `./scripts/dev.sh up`, `./scripts/gate.sh`, then C2..C8 (C2 next).
+- Done: cards plan/cards/phase-6.md (8 cards, C1..C8) and ADR-021 (committed). P6-C1 (schema, app_setting, audit_entry.channel_id, chatlab_app role, DATABASE_MIGRATION_URL) is DONE: card tests pass as chatlab_app (commit 0fbb779); full gate not yet run: migrations 0005/0006, config, dev.sh, test support changed. Next session: run `./scripts/dev.sh up`, `./scripts/gate.sh`, then C2..C8 (C3 next; C2 done in 1e3525a, ban list sorts by membership.updated_at, docs/api.md says by id; "subscriptions close on remove" not newly tested).
 - Owner items: ADR-021 item 4 says a role change does NOT revoke sessions (backlog P6-6 says it does); needs owner confirmation. Create-server button stays visible (docs/screens.md differs).
 
 ## Phase 5 Files: done

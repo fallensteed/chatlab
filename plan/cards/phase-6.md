@@ -44,7 +44,7 @@ Reference: plan/DECISIONS.md#adr-021 (items 1-2), docs/threat-model.md#audit-and
 Out of scope: the audit-prune job (ADR-021 item 2 fixes how it will delete), any use case.
 - [ ] done
 
-### P6-C2 Member administration routes and role change (P6-1 members and bans, P6-6 role)
+### P6-C2 Member administration routes and role change (P6-1 members and bans, P6-6 role) [x]
 Worker: implementer
 Files: apps/server/src/modules/servers/domain/use-cases/update-role.ts (new), .../use-cases/unban.ts (new),
 .../use-cases/remove.ts, .../use-cases/ban.ts, apps/server/src/modules/servers/http/servers.ts,
