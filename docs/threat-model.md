@@ -37,7 +37,7 @@ D = denial of service, E = elevation of privilege.
 | I | Open redirect after sign-in leaks code or phishes | Exact redirect URI from config; return path must be relative | P2-9 |
 | I | IdP tokens or cookies written to logs | Tokens stay server-side; log redaction tests | P2-10 |
 | D | Sign-in flood | Rate limit on auth routes | P2-5 |
-| E | Disabled user keeps a live session | Revoke sessions on disable and role change | P6-6 |
+| E | Disabled user keeps a live session | Revoke sessions on disable; role change re-read on every request and fan-out, memberRoleChanged emitted (ADR-021 item 4) | P6-6 |
 
 ### servers (tenancy, membership, invites, roles)
 | | Threat | Mitigation | Task |
@@ -130,7 +130,7 @@ Likelihood and impact: H, M, L. Ranked by impact first, then likelihood.
 | 5 | OIDC token forgery, code injection, replay | M | H | PKCE, state, nonce, issuer, audience, expiry, signature | P2-2 |
 | 6 | Access survives its loss: events after role change, removal, ban, disable or channel-member removal; ChannelMember rows surviving membership end | H | M | Drop subscriptions; hook in the same transaction, fail at startup if unwired; rejoin test | P4-9, P4-10, P3-10 |
 | 7 | Cross-site WebSocket hijacking or unauthenticated upgrade | M | H | Cookie at upgrade, Origin allow list | P4-3 |
-| 8 | Disabled or demoted user keeps a live session | M | H | Revoke sessions on disable and role change | P6-6 |
+| 8 | Disabled or demoted user keeps a live session | M | H | Revoke sessions on disable; role change re-read on every request and fan-out, memberRoleChanged emitted (ADR-021 item 4) | P6-6 |
 | 9 | Privilege escalation: own role, admin of A on B, server to app admin | M | H | Pure permission function, privilege tests | P3-5, P6-4 |
 | 10 | Stored XSS through messages or uploaded HTML/SVG | M | H | Text rendering, strict CSP, attachment disposition | P2-5, P5-6 |
 | 11 | Admin action without accountable audit trail | M | H | Audit entry for every admin action; append-only table | P6-3, P6-7 |

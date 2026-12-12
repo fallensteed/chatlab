@@ -489,3 +489,39 @@ Images and caches can be pulled again; the source code is kept safe by commits o
     queue table for deletes (state 'expired' with `object_deleted_at` NULL is the queue),
     malware scanning, drop and paste upload (extras), deleting objects of purged channels
     (waits for the purge job).
+
+## ADR-021 Phase 6 scope and implementation choices
+- 2026-12-12, architect, for human review. **Item 2 is hard to reverse** (second database
+  role, changes deployment config); the orchestrator may take it to the advisor. Architect
+  advisor consultation 1 of 2 for Phase 6 shaped items 1-4.
+  1. P6-8 ruling: ADR-015 P1-8 item 13 stands as written. `audit.listServer` shows entries
+     about a private channel only to server owners and to admins who are that channel's
+     members; `app.audit.list` keeps all; writers store the private channel's id only (never
+     name, topic, filename or text). Extension: the filter covers every entry whose scope
+     resolves through a channel, message or upload (message.delete, upload.create,
+     upload.read too), not only target_type 'channel'. Mechanism: `audit_entry.channel_id`
+     (uuid NULL, no FK, backfilled by the migration), set by the writer. The admin module
+     owns both audit routes; channels exports `auditVisibleChannelIds(serverId, userId)`
+     (public channels, deleted or not, plus private ones the caller is in) and the audit query
+     filters `channel_id IS NULL OR channel_id = ANY(...)` before LIMIT, in one transaction.
+     A purged channel is in no list, so its entries are hidden from admins. Reason: keeps the
+     audit module free of dependencies and the filter in SQL. Rules out post-paging filters,
+     in-place redaction, audit SQL joining channel, message or upload tables.
+  2. P6-7: a LOGIN role `chatlab_app` (DATABASE_URL) has DML on all tables but only SELECT and
+     INSERT on `audit_entry`; the owner role (DATABASE_MIGRATION_URL) runs migrations only.
+     The test suite runs as `chatlab_app`. FK `server_id ON DELETE SET NULL` runs as the table
+     owner, so it still works. The later audit-prune job deletes through a SECURITY DEFINER
+     function owned by the owner role that removes only rows older than the retention window.
+     Phase 7's chart must carry both URLs (or run migrations as a separate job). Rules out a
+     trigger-only guard (the owner could drop it) and `SET ROLE` on one login.
+  3. Audit responses never contain `objectKey` or `source_address`: one mapper `toAuditView`
+     drops them for both list routes (docs/api.md conventions); the stored rows keep them.
+  4. P6-6: disabling a user revokes all sessions (sessionRevoked 'disabled'). A role change
+     does NOT revoke sessions: no session caches a role, every request and every fan-out
+     re-reads Membership (ADR-016), and channel.read does not depend on role, so revoking
+     would sign the user out of every server for a change in one. It emits memberRoleChanged
+     (the access-changed signal) and audits before and after. Amends the backlog P6-6 wording
+     and docs/threat-model.md (E row "Disabled user keeps a live session", top-15 #8).
+  5. Scope cuts: the private-channel members panel in the settings Channels tab is not built
+     (members are managed where Phase 3 put them); the web keeps "Create server" visible and
+     shows the FORBIDDEN answer when the policy is app_admins (no `/api/me` field added).
