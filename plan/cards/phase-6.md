@@ -11,7 +11,7 @@ Server tests use real PostgreSQL (`apps/server/test/support/db.ts`). Never print
 Accept (backlog): the privilege tests pass (P6-C8) and each admin screen has loading, empty and
 error states (P6-C5, C6, C7).
 
-### P6-C1 Schema and least-privilege database role (P6-7, P6-8 column, app_setting)
+### P6-C1 Schema and least-privilege database role (P6-7, P6-8 column, app_setting) [x]
 Worker: data-workflow-designer
 Files: apps/server/src/modules/admin/adapters/schema.ts (new), apps/server/src/modules/audit/adapters/schema.ts,
 apps/server/drizzle/ (one generated migration plus hand-written grant SQL), apps/server/src/config.ts,
