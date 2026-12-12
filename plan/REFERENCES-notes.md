@@ -72,8 +72,15 @@ URL: https://www.keycloak.org/docs/latest/server_admin/index.html#_oidc_clients 
 Tags: oidc
 What they do: Not confirmed. The fetched page was truncated before the OIDC clients section. The table of contents lists role mappings and protocol mappers.
 Why: Needed for redirect URIs, PKCE, and mapping admin roles from claims.
-We adopt: Nothing confirmed yet.
+We adopt: Nothing confirmed yet. docs/sso.md Keycloak steps (S256 attribute, group membership mapper) are from general knowledge, unverified.
 We reject: Nothing confirmed yet. Re-fetch the section by its own page before using it.
+
+## authentik-oauth2-provider
+### OIDC sign-in: Authentik OAuth2/OpenID provider
+URL: https://docs.goauthentik.io/ | Licence: MIT docs | Read on: not fetched (P2-C8 had no fetch budget)
+Tags: oidc
+What they do: Unverified. docs/sso.md Authentik steps come from general knowledge (confidential client, strict redirect URI, groups scope mapping).
+We adopt: Nothing confirmed yet. Verify the Authentik steps against its docs before relying on them.
 
 ## Not studied in Phase 1 (budget: 8 sources)
 Deferred, no entry yet; licences as listed in `REFERENCES.md`. Study when the phase needs them:

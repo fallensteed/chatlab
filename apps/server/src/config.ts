@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AppAdminConfig } from './modules/identity/domain/app-admin';
 
 const DEFAULT_PORT = 13000; // ADR-007
 const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 20;
@@ -17,8 +18,18 @@ const environmentSchema = z.object({
   PORT: portNumber.default(DEFAULT_PORT),
   TRUST_PROXY: booleanText.default(false),
   AUTH_RATE_LIMIT_PER_MINUTE: positiveInteger.default(DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE),
+  APP_ADMIN_SUBJECTS: z.string().default(''),
+  APP_ADMIN_CLAIM: z.string().min(1).optional(),
+  APP_ADMIN_CLAIM_VALUE: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
+
+function splitList(text: string): string[] {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+}
 
 export interface Config {
   databaseUrl: string;
@@ -30,6 +41,8 @@ export interface Config {
   port: number;
   trustProxy: boolean;
   authRateLimitPerMinute: number;
+  /** Who is an app-wide admin: listed subjects, or a claim holding a value. */
+  appAdmin: AppAdminConfig;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
 }
 
@@ -58,6 +71,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     port: values.PORT,
     trustProxy: values.TRUST_PROXY,
     authRateLimitPerMinute: values.AUTH_RATE_LIMIT_PER_MINUTE,
+    appAdmin: {
+      subjects: splitList(values.APP_ADMIN_SUBJECTS),
+      ...(values.APP_ADMIN_CLAIM !== undefined && { claim: values.APP_ADMIN_CLAIM }),
+      ...(values.APP_ADMIN_CLAIM_VALUE !== undefined && { value: values.APP_ADMIN_CLAIM_VALUE }),
+    },
     logLevel: values.LOG_LEVEL,
   };
 }

@@ -20,6 +20,8 @@ Containers are named `chatlab-*` on the `chatlab` network and bind to 127.0.0.1 
 | Keycloak (dev identity provider) | 19080 |
 | S3-compatible store (dev) | 19333 |
 
+See [sso.md](sso.md) for identity provider setup and `./scripts/dev.sh up keycloak`.
+
 ## Run the quality gate
 
     ./scripts/gate.sh          # fast gate

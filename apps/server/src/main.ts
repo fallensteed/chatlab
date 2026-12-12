@@ -17,7 +17,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     redirectUri: `${config.publicOrigin}${CALLBACK_PATH}`,
   });
   const database = connectDatabase(config.databaseUrl);
-  const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc });
+  const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
   const app = await buildApp({
     config,
     ping: async () => {

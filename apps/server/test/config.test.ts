@@ -19,6 +19,25 @@ describe('loadConfig', () => {
     expect(config.authRateLimitPerMinute).toBe(20);
   });
 
+  it('reads app-admin subjects and the admin claim', () => {
+    const config = loadConfig({
+      ...validEnv,
+      APP_ADMIN_SUBJECTS: ' sub-1, sub-2 ,',
+      APP_ADMIN_CLAIM: 'groups',
+      APP_ADMIN_CLAIM_VALUE: 'chatlab-admins',
+    });
+
+    expect(config.appAdmin).toEqual({
+      subjects: ['sub-1', 'sub-2'],
+      claim: 'groups',
+      value: 'chatlab-admins',
+    });
+  });
+
+  it('grants app-admin to nobody by default', () => {
+    expect(loadConfig(validEnv).appAdmin).toEqual({ subjects: [] });
+  });
+
   it('refuses a missing OIDC issuer and does not print secret values', () => {
     const env: Record<string, string> = { ...validEnv };
     delete env['OIDC_ISSUER'];
