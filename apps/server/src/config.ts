@@ -15,6 +15,7 @@ const MAX_PORT = 65535;
 const DEFAULT_UPLOAD_MAX_BYTES = 26_214_400; // ADR-020 item 5
 const DEFAULT_UPLOAD_MAX_PENDING = 20; // ADR-020 item 5
 const DEFAULT_UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE = 30; // ADR-020 item 5
+const DEFAULT_EVENT_RETENTION_HOURS = 72; // ADR-016, docs/events.md
 const DEFAULT_S3_REGION = 'us-east-1';
 const DEFAULT_INLINE_TYPES = 'image/png,image/jpeg,image/gif,image/webp';
 const DEFAULT_ALLOWED_TYPES = `${DEFAULT_INLINE_TYPES},application/pdf,text/plain,application/zip`;
@@ -79,6 +80,7 @@ const environmentSchema = z.object({
   UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE: positiveInteger.default(
     DEFAULT_UPLOAD_CREATE_RATE_LIMIT_PER_MINUTE,
   ),
+  EVENT_RETENTION_HOURS: positiveInteger.default(DEFAULT_EVENT_RETENTION_HOURS),
   S3_ENDPOINT: z.url().optional(),
   S3_PUBLIC_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().min(1).default(DEFAULT_S3_REGION),
@@ -134,6 +136,8 @@ export interface Config {
   messageSendRateLimitPerMinute: number;
   realtime: RealtimeConfig;
   uploads: UploadConfig;
+  /** How long channel events stay replayable before the prune job removes them. */
+  eventRetentionHours: number;
   /** Undefined until S3_ENDPOINT is set; the files routes need it. */
   s3: S3Config | undefined;
   /** Who is an app-wide admin: listed subjects, or a claim holding a value. */
@@ -228,6 +232,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     messageSendRateLimitPerMinute: values.MESSAGE_SEND_RATE_LIMIT_PER_MINUTE,
     realtime: realtimeConfigFrom(values),
     uploads: uploadConfigFrom(values),
+    eventRetentionHours: values.EVENT_RETENTION_HOURS,
     s3: s3ConfigFrom(values),
     appAdmin: {
       subjects: splitList(values.APP_ADMIN_SUBJECTS),

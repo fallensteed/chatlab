@@ -3,6 +3,7 @@ import { buildApp } from './app';
 import { loadConfig, type Config } from './config';
 import { connectDatabase, type Database, type Queryable } from './db/client';
 import { applyMigrations } from './db/migrate';
+import { createJobRunner, registeredJobs, type JobRunner } from './jobs';
 import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
 import { createAttachmentStore, createFiles, createS3ObjectStore } from './modules/files';
@@ -53,6 +54,7 @@ function createFeatureModules(
     bus,
     attachments: createAttachmentStore,
     sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
+    eventRetentionHours: config.eventRetentionHours,
   });
   const realtime = createRealtime(db, {
     ...session,
@@ -65,6 +67,29 @@ function createFeatureModules(
   });
   const files = createFilesWhenStored(config, db, session);
   return { channels, servers, messaging, realtime, files };
+}
+
+function createBusFor(config: Config): RealtimeBus<Queryable> {
+  return createPgBus({
+    connectionString: config.databaseUrl,
+    onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
+  });
+}
+
+/** The periodic jobs of the modules that were wired; failures go to stderr. */
+function createRunnerFor(
+  db: Database,
+  identity: Identity,
+  modules: ReturnType<typeof createFeatureModules>,
+): JobRunner {
+  return createJobRunner(db, {
+    jobs: registeredJobs({
+      cleanUpSessions: identity.cleanUpSessions,
+      expireUploads: modules.files?.expireUploads,
+      pruneEvents: modules.messaging.pruneEvents,
+    }),
+    onError: (jobName, error) => process.stderr.write(`job ${jobName} failed: ${String(error)}\n`),
+  });
 }
 
 /**
@@ -81,13 +106,11 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   });
   await applyMigrations(config.databaseUrl);
   const database = connectDatabase(config.databaseUrl);
-  const bus = createPgBus({
-    connectionString: config.databaseUrl,
-    onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
-  });
+  const bus = createBusFor(config);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc, bus });
   const modules = createFeatureModules(config, database.db, identity, bus);
   const stopRealtime = await modules.realtime.start();
+  const jobs = createRunnerFor(database.db, identity, modules);
   const app = await buildApp({
     config,
     ping: async () => {
@@ -101,11 +124,13 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
       modules.files?.registerRoutes(instance);
       modules.realtime.registerRoutes(instance);
       instance.addHook('onClose', async () => {
+        await jobs.stop();
         await stopRealtime();
         await database.close();
       });
     },
   });
   await app.listen({ host: '127.0.0.1', port: config.port });
+  jobs.start();
   return app;
 }

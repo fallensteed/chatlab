@@ -20,11 +20,10 @@ export interface FilesFixture {
 }
 
 /** Builds the app with the files routes over an in-memory object store. */
-export async function filesFixture(database: {
-  db: Database;
-  adminUrl: string;
-}): Promise<FilesFixture> {
-  const store = new MemoryObjectStore();
+export async function filesFixture(
+  database: { db: Database; adminUrl: string },
+  store: MemoryObjectStore = new MemoryObjectStore(),
+): Promise<FilesFixture> {
   const world = await messagingWorld(database, undefined, undefined, undefined, store);
   const ada = await world.signIn('ada');
   const bob = await world.signIn('bob');

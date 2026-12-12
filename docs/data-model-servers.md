@@ -93,7 +93,7 @@ leaves 'active'; purged with the channel.
 | author_id | uuid | NOT NULL FK app_user |
 | seq | bigint | NOT NULL, the channel seq of its creation; UNIQUE (channel_id, seq) |
 | client_key | uuid | NOT NULL; UNIQUE (channel_id, author_id, client_key) is the idempotency key |
-| body | text | NULL, 1..4000 while live; NULL once deleted |
+| body | text | NULL, 1..4000 when set; NULL once deleted, and NULL on a live message that has attachments (migration 0004) |
 | state | text | NOT NULL, CHECK in ('live','deleted'); CHECK (state = 'deleted') = (body IS NULL AND deleted_at IS NOT NULL) |
 | created_at, edited_at, deleted_at | timestamptz | created NOT NULL; the others NULL |
 | deleted_by | uuid | NULL FK app_user |

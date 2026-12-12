@@ -1,7 +1,8 @@
 import type { AttachmentView, UploadCreateRequest } from '@chatlab/contracts';
 
 const MS_PER_HOUR = 3_600_000;
-const REQUESTED_TTL_MS = MS_PER_HOUR;
+/** The shortest time any upload state waits before the expiry job may touch it. */
+export const REQUESTED_TTL_MS = MS_PER_HOUR;
 const UPLOADED_TTL_MS = 24 * MS_PER_HOUR;
 const DELETED_ROW_TTL_MS = 7 * 24 * MS_PER_HOUR;
 
@@ -73,6 +74,11 @@ export interface UploadRow {
   state: UploadState;
   updatedAt: Date;
   objectDeletedAt: Date | null;
+}
+
+/** An expiry job row plus where its object lives. */
+export interface ExpiryCandidate extends UploadRow {
+  objectKey: string;
 }
 
 export interface ExpiryPlan {

@@ -32,6 +32,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
       maxPending: 20,
       createRateLimitPerMinute: 30,
     },
+    eventRetentionHours: 72,
     s3: undefined,
     appAdmin: { subjects: [] },
     logLevel: 'error',

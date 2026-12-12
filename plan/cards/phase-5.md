@@ -192,7 +192,7 @@ docs/permissions.md (step 8), plan/DECISIONS.md#adr-020-phase-5-scope-and-implem
 Out of scope: object deletion (P5-C7), web (P5-C8).
 - [ ] done
 
-### [ ] P5-C7 Job runner with upload-expiry, event-prune and session-cleanup (P5-3 cleanup)
+### [x] P5-C7 Job runner with upload-expiry, event-prune and session-cleanup (P5-3 cleanup)
 Worker: implementer
 Files: apps/server/src/jobs/{runner,index}.ts, apps/server/src/modules/files/domain/use-cases/expire-uploads.ts,
 apps/server/src/modules/messaging/domain/use-cases/prune-events.ts, apps/server/src/modules/identity/domain/use-cases/ (session cleanup),

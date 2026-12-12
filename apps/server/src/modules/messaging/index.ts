@@ -4,9 +4,11 @@ import type { Database, Queryable } from '../../db/client';
 import type { RealtimeBus } from '../realtime';
 import type { SessionHook, SessionOf } from '../servers';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
+import { createEventLogPruner } from './adapters/event-log-pruner';
 import { createTimelineReader } from './adapters/timeline-reader';
 import { createTransactionRunner } from './adapters/transaction';
 import type { AttachmentStore, TimelineReader } from './domain/ports';
+import { pruneEvents } from './domain/use-cases/prune-events';
 import { registerMessageRoutes } from './http/messages';
 import { registerReadStateRoutes } from './http/read-state';
 
@@ -28,12 +30,16 @@ export interface MessagingOptions {
   attachments: (handle: Queryable) => AttachmentStore;
   /** message.send per user per minute. */
   sendRateLimitPerMinute: number;
+  /** How long channel events stay replayable. */
+  eventRetentionHours: number;
   now?: () => Date;
 }
 
 export interface Messaging {
   registerRoutes(app: FastifyInstance): void;
   timeline: TimelineReader;
+  /** The event-prune job. */
+  pruneEvents: () => Promise<void>;
 }
 
 /** Wires the message use cases to the database and the bus and registers their routes. */
@@ -57,6 +63,12 @@ export function createMessaging(db: Database, options: MessagingOptions): Messag
       registerMessageRoutes(app, { ...routeDeps, sendLimiter });
       registerReadStateRoutes(app, routeDeps);
     },
+    pruneEvents: () =>
+      pruneEvents({
+        events: createEventLogPruner(db),
+        retentionHours: options.eventRetentionHours,
+        now,
+      }),
     timeline: createTimelineReader(db, options.attachments(db)),
   };
 }

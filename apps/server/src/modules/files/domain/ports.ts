@@ -1,6 +1,6 @@
 import type { AuditWrite, ScopeReader } from '../../servers';
 import type { ChannelScopeReader } from '../../channels';
-import type { StoredObject, UploadLimits, UploadState } from './upload';
+import type { ExpiryCandidate, StoredObject, UploadLimits, UploadState } from './upload';
 
 /** A presigned upload: the URL plus the headers the browser must send with it. */
 export interface PresignedPut {
@@ -53,6 +53,10 @@ export interface UploadRepo {
   findForUpdate(uploadId: string): Promise<UploadRecord | null>;
   findById(uploadId: string): Promise<UploadRecord | null>;
   setState(uploadId: string, state: 'uploaded' | 'expired', now: Date): Promise<void>;
+  /** Rows that might need expiry work at `now`: stale 'requested' or 'uploaded', and all 'expired'. */
+  findExpiryCandidates(now: Date): Promise<ExpiryCandidate[]>;
+  markObjectsDeleted(uploadIds: readonly string[], now: Date): Promise<void>;
+  deleteRows(uploadIds: readonly string[]): Promise<void>;
 }
 
 /** The repositories and audit writer of one database transaction. */

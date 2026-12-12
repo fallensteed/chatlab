@@ -148,3 +148,10 @@ describe('loadConfig uploads and object store', () => {
     ).toThrow(/UPLOAD_INLINE_TYPES/);
   });
 });
+
+describe('loadConfig event retention', () => {
+  it('keeps channel events for 72 hours unless told otherwise', () => {
+    expect(loadConfig(validEnv).eventRetentionHours).toBe(72);
+    expect(loadConfig({ ...validEnv, EVENT_RETENTION_HOURS: '24' }).eventRetentionHours).toBe(24);
+  });
+});

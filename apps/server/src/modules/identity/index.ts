@@ -8,6 +8,11 @@ import type { AppAdminConfig } from './domain/app-admin';
 import type { OidcClient, SessionPolicy } from './domain/ports';
 import { isSessionUsable } from './domain/use-cases/check-session';
 import { signInUser, type SignInInput, type SignInResult } from './domain/use-cases/sign-in-user';
+import { createSessionCleanupRepo } from './adapters/session-cleanup-repo';
+import {
+  cleanUpSessions,
+  type CleanUpSessionsDependencies,
+} from './domain/use-cases/clean-up-sessions';
 import { createLoginAttemptRepo } from './adapters/login-attempt-repo';
 import { registerAuthRoutes } from './http/auth';
 import { registerLogoutRoute } from './http/logout';
@@ -44,6 +49,8 @@ export interface Identity {
   requireSession: RequireSession;
   /** False once the session is ended or timed out; a timed-out one is ended as 'expired'. */
   isSessionUsable: (sessionId: string) => Promise<boolean>;
+  /** The session-cleanup job: ends timed-out sessions, deletes old ended ones and stale login attempts. */
+  cleanUpSessions: () => Promise<void>;
   /** The session `requireSession` attached to the request. */
   sessionOf: typeof sessionOf;
   /** The session cookie value sent with the request, if any. */
@@ -52,22 +59,31 @@ export interface Identity {
   setSessionCookie(reply: FastifyReply, token: string): void;
 }
 
-/** Wires the identity use cases to the database and the HTTP routes. */
-export function createIdentity(db: Database, options: IdentityOptions): Identity {
-  const inTransaction = createTransactionRunner(db, options.bus);
-  const policy: SessionPolicy = {
+function sessionPolicyOf(options: IdentityOptions): SessionPolicy {
+  return {
     now: options.now ?? (() => new Date()),
     timeouts: {
       idleMs: options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
       absoluteMs: options.absoluteTimeoutMs ?? DEFAULT_ABSOLUTE_TIMEOUT_MS,
     },
   };
+}
+
+function cleanupDependencies(db: Database, policy: SessionPolicy): CleanUpSessionsDependencies {
+  return { cleanup: createSessionCleanupRepo(db), now: () => policy.now() };
+}
+
+/** Wires the identity use cases to the database and the HTTP routes. */
+export function createIdentity(db: Database, options: IdentityOptions): Identity {
+  const inTransaction = createTransactionRunner(db, options.bus);
+  const policy = sessionPolicyOf(options);
   const tokens = sessionTokens;
   const attempts = createLoginAttemptRepo(db);
   const requireSession = createSessionHook({ inTransaction, tokens, policy });
   return {
     requireSession,
     sessionOf,
+    cleanUpSessions: () => cleanUpSessions(cleanupDependencies(db, policy)),
     isSessionUsable: (sessionId) =>
       isSessionUsable({ inTransaction, now: () => policy.now() }, sessionId),
     signInUser: (input) =>

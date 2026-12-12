@@ -1,7 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Database, Queryable } from '../../src/db/client';
-import { createAttachmentStore, createFiles, type ObjectStore } from '../../src/modules/files';
+import {
+  createAttachmentStore,
+  createFiles,
+  type Files,
+  type ObjectStore,
+} from '../../src/modules/files';
 import { createChannels } from '../../src/modules/channels';
 import { appUser, createIdentity, type Identity } from '../../src/modules/identity';
 import type { OidcClient } from '../../src/modules/identity/domain/ports';
@@ -42,6 +47,9 @@ export interface Reply {
 export interface MessagingWorld {
   app: FastifyInstance;
   messaging: Messaging;
+  identity: Identity;
+  /** Present when the world was built with an object store. */
+  files: Files | undefined;
   /** Notifications the bus delivered, in order. */
   heard: Notification[];
   signIn(name: string): Promise<string>;
@@ -76,6 +84,10 @@ async function listenOn(bus: RealtimeBus<Queryable>) {
   return { heard, stop };
 }
 
+function identityOver(database: TestDatabase, bus: RealtimeBus<Queryable>): Identity {
+  return createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc, bus });
+}
+
 function wireModules(
   database: TestDatabase,
   bus: RealtimeBus<Queryable>,
@@ -83,11 +95,7 @@ function wireModules(
   realtimeLimits: Config['realtime'],
   objectStore: ObjectStore | undefined,
 ) {
-  const identity = createIdentity(database.db, {
-    appAdmin: { subjects: [] },
-    oidc: unusedOidc,
-    bus,
-  });
+  const identity = identityOver(database, bus);
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf, bus };
   const channels = createChannels(database.db, {
     ...options,
@@ -104,6 +112,7 @@ function wireModules(
     ...options,
     attachments: createAttachmentStore,
     sendRateLimitPerMinute: sendLimit,
+    eventRetentionHours: testConfig().eventRetentionHours,
   });
   const realtime = createRealtime(database.db, {
     ...options,
@@ -206,6 +215,8 @@ export async function messagingWorld(
   return {
     app,
     messaging,
+    identity,
+    files: wired.files,
     heard,
     signIn: (name) => signInAs(identity, name),
     call: (token, method, url, payload) => callApp(app, token, method, url, payload),

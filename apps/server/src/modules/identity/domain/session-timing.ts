@@ -17,6 +17,9 @@ export interface SessionTouch {
   idleExpiresAt: Date;
 }
 
+/** Ended sessions are kept this long for audit trails before cleanup deletes them. */
+export const ENDED_SESSION_RETENTION_MS = 3_600_000;
+
 /** `last_seen_at` is written at most this often. */
 export const TOUCH_INTERVAL_MS = 60_000;
 

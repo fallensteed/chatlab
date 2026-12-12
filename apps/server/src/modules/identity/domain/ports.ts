@@ -118,3 +118,11 @@ export interface LoginAttemptRepo {
   /** Deletes the attempt with this state hash and returns it; null when none exists. */
   take(stateHash: Buffer): Promise<LoginAttempt | null>;
 }
+
+/** The bulk deletes and updates of the session-cleanup job. */
+export interface SessionCleanupRepo {
+  /** Ends active sessions whose idle or absolute expiry has passed as 'expired'. */
+  expireTimedOut(now: Date): Promise<void>;
+  deleteEndedBefore(cutoff: Date): Promise<void>;
+  deleteLoginAttemptsExpiredBefore(now: Date): Promise<void>;
+}

@@ -120,3 +120,8 @@ export interface MessagingDependencies {
   inTransaction: RunInTransaction;
   now: () => Date;
 }
+
+/** The replay log as the prune job sees it. */
+export interface EventLogPruner {
+  deleteOlderThan(cutoff: Date): Promise<void>;
+}

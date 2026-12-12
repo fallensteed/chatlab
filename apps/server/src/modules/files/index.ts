@@ -5,8 +5,10 @@ import type { Database } from '../../db/client';
 import { uuidV7 } from '../../db/uuid-v7';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
 import type { SessionHook, SessionOf } from '../servers';
+import { createUploadRepo } from './adapters/upload-repo';
 import { createTransactionRunner } from './adapters/transaction';
 import type { FilesDependencies, ObjectStore } from './domain/ports';
+import { expireUploads } from './domain/use-cases/expire-uploads';
 import { registerUploadRoutes } from './http/uploads';
 
 export { upload } from './adapters/schema';
@@ -24,6 +26,8 @@ export interface FilesOptions {
 
 export interface Files {
   registerRoutes(app: FastifyInstance): void;
+  /** The upload-expiry job. */
+  expireUploads: () => Promise<void>;
 }
 
 /** Wires the upload use cases to the database and the object store and registers their routes. */
@@ -43,6 +47,13 @@ export function createFiles(db: Database, options: FilesOptions): Files {
     now,
   });
   return {
+    expireUploads: () =>
+      expireUploads({
+        inTransaction: files.inTransaction,
+        uploads: createUploadRepo(db),
+        objectStore: options.objectStore,
+        now,
+      }),
     registerRoutes: (app) => {
       registerUploadRoutes(app, {
         files,
