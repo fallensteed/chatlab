@@ -4,11 +4,11 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 2 (Identity) built, one manual step left (see Phase 2 section); not yet marked done
+- Phase: 2 (Identity) done; open owner item: real-browser Secure-cookie check on http://127.0.0.1
 - Branch: overnight
-- Last gate: `./scripts/gate.sh --full` GATE PASS; coverage contracts, tooling, server, web all 100/100/100; Sonar gate OK, 0 open issues
+- Last gate: `./scripts/gate.sh --full` printed GATE PASS (run on the code of c35bada, docs-only changes since); coverage contracts, tooling, web 100/100/100, server 99.71/96.59/99.24; Sonar gate OK, 0 open issues
 
-## Phase 2 Identity: built, smoke open
+## Phase 2 Identity: done
 - Done: P2-2..P2-10 ticked. Server: OIDC code+PKCE (openid-client, jose for ID token signature), sessions in Postgres, CSRF Origin check, audit, /api/me, health, rate limit. Web: app shell, sign-in, storage lint. Docs: docs/sso.md, data-model-servers.md. ADR-017.
 - Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p2.txt); coverage contracts/tooling/web 100/100/100, server 99.71/96.59/99.24; Sonar OK 0 issues. Gatekeeper: accept tests and P2-2..10 PASS.
 - P2-1 smoke PASSED (curl, code flow): `pnpm --filter @chatlab/server dev` (tsx, server on 127.0.0.1:13000) with APP_ADMIN_CLAIM=groups, APP_ADMIN_CLAIM_VALUE=chatlab-admins. alice: /api/me isAppAdmin true; bob: false. Cookies are `HttpOnly; Secure; SameSite=Lax` (session Max-Age 604800); curl does not resend Secure cookies over http, so they were replayed by hand. A real-browser check of Secure cookies on http://127.0.0.1 was NOT done (browsers usually treat 127.0.0.1 as secure; unverified). Fixed: realm import defined only `groups`, so openid/profile/email scopes were rejected (invalid_scope); mapper now sits on the client. Gaps found: server does not run migrations at start (applied once by hand via applyMigrations); Vite not exercised (callback hit 13000 directly).
