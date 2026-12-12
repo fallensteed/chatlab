@@ -1,3 +1,4 @@
+import type { MemberRole } from '../authorize';
 import { ServerRuleError } from '../errors';
 import type { Caller, MembershipRecord, ServersDependencies, ServersTransaction } from '../ports';
 import { loadServerScope, requireAllowed } from '../scope';
@@ -7,12 +8,13 @@ import { endMembership } from './end-membership';
 export async function authorizeAgainstTarget(
   tx: ServersTransaction,
   caller: Caller,
-  request: { serverId: string; targetUserId: string; actionId: string },
+  request: { serverId: string; targetUserId: string; actionId: string; newRole?: MemberRole },
 ): Promise<MembershipRecord> {
-  const { serverId, targetUserId, actionId } = request;
+  const { serverId, targetUserId, actionId, newRole } = request;
   const target = await tx.servers.findMembership(serverId, targetUserId);
   const scope = await loadServerScope(tx.servers, serverId, caller.userId, {
     targetIsCaller: targetUserId === caller.userId,
+    ...(newRole && { newRole }),
     ...(target && { targetRole: target.role }),
   });
   if (target === null) {

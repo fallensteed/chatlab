@@ -24,6 +24,19 @@ export interface MemberListRow {
   role: MemberRole;
 }
 
+export interface BannedRow {
+  userId: string;
+  displayName: string;
+  reason: string | null;
+  bannedAt: Date;
+}
+
+/** Sort key of the ban list: when the ban was recorded, then user id. */
+export interface BannedKey {
+  bannedAt: Date;
+  userId: string;
+}
+
 export interface JoinedServerRow {
   server: ServerRecord;
   role: MemberRole;
@@ -65,6 +78,9 @@ export interface ServerRepo extends ScopeReader {
   listActiveMembers(serverId: string, page: PageOf<string>): Promise<MemberListRow[]>;
   findActiveMember(serverId: string, userId: string): Promise<MemberListRow | null>;
   countActiveOwners(serverId: string): Promise<number>;
+  setRole(serverId: string, userId: string, role: MemberRole, now: Date): Promise<void>;
+  /** Banned Memberships, most recently banned first, then by user id. */
+  listBanned(serverId: string, page: PageOf<BannedKey>): Promise<BannedRow[]>;
   /** Moves a Membership to a new state; the role always becomes 'member'. */
   endMembership(serverId: string, userId: string, end: MembershipEnd): Promise<void>;
 }

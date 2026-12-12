@@ -115,6 +115,14 @@ describe('server-scope delivery', () => {
     expect(typesFor(received, 'bob-tab')).toEqual([]);
   });
 
+  it('sends memberRoleChanged to members with the user and the current role', async () => {
+    const { fanOut, received } = setup();
+
+    await fanOut.onNotification({ ...base, type: 'memberRoleChanged', userId: ADA });
+
+    expect(received['bob-tab']?.[0]?.payload).toEqual({ userId: ADA, role: 'member' });
+  });
+
   it('sends memberJoined to members and channelMemberRemoved to the removed user', async () => {
     const { fanOut, received } = setup();
 

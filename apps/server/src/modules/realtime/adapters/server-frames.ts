@@ -48,6 +48,10 @@ async function payloadOf(
     const member = await source.memberView(serverId, userId);
     return member && { member };
   }
+  if (type === 'memberRoleChanged' && userId !== undefined) {
+    const member = await source.memberView(serverId, userId);
+    return member && { userId, role: member.role };
+  }
   const isChannelRow = ['channelCreated', 'channelUpdated', 'channelMemberAdded'].includes(type);
   return isChannelRow ? channelPayloadOf(source, notification) : simplePayload(notification);
 }

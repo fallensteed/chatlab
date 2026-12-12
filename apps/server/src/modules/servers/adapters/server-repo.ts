@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { memberRoleSchema, serverVisibilitySchema } from '@chatlab/contracts';
 import { z } from 'zod';
 import type { Queryable } from '../../../db/client';
@@ -227,7 +227,9 @@ const memberListOf = (
   },
 });
 
-const endsOf = (tx: Queryable): Pick<ServerRepo, 'countActiveOwners' | 'endMembership'> => ({
+const endsOf = (
+  tx: Queryable,
+): Pick<ServerRepo, 'countActiveOwners' | 'endMembership' | 'setRole'> => ({
   async countActiveOwners(serverId) {
     const rows = await tx
       .select({ owners: count() })
@@ -242,11 +244,44 @@ const endsOf = (tx: Queryable): Pick<ServerRepo, 'countActiveOwners' | 'endMembe
     return first(rows).owners;
   },
 
+  async setRole(serverId, userId, role, now) {
+    await tx
+      .update(membership)
+      .set({ role, updatedAt: now })
+      .where(and(eq(membership.serverId, serverId), eq(membership.userId, userId)));
+  },
+
   async endMembership(serverId, userId, end) {
     await tx
       .update(membership)
       .set({ state: end.state, role: 'member', banReason: end.banReason, updatedAt: end.now })
       .where(and(eq(membership.serverId, serverId), eq(membership.userId, userId)));
+  },
+});
+
+const bansOf = (tx: Queryable): Pick<ServerRepo, 'listBanned'> => ({
+  async listBanned(serverId, page) {
+    const { after } = page;
+    const rows = await tx
+      .select({
+        userId: membership.userId,
+        displayName: appUser.displayName,
+        reason: membership.banReason,
+        bannedAt: membership.updatedAt,
+      })
+      .from(membership)
+      .innerJoin(appUser, eq(appUser.id, membership.userId))
+      .where(
+        and(
+          eq(membership.serverId, serverId),
+          eq(membership.state, 'banned'),
+          after &&
+            sql`(${membership.updatedAt}, ${membership.userId}) < (${after.bannedAt}, ${after.userId})`,
+        ),
+      )
+      .orderBy(desc(membership.updatedAt), desc(membership.userId))
+      .limit(page.limit);
+    return rows;
   },
 });
 
@@ -259,5 +294,6 @@ export function createServerRepo(tx: Queryable): ServerRepo {
     ...memberListOf(tx),
     ...listsOf(tx),
     ...endsOf(tx),
+    ...bansOf(tx),
   };
 }

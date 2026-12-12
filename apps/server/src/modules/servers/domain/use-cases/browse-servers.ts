@@ -1,9 +1,11 @@
 import type {
+  MemberListBannedResponse,
   MemberListResponse,
   PageRequest,
   ServerDirectoryResponse,
   ServerListResponse,
 } from '@chatlab/contracts';
+import { ServerRuleError } from '../errors';
 import { decodeCursor, toPage } from '../paging';
 import type { Caller, ServersDependencies } from '../ports';
 import { loadServerScope, requireAllowed, toServerView } from '../scope';
@@ -75,6 +77,40 @@ export function listMembers(
       page.limit,
       (row) => row,
       (row) => [row.userId],
+    );
+  });
+}
+
+const BANNED_KEY_SIZE = 2;
+
+function bannedKeyAfter(
+  cursor: string | undefined,
+): { bannedAt: Date; userId: string } | undefined {
+  const [bannedAt, userId] = decodeCursor(cursor, BANNED_KEY_SIZE) ?? [];
+  const parsed = new Date(bannedAt ?? Number.NaN);
+  if (userId === undefined) return undefined;
+  if (Number.isNaN(parsed.getTime()))
+    throw new ServerRuleError('VALIDATION_FAILED', 'Cursor is not valid');
+  return { bannedAt: parsed, userId };
+}
+
+/** Lists banned users, most recently banned first (`member.listBanned`). */
+export function listBanned(
+  deps: ServersDependencies,
+  caller: Caller,
+  serverId: string,
+  page: PageRequest,
+): Promise<MemberListBannedResponse> {
+  const after = bannedKeyAfter(page.cursor);
+  return deps.inTransaction(async (tx) => {
+    const scope = await loadServerScope(tx.servers, serverId, caller.userId);
+    requireAllowed(caller, 'member.listBanned', scope.facts);
+    const rows = await tx.servers.listBanned(serverId, { after, limit: lookahead(page.limit) });
+    return toPage(
+      rows,
+      page.limit,
+      ({ userId, displayName, reason }) => ({ userId, displayName, reason }),
+      (row) => [row.bannedAt.toISOString(), row.userId],
     );
   });
 }

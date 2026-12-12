@@ -6,7 +6,11 @@ import {
   inviteCreateRequestSchema,
   inviteCreateResponseSchema,
   inviteListResponseSchema,
+  memberBanRequestSchema,
+  memberListBannedResponseSchema,
   memberListResponseSchema,
+  memberUpdateRoleRequestSchema,
+  memberUpdateRoleResponseSchema,
   pageRequestSchema,
   serverCreateRequestSchema,
   serverCreateResponseSchema,
@@ -21,10 +25,19 @@ import { z } from 'zod';
 import type { UserRateLimiter } from '../../../http/user-rate-limit';
 import { answering, callerOf } from '../../../http/use-case-routes';
 import type { Caller, ServersDependencies } from '../domain/ports';
-import { listDirectory, listMembers, listServers } from '../domain/use-cases/browse-servers';
+import {
+  listBanned,
+  listDirectory,
+  listMembers,
+  listServers,
+} from '../domain/use-cases/browse-servers';
 import { acceptInvite, createInvite, listInvites, revokeInvite } from '../domain/use-cases/invites';
 import { joinServer } from '../domain/use-cases/join-server';
 import { leaveServer } from '../domain/use-cases/leave';
+import { banMember } from '../domain/use-cases/ban';
+import { removeMember } from '../domain/use-cases/remove';
+import { unbanMember } from '../domain/use-cases/unban';
+import { updateMemberRole } from '../domain/use-cases/update-role';
 import {
   createServer,
   deleteServer,
@@ -35,6 +48,7 @@ import {
 const CREATED = 201;
 const NO_CONTENT = 204;
 const serverParams = z.object({ serverId: idSchema });
+const memberParams = serverParams.extend({ userId: idSchema });
 const inviteParams = serverParams.extend({ inviteId: idSchema });
 
 /** The session hook as the identity module provides it; it sets `request.session`. */
@@ -138,6 +152,61 @@ const registerMembership: Register = (app, deps) => {
   );
 };
 
+const registerMemberAdministration: Register = (app, deps) => {
+  const { servers } = deps;
+  const members = '/api/servers/:serverId/members/:userId';
+  app.patch(members, routeOptions(deps, 'member.updateRole'), (request) =>
+    answering(async () => {
+      const { serverId, userId } = memberParams.parse(request.params);
+      const { role } = memberUpdateRoleRequestSchema.parse(request.body);
+      const updated = await updateMemberRole(
+        servers,
+        callerIn(deps, request),
+        serverId,
+        userId,
+        role,
+      );
+      return memberUpdateRoleResponseSchema.parse(updated);
+    }),
+  );
+  app.delete(members, routeOptions(deps, 'member.remove'), (request, reply) =>
+    answering(async () => {
+      const { serverId, userId } = memberParams.parse(request.params);
+      await removeMember(servers, callerIn(deps, request), serverId, userId);
+      return reply.status(NO_CONTENT).send();
+    }),
+  );
+};
+
+const registerBans: Register = (app, deps) => {
+  const { servers } = deps;
+  const bans = '/api/servers/:serverId/bans';
+  app.get(bans, routeOptions(deps, 'member.listBanned'), (request) =>
+    answering(async () => {
+      const { serverId } = serverParams.parse(request.params);
+      const page = pageRequestSchema.parse(request.query);
+      return memberListBannedResponseSchema.parse(
+        await listBanned(servers, callerIn(deps, request), serverId, page),
+      );
+    }),
+  );
+  app.put(`${bans}/:userId`, routeOptions(deps, 'member.ban'), (request, reply) =>
+    answering(async () => {
+      const { serverId, userId } = memberParams.parse(request.params);
+      const { reason } = memberBanRequestSchema.parse(request.body ?? {});
+      await banMember(servers, callerIn(deps, request), serverId, userId, reason);
+      return reply.status(NO_CONTENT).send();
+    }),
+  );
+  app.delete(`${bans}/:userId`, routeOptions(deps, 'member.unban'), (request, reply) =>
+    answering(async () => {
+      const { serverId, userId } = memberParams.parse(request.params);
+      await unbanMember(servers, callerIn(deps, request), serverId, userId);
+      return reply.status(NO_CONTENT).send();
+    }),
+  );
+};
+
 const registerInvites: Register = (app, deps) => {
   const { servers } = deps;
   const inviteRoutes = '/api/servers/:serverId/invites';
@@ -180,6 +249,8 @@ export function registerServerRoutes(app: FastifyInstance, deps: ServerRouteDepe
   registerLists(app, deps);
   registerWrites(app, deps);
   registerMembership(app, deps);
+  registerMemberAdministration(app, deps);
+  registerBans(app, deps);
   registerInvites(app, deps);
   app.get('/api/servers/:serverId', routeOptions(deps, 'server.read'), (request) =>
     answering(async () => {
