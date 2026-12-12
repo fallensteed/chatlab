@@ -5,6 +5,10 @@ import {
   inviteAcceptResponseSchema,
   inviteCreateResponseSchema,
   meReadResponseSchema,
+  messageEditResponseSchema,
+  messageListResponseSchema,
+  messageSendResponseSchema,
+  readStateUpdateResponseSchema,
   serverCreateResponseSchema,
   serverDirectoryResponseSchema,
   serverJoinResponseSchema,
@@ -18,6 +22,8 @@ import type {
   InviteAcceptResponse,
   InviteCreateResponse,
   MeReadResponse,
+  MessageListResponse,
+  MessageSendRequest,
   ServerCreateRequest,
   ServerDirectoryResponse,
   ServerListResponse,
@@ -166,3 +172,41 @@ export function createChannel(serverId: string, request: ChannelCreateRequest) {
 
 /** A server in the caller's list, with the caller's role in it. */
 export type ServerSummary = ServerListResponse['items'][number];
+
+const channelPath = (channelId: string): string => `/api/channels/${encodeURIComponent(channelId)}`;
+
+/** One page of a channel's messages, newest first; `cursor` continues an earlier page. */
+export function fetchMessages(
+  channelId: string,
+  cursor: string | null,
+): Promise<ApiResult<MessageListResponse>> {
+  const query = cursor === null ? '' : `?cursor=${encodeURIComponent(cursor)}`;
+  return callApi('GET', `${channelPath(channelId)}/messages${query}`, messageListResponseSchema);
+}
+
+/** Sends a message; repeating a `clientKey` is safe. */
+export function sendMessage(channelId: string, request: MessageSendRequest) {
+  return callApi('POST', `${channelPath(channelId)}/messages`, messageSendResponseSchema, request);
+}
+
+/** Changes the text of one of the caller's messages. */
+export function editMessage(messageId: string, body: string) {
+  return callApi(
+    'PATCH',
+    `/api/messages/${encodeURIComponent(messageId)}`,
+    messageEditResponseSchema,
+    { body },
+  );
+}
+
+/** Deletes a message (author, or moderator and up). */
+export function deleteMessage(messageId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', `/api/messages/${encodeURIComponent(messageId)}`, noContent);
+}
+
+/** Records how far the caller has read in a channel. */
+export function updateReadState(channelId: string, lastReadSeq: number) {
+  return callApi('PUT', `${channelPath(channelId)}/read-state`, readStateUpdateResponseSchema, {
+    lastReadSeq,
+  });
+}

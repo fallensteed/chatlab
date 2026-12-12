@@ -11,7 +11,6 @@ export const strings = {
   requestIdLabel: 'Request id',
   signOutFailed: 'Sign-out did not complete. Try again.',
   noChannelSelected: 'Select a channel to start.',
-  timelineSoon: 'Messages will appear here.',
   cancel: 'Cancel',
   close: 'Close',
   privateChannel: 'Private channel',

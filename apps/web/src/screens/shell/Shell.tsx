@@ -13,12 +13,14 @@ import { DirectoryDialog } from '../servers/DirectoryDialog';
 import { JoinInviteDialog } from '../servers/JoinInviteDialog';
 import { serverStrings } from '../servers/strings';
 import { SettingsScreen } from '../settings/SettingsScreen';
+import { TimelineScreen } from '../timeline/TimelineScreen';
 import { ChannelPane } from './ChannelPane';
 import { ServerRail } from './ServerRail';
 import type { AddServerAction } from './ServerRail';
 import { shellStrings } from './strings';
 
 type ShellProps = Readonly<{
+  userId: string;
   displayName: string;
   signOutFailed: boolean;
   onSignOut: () => void;
@@ -33,12 +35,14 @@ function selectedServerId(route: Route): string | undefined {
 type ServerRoute = Extract<Route, { kind: 'server' | 'settings' }>;
 
 type ServerMainProps = Readonly<{
+  userId: string;
   route: ServerRoute;
   server: ServerSummary;
   onServersChanged: () => void;
 }>;
 
 type MainProps = Readonly<{
+  userId: string;
   route: Route;
   server: ServerSummary | undefined;
   list: readonly ServerSummary[] | undefined;
@@ -46,7 +50,7 @@ type MainProps = Readonly<{
   onServersChanged: () => void;
 }>;
 
-function ServerMain({ route, server, onServersChanged }: ServerMainProps): ReactElement {
+function ServerMain({ userId, route, server, onServersChanged }: ServerMainProps): ReactElement {
   if (route.kind === 'settings') {
     return (
       <SettingsScreen
@@ -59,13 +63,34 @@ function ServerMain({ route, server, onServersChanged }: ServerMainProps): React
       />
     );
   }
-  const isChannelOpen = route.channelId !== undefined;
-  return <p>{isChannelOpen ? strings.timelineSoon : strings.noChannelSelected}</p>;
+  if (route.channelId === undefined) return <p>{strings.noChannelSelected}</p>;
+  return (
+    <TimelineScreen
+      key={route.channelId}
+      channelId={route.channelId}
+      userId={userId}
+      role={server.myRole}
+    />
+  );
 }
 
-function MainContent({ route, server, list, onAdd, onServersChanged }: MainProps): ReactElement {
+function MainContent({
+  userId,
+  route,
+  server,
+  list,
+  onAdd,
+  onServersChanged,
+}: MainProps): ReactElement {
   if (server !== undefined && (route.kind === 'server' || route.kind === 'settings')) {
-    return <ServerMain route={route} server={server} onServersChanged={onServersChanged} />;
+    return (
+      <ServerMain
+        userId={userId}
+        route={route}
+        server={server}
+        onServersChanged={onServersChanged}
+      />
+    );
   }
   if (list !== undefined && selectedServerId(route) !== undefined) return <LostAccess />;
   if (list?.length !== 0) return <p>{strings.noChannelSelected}</p>;
@@ -199,6 +224,7 @@ export function Shell(props: ShellProps): ReactElement {
       <ChannelColumn route={route} server={server} onServersChanged={servers.reload} />
       <main className="shell-main">
         <MainContent
+          userId={props.userId}
           route={route}
           server={server}
           list={list}

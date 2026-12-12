@@ -69,7 +69,12 @@ describe('timeline store', () => {
     } as RealtimeEvent);
     expect(timeline.messages[0]).toMatchObject({ state: 'deleted', body: null });
     expect(
-      applyChannelEvent(timeline, { ...envelope, type: 'channelCreated' } as RealtimeEvent),
+      applyChannelEvent(timeline, {
+        ...envelope,
+        type: 'typingStarted',
+        seq: null,
+        payload: { userId: id(1) },
+      } as RealtimeEvent),
     ).toBe(timeline);
   });
 
@@ -97,15 +102,15 @@ describe('timeline store', () => {
   });
 });
 
+const sockets: FakeSocket[] = [];
+
 class FakeSocket implements SocketLike {
-  static all: FakeSocket[] = [];
   readyState = 1;
   sent: string[] = [];
-  onopen: (() => void) | null = null;
-  onmessage: ((message: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onmessage: ((message: MessageEvent<unknown>) => void) | null = null;
+  onclose: ((event: CloseEvent) => void) | null = null;
   constructor() {
-    FakeSocket.all.push(this);
+    sockets.push(this);
   }
   send(data: string): void {
     this.sent.push(data);
@@ -128,7 +133,7 @@ describe('backoff', () => {
 describe('realtime client', () => {
   afterEach(() => {
     vi.useRealTimers();
-    FakeSocket.all = [];
+    sockets.length = 0;
   });
   const ready = {
     ...envelope,
@@ -150,35 +155,37 @@ describe('realtime client', () => {
       onEvent: (event) => events.push(event.type),
       onStatus: (status) => statuses.push(status),
     });
-    const first = FakeSocket.all[0] as FakeSocket;
-    first.onmessage?.({ data: 'not json' });
-    first.onmessage?.({ data: 42 });
-    first.onmessage?.({ data: JSON.stringify({ type: 'nope' }) });
-    first.onmessage?.({ data: JSON.stringify(ready) });
+    const first = sockets[0] as FakeSocket;
+    first.onmessage?.(new MessageEvent('message', { data: 'not json' }));
+    first.onmessage?.(new MessageEvent('message', { data: 42 }));
+    first.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ type: 'nope' }) }));
+    first.onmessage?.(new MessageEvent('message', { data: JSON.stringify(ready) }));
     client.send({ type: 'ping', nonce: 'n' });
     expect(first.sent).toHaveLength(1);
     expect(events).toEqual(['ready']);
-    first.onclose?.();
+    first.onclose?.(new CloseEvent('close'));
     vi.advanceTimersByTime(999);
-    expect(FakeSocket.all).toHaveLength(1);
+    expect(sockets).toHaveLength(1);
     vi.advanceTimersByTime(1);
-    const second = FakeSocket.all[1] as FakeSocket;
-    second.onclose?.();
+    const second = sockets[1] as FakeSocket;
+    second.onclose?.(new CloseEvent('close'));
     vi.advanceTimersByTime(2000);
-    expect(FakeSocket.all).toHaveLength(3);
-    (FakeSocket.all[2] as FakeSocket).onmessage?.({ data: JSON.stringify(ready) });
-    (FakeSocket.all[2] as FakeSocket).onclose?.();
+    expect(sockets).toHaveLength(3);
+    (sockets[2] as FakeSocket).onmessage?.(
+      new MessageEvent('message', { data: JSON.stringify(ready) }),
+    );
+    (sockets[2] as FakeSocket).onclose?.(new CloseEvent('close'));
     vi.advanceTimersByTime(1000);
-    expect(FakeSocket.all).toHaveLength(4);
+    expect(sockets).toHaveLength(4);
     expect(statuses).toContain('offline');
     expect(statuses).toContain('online');
-    const last = FakeSocket.all[3] as FakeSocket;
+    const last = sockets[3] as FakeSocket;
     last.readyState = 0;
     client.send({ type: 'ping', nonce: 'n' });
     expect(last.sent).toEqual([]);
     client.stop();
-    last.onclose?.();
+    last.onclose?.(new CloseEvent('close'));
     vi.advanceTimersByTime(60000);
-    expect(FakeSocket.all).toHaveLength(4);
+    expect(sockets).toHaveLength(4);
   });
 });

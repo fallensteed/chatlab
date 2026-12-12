@@ -32,6 +32,7 @@ export function AppShell(): ReactElement {
     if (route.kind === 'invite') return <InviteScreen />;
     return (
       <Shell
+        userId={session.me.id}
         displayName={session.me.displayName}
         signOutFailed={hasSignOutFailed}
         onSignOut={() => void endSession()}

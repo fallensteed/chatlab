@@ -14,9 +14,8 @@ export type SocketLike = {
   readyState: number;
   send: (data: string) => void;
   close: () => void;
-  onopen: (() => void) | null;
-  onmessage: ((message: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onmessage: ((message: MessageEvent<unknown>) => void) | null;
+  onclose: ((event: CloseEvent) => void) | null;
 };
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline';
@@ -43,6 +42,18 @@ function parseEvent(data: unknown): RealtimeEvent | null {
   }
 }
 
+function messageHandler(
+  onEvent: (event: RealtimeEvent) => void,
+  onReady: () => void,
+): (message: MessageEvent<unknown>) => void {
+  return (message) => {
+    const event = parseEvent(message.data);
+    if (event === null) return;
+    if (event.type === 'ready') onReady();
+    onEvent(event);
+  };
+}
+
 /** Keeps one WebSocket open, reconnecting with backoff; frames that fail the schema are ignored. */
 export function startRealtimeClient(options: RealtimeClientOptions): RealtimeClient {
   const random = options.random ?? Math.random;
@@ -51,19 +62,16 @@ export function startRealtimeClient(options: RealtimeClientOptions): RealtimeCli
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isStopped = false;
 
+  const onReady = (): void => {
+    attempt = 0;
+    options.onStatus('online');
+  };
+
   const connect = (): void => {
     options.onStatus('connecting');
     const current = options.createSocket();
     socket = current;
-    current.onmessage = (message) => {
-      const event = parseEvent(message.data);
-      if (event === null) return;
-      if (event.type === 'ready') {
-        attempt = 0;
-        options.onStatus('online');
-      }
-      options.onEvent(event);
-    };
+    current.onmessage = messageHandler(options.onEvent, onReady);
     current.onclose = () => {
       if (isStopped) return;
       socket = null;

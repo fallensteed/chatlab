@@ -24,7 +24,9 @@ export function installApi(routes: Record<string, Handler>): { calls: ApiCall[] 
     vi.fn((path: string, init?: { method?: string; body?: string }) => {
       const key = `${init?.method ?? 'GET'} ${path}`;
       calls.push({ key, body: init?.body === undefined ? undefined : JSON.parse(init.body) });
-      const answer = routes[key]?.() ?? new Error(`no route ${key}`);
+      const isMessageList = /^GET \/api\/channels\/[^/]+\/messages/.test(key);
+      const fallback = isMessageList ? page([]) : new Error(`no route ${key}`);
+      const answer = routes[key]?.() ?? fallback;
       return answer instanceof Error ? Promise.reject(answer) : answer;
     }),
   );
@@ -59,4 +61,18 @@ export function defer<Value>(): { promise: Promise<Value>; resolve: (value: Valu
     resolve = done;
   });
   return { promise, resolve };
+}
+
+/** Replaces WebSocket with a socket that never connects, so screens that open one stay offline. */
+export function stubIdleWebSocket(): void {
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      readyState = 0;
+      onmessage = null;
+      onclose = null;
+      send(): void {}
+      close(): void {}
+    },
+  );
 }

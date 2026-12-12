@@ -50,16 +50,13 @@ export function applyChannelEvent(timeline: Timeline, event: RealtimeEvent): Tim
   if (event.type === 'messageEdited') {
     return { ...next, messages: upsert(timeline.messages, event.payload.message) };
   }
-  if (event.type === 'messageDeleted') {
-    const { messageId } = event.payload;
-    return {
-      ...next,
-      messages: timeline.messages.map((message) =>
-        message.id === messageId ? deleted(message) : message,
-      ),
-    };
-  }
-  return timeline;
+  const { messageId } = event.payload;
+  return {
+    ...next,
+    messages: timeline.messages.map((message) =>
+      message.id === messageId ? deleted(message) : message,
+    ),
+  };
 }
 
 /** Merges a fetched page (newest first); the first page also sets the last applied seq. */

@@ -14,9 +14,11 @@ import {
   json,
   openAt,
   page,
+  stubIdleWebSocket,
 } from './support';
 
 beforeEach(() => {
+  stubIdleWebSocket();
   openAt('/');
 });
 afterEach(() => {
