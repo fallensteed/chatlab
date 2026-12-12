@@ -3,7 +3,7 @@
 Gate: fast. Every document under 250 lines. Order: research, architecture, data and
 contracts documents, contracts package, threat model and UI (parallel), consistency check.
 Entity names used everywhere: User, Session, Server, Membership, Role, Channel, Message,
-Invite, Upload, AuditEntry. A document that needs another name proposes it in its card's
+Invite, Upload, AuditEntry, ChannelEvent (ADR-016), AppSetting (P6-2). A document that needs another name proposes it in its card's
 return note; it does not invent it silently.
 
 ### P1-C1 Reference study (P1-1)

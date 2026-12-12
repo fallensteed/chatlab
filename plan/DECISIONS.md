@@ -141,8 +141,14 @@ Images and caches can be pulled again; the source code is kept safe by commits o
 - 2026-12-12, architect (P1-C2 ADR review against `plan/REFERENCES-notes.md`): ADR-001, 002,
   006, 007, 008, 009, 010 and 011 unchanged (ADR-011 agrees with `#rfc-8252`). ADR-003, 004
   and 005 get the clarifications below; ADR-015 and ADR-016 added. Keycloak specifics stay
-  unverified (`#keycloak-oidc-clients`) and are checked in P2-8. **Advisor consultation
-  on the whole design: pending (run by the orchestrator); outcome to be added here.**
+  unverified (`#keycloak-oidc-clients`) and are checked in P2-8. Advisor consultation
+  1 of 3 (Phase 1), run by the orchestrator on the whole design: ADR-015 and ADR-016
+  approved with conditions: sequence by row-locking `UPDATE ... RETURNING`, not a PostgreSQL
+  SEQUENCE; LISTEN on a dedicated connection with catch-up from the log after reconnect;
+  a stated rule for server- and user-scope events; ChannelEvent holds references only;
+  membership re-checked on fan-out and replay, ban and session revoke close sockets; a stated
+  retention rule for RESYNC_REQUIRED; the Origin check covers the WebSocket upgrade. All
+  conditions are written into ADR-005, ADR-016 and `docs/architecture.md#5-realtime-path`.
 - 2026-12-12, architect, ADR-003 clarification. Layout `apps/server/src/modules/<module>/`
   with `domain/` (pure rules, `ports.ts`, `use-cases/`), `adapters/`, `http/` and `index.ts`
   as the only cross-module import. Modules form an acyclic order (audit, identity, servers,
@@ -152,7 +158,8 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   Detail: `docs/architecture.md#3-inside-a-module-and-the-dependency-rule`.
 - 2026-12-12, architect, ADR-005 clarification. The cookie holds a random 256-bit session id;
   PostgreSQL stores only its SHA-256. State-changing requests and the WebSocket upgrade also
-  require an `Origin` header equal to the configured public origin. Reason: a leaked session
+  require an `Origin` header equal to the configured public origin; the WebSocket upgrade is
+  refused without it too (browsers do not apply CORS to WebSocket). Reason: a leaked session
   table must not yield live sessions, and SameSite=Lax alone does not stop same-site
   (sibling subdomain) requests.
 
@@ -190,23 +197,37 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   permission bitfields, numeric power levels (`#matrix-power-levels`) and admin bypass.
 
 ## ADR-016 Realtime delivery and resume through a per-channel event log
-- 2026-12-12, architect, proposed; hard to reverse (adds a table and fixes the resume
-  contract), so it is the main subject of the Phase 1 advisor consultation.
-- Each channel row holds `last_seq`. A timeline change increments it under the row lock in
-  the same transaction, so per-channel commit order equals sequence order.
-- Every timeline change (message created, edited, deleted) appends one ChannelEvent row
-  (channel id, seq, type, payload) in that transaction. Message rows stay the source of
-  truth for history; ChannelEvent is the replay log, pruned after a window stated in
-  `docs/events.md`.
+- 2026-12-12, architect; hard to reverse (adds a table and fixes the resume contract).
+  Approved by advisor consultation 1 of 3 with the conditions folded in below.
+- Each channel row holds `last_seq`. A timeline change runs
+  `UPDATE channel SET last_seq = last_seq + 1 ... RETURNING last_seq` in the same
+  transaction as its Message and ChannelEvent writes. No PostgreSQL SEQUENCE: the row lock
+  makes per-channel commit order equal sequence order, with no gaps from rollbacks.
+- Every timeline change (message created, edited, deleted) appends one ChannelEvent row:
+  channel id, seq, event type, message id, actor id, time. Never message text or other
+  content; replay and fan-out load the current Message row. Message rows stay the source of
+  truth for history; ChannelEvent is only the replay log.
 - `RealtimeBus.publish(tx, ref)` issues `pg_notify` inside the transaction, delivered on
-  commit. The payload is a reference (scope, channel id, seq), never content: NOTIFY
-  payloads are capped (8000 bytes by default; to confirm in P4-2) and content must reach
-  only authorised sockets.
-- Each replica keeps one LISTEN connection, loads referenced events through the
-  `TimelineReader` port, and fills gaps from its last fanned-out seq per channel.
-- Resume: the client sends its last seq per channel; the server replays from ChannelEvent
-  within the window or answers RESYNC_REQUIRED. Server-scope events are not sequenced; the
-  client reloads server and channel lists after reconnecting.
+  commit. The payload is a reference (scope, channel id, seq), never content (NOTIFY
+  payloads are capped, 8000 bytes by default; to confirm in P4-2).
+- Each replica LISTENs on one dedicated connection, outside the query pool. It loads
+  referenced events through the `TimelineReader` port and fills gaps from its last
+  fanned-out seq per channel. After that connection drops and reconnects, it catches up
+  every channel with live subscribers from the log before handling new notifications.
+- Authorisation is re-checked, not cached for the life of a socket: fan-out and resume
+  replay deliver a channel's events only to users who are still members allowed
+  `channel.read`. A ban, removal, role change or session revoke closes the affected
+  subscriptions, and a revoked or expired session closes its sockets.
+- Retention and RESYNC_REQUIRED: ChannelEvent rows older than 72 hours are pruned. On resume,
+  the server answers RESYNC_REQUIRED for a channel when the client's last seq is below that
+  channel's oldest retained seq minus one, or when more than 1000 events would be replayed.
+  Otherwise it replays every event after the client's seq, in order. Both numbers are
+  configuration with these defaults; `docs/events.md` restates them.
+- Server- and user-scope events (channel created, renamed or deleted; member joined, left
+  or banned; role changed; server settings changed; session revoked) carry no sequence and
+  are never replayed. After any reconnect the client refetches its server list, the channel
+  list and its membership of each open server, then resumes the channels.
 - Reason: one mechanism gives ordering, cross-replica fan-out and resume with PostgreSQL
   alone (ADR-004). Rules out Redis or NATS, per-connection server queues
-  (`#zulip-events-system`), a global sequence, and replay of server-scope events.
+  (`#zulip-events-system`), a PostgreSQL SEQUENCE or global sequence, content in the log or
+  in NOTIFY, and replay of server- or user-scope events.

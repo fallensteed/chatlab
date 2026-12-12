@@ -40,15 +40,15 @@ All server code lives under `apps/server/src/modules/<module>/`.
 | identity | User, Session | resolve session from cookie, current user, revoke sessions of a user | audit |
 | servers | Server, Membership, Role (fixed list), Invite | the permission check `authorize`, membership lookups | identity, audit |
 | channels | Channel | channel lookup, channel list of a server | servers, audit |
-| messaging | Message, ChannelEvent (proposed) | timeline read (`eventsAfter(channelId, seq)`), history page | channels, servers, realtime (bus port), files |
+| messaging | Message, ChannelEvent | timeline read (`eventsAfter(channelId, seq)`), history page | channels, servers, realtime (bus port), files |
 | realtime | no tables | `RealtimeBus` and `TimelineReader` ports, WebSocket gateway | servers |
 | files | Upload | presign upload and download, attach upload to message | servers, channels, audit |
-| admin | AppSetting (proposed) | app-wide actions, settings | identity, servers, channels, audit |
+| admin | AppSetting | app-wide actions, settings | identity, servers, channels, audit |
 | audit | AuditEntry | `record(entry)`, audit queries for admin screens | none |
 
 Role is a fixed list (owner, admin, moderator, member) stored on Membership, not a table
 (ADR-015). ChannelEvent (the replay log, ADR-016) and AppSetting (who may create servers,
-P6-2) are new entity names proposed by this document.
+P6-2) are new entity names, accepted with ADR-016 and listed in the Phase 1 cards.
 
 Dependencies point one way: no cycle is allowed. The order is audit, identity, servers,
 channels, files, realtime, messaging, admin; a module uses only modules before it.
@@ -149,12 +149,13 @@ sequenceDiagram
   R1->>R1: Session, authorize message.send, validate
   R1->>P: BEGIN
   R1->>P: UPDATE channel SET last_seq = last_seq + 1 RETURNING last_seq
-  R1->>P: INSERT message and INSERT channel_event with seq 42
+  R1->>P: INSERT message and INSERT channel_event (type, message id, seq 42)
   R1->>P: pg_notify with reference channel C1, seq 42
   R1->>P: COMMIT
   R1-->>CA: 201 with the message and seq 42
   P-->>R2: Notification channel C1, seq 42
   R2->>P: TimelineReader eventsAfter(C1, last fanned-out seq) up to 42
+  R2->>R2: Drop sockets whose user may no longer read C1
   P-->>R2: Events 41 and 42 if 41 was missed, else 42
   R2-->>CB: messageCreated event, seq 42
   Note over CA,CB: Every replica does the same for its own sockets, Client A included
@@ -162,17 +163,25 @@ sequenceDiagram
 ```
 
 Ordering and resume (details in `events.md`, decision in ADR-016):
-- The channel row lock serialises writers, so per-channel commit order equals seq order.
-- A notification carries a reference, not content: payloads are small and message text
-  never leaves the database except to an authorised socket.
-- Each replica remembers the last seq it fanned out per channel and fills gaps from the
-  log, so a lost notification is repaired by the next one.
-- A reconnecting client sends its last seq per channel. The server replays from
-  ChannelEvent within the retention window, or answers RESYNC_REQUIRED.
-- Server-scope events (channel created, member joined, role changed) are not sequenced.
-  After a reconnect the client reloads the server and channel lists.
-- A socket subscribes to a channel only after `authorize(user, channel.read, ...)`.
-  A membership or role change closes affected subscriptions.
+- `last_seq` comes from a row-locking `UPDATE ... RETURNING` in the same transaction as
+  the Message and ChannelEvent writes, never from a PostgreSQL SEQUENCE. The lock
+  serialises writers, so per-channel commit order equals seq order.
+- ChannelEvent and notifications carry references (type, message id, seq), never message
+  text. Fan-out and replay load the current Message row, so text reaches only authorised
+  sockets.
+- Each replica LISTENs on one dedicated connection outside the query pool, remembers the
+  last seq it fanned out per channel and fills gaps from the log. After that connection
+  reconnects it catches up every subscribed channel from the log first.
+- A reconnecting client sends its last seq per channel. The server replays every later
+  event, or answers RESYNC_REQUIRED when the seq is older than the 72-hour retention (below
+  the oldest retained seq minus one) or more than 1000 events behind. Defaults, configurable.
+- Server- and user-scope events (channel created, renamed or deleted; member joined, left
+  or banned; role changed; session revoked) carry no seq and are never replayed. After any
+  reconnect the client refetches its servers, channels and memberships, then resumes.
+- The upgrade requires the session cookie and an allowed `Origin` (ADR-005). A socket
+  subscribes to a channel only after `authorize(user, channel.read, ...)`, and fan-out and
+  replay re-check membership. A ban, removal, role change or session revoke closes the
+  affected subscriptions or sockets.
 
 ## 6. Background work
 
