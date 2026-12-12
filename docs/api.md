@@ -103,7 +103,7 @@ size 1..configured maximum. Strings are trimmed; a name that is empty after trim
 | GET | S/invites | invite.list | pageRequest | inviteListResponse (inviteView: `id`, `codeHint`, `state`, `uses`, `maxUses`, `expiresAt`, `createdBy`; by id desc) | NOT_FOUND, FORBIDDEN |
 | POST | S/invites | invite.create | inviteCreateRequest (`maxUses`?, `expiresInHours`?) | inviteCreateResponse (inviteView + `code`, 201) | NOT_FOUND, FORBIDDEN |
 | DELETE | S/invites/:inviteId | invite.revoke | - | 204 | NOT_FOUND, FORBIDDEN |
-| GET | S/audit | audit.listServer | pageRequest | auditListResponse (auditEntryView; by at desc, id; entries naming a private channel only for owners and that channel's members, filtered in the query before paging, `permissions.md#audit-row-filter`) | NOT_FOUND, FORBIDDEN |
+| GET | S/audit | audit.listServer | pageRequest | auditListResponse (auditEntryView; by at desc, id; entries naming a private channel only for owners and admins who are its ChannelMembers, filtered in the query before paging, `permissions.md#audit-row-filter`) | NOT_FOUND, FORBIDDEN |
 
 ### Channels, messages, read state
 | Method | Path | Action id | Request | Response | Errors |

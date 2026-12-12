@@ -40,7 +40,7 @@ All server code lives under `apps/server/src/modules/<module>/`.
 | identity | User, Session, LoginAttempt | resolve session from cookie, current user, revoke sessions of a user | audit |
 | servers | Server, Membership, Role (fixed list), Invite | the permission check `authorize`, membership lookups; ports `MembershipEndedHook`, `ServerCreationPolicy` | identity, audit |
 | channels | Channel, ChannelMember | channel lookup, `loadChannelScope` (visibility, deleted, caller is a ChannelMember), channel list filtered by `channel.read`; implements `MembershipEndedHook` | servers, audit |
-| messaging | Message, ChannelEvent, ReadState | timeline read (`eventsAfter(channelId, seq)`), history page | channels, servers, realtime (bus port), files |
+| messaging | Message, ChannelEvent, ReadState | timeline read (`eventsAfter(channelId, seq)`), history page | channels, servers, realtime (bus port), files, audit |
 | realtime | no tables | `RealtimeBus` and `TimelineReader` ports, WebSocket gateway | servers, channels |
 | files | Upload | presign upload and download, attach upload to message | servers, channels, audit |
 | admin | AppSetting | app-wide actions, settings; implements `ServerCreationPolicy` | identity, servers, channels, audit |

@@ -4,15 +4,15 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 0 (Bootstrap) complete, gatekeeper round 1 fixed (ADR-014)
+- Phase: 1 (Design pass) complete
 - Branch: overnight
 - Last gate: `./scripts/gate.sh --full` GATE PASS; coverage contracts, tooling, server, web all 100/100/100; Sonar gate OK, 0 open issues
 
-## Phase 1 BLOCKED (session USD budget exhausted)
-- Done and committed: C1 (reference notes, 8 sources, rest deferred), C2 (docs/architecture.md, ADR-015/016, advisor consultation 1 of 3 recorded), C3+C4 (docs/data-model, workflows, permissions, events, api).
-- Gate (fast) PASS on current docs-only state. P1-1..P1-3 ticked. Not done: C5 contracts package (P1-4), C6 threat model (P1-5), C7 UI system and tokens.css (P1-6), C8 gatekeeper (P1-7), simplifier, final gate.
-- Rulings from data-workflow-designer: SETTLED in P1-8 step 1 (ADR-015 P1-8 rulings, ADR-005 and ADR-016 amendments). Private-channel ruling recorded in ADR-015; advisor consultation 2 of 3 used. Docs not yet updated (P1-8 steps 2-3).
-- Next session: start with P1-8 (private channels, owner decision 2026-12-12), then card C5 (P1-4), C7 (P1-6), C8 (P1-7). The blocker was the session budget only; the owner removes plan/state/phase-1.blocked before resuming. Cards C1-C4 not yet ticked in BACKLOG.
+## Phase 1 Design pass: complete
+- Done: reference notes, docs/ (architecture, data-model, workflows, events, permissions, api, threat-model, ui-system, screens), `packages/contracts` (zod, 100% coverage), `apps/web/src/styles/tokens.css`. Private channels (P1-8) ruled in ADR-015 items 1-13; all 3 advisor consultations used.
+- Gate (fast): GATE PASS; contracts, tooling, server, web all 100/100/100. Gatekeeper round 1 fixed (doc length, audit dependency, STATE).
+- Next phase must know: docs/data-model.md is at 249 of 250 lines (split before the next schema change); architecture Mermaid blocks unrendered; contracts choices not in docs (serverVisibility public|invite_only, authLogin returnTo optional, upload sizeBytes max checked server-side, typingStarted seq null) should be confirmed in Phase 2/3.
+- Channels have no `position`; clients use channel.list order, channelOrderChanged triggers a refetch.
 
 ## Toolchain (P0-1)
 - Node v22.24.0 (tarball in tools/node-v22.24.0-linux-x64, linked in tools/bin), pnpm 12.29.0 via corepack.

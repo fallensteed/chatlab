@@ -239,7 +239,6 @@ only through `audit.record` inside the changing transaction. Channel-member and 
 target_type 'channel' and the channel id; the user id goes in `after`. Read by: `audit.listServer` (with the row
 filter of `permissions.md#audit-row-filter`), `app.audit.list`.
 Retention: 365 days, then hard delete.
-
 ## app_setting (AppSetting), module admin
 | Column | Type | Rule |
 | --- | --- | --- |
@@ -247,5 +246,4 @@ Retention: 365 days, then hard delete.
 | value | jsonb | NOT NULL; `server_creation` is "everyone" or "app_admins" (default "everyone") |
 | updated_at, updated_by | timestamptz, uuid | updated_at NOT NULL; updated_by NULL FK app_user |
 
-Indexes: PK. Read by: `app.settings.read`, `server.create` (internally). Kept permanently.
-Retention jobs: `workflows.md#periodic-jobs`.
+Indexes: PK. Read by: `app.settings.read`, `server.create` (internally). Kept permanently. Retention jobs: `workflows.md#periodic-jobs`.

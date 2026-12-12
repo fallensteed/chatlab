@@ -62,7 +62,7 @@ Gate: fast. Mostly documents plus the contracts package. Keep every document und
       `docs/workflows.md` (state machines: session, invite, membership, message, upload),
       `docs/events.md` (realtime event contract, ordering, resume protocol),
       `docs/permissions.md` (role by action matrix and the resolution rule).
-- [ ] P1-8 architect, then data-workflow-designer, then security-advisor (do this before P1-4):
+- [x] P1-8 architect, then data-workflow-designer, then security-advisor (do this before P1-4):
       private channels per the 2026-12-12 amendment of ADR-015. Architect rules on the open
       points and records them in ADR-015. Then update `docs/permissions.md` (channel-member
       scope and actions), `docs/data-model.md` (channel visibility, channel membership),
@@ -71,15 +71,15 @@ Gate: fast. Mostly documents plus the contracts package. Keep every document und
       Also settle the four open data-workflow-designer rulings listed in `plan/STATE.md`.
       Accept: no document still says every member reads every channel; P1-4 and P1-7 work
       from the updated documents.
-- [ ] P1-4 implementer: `packages/contracts` with zod schemas and inferred types for every
+- [x] P1-4 implementer: `packages/contracts` with zod schemas and inferred types for every
       REST payload and realtime event named in the documents. Tested to the coverage bar.
 - [x] P1-5 security-advisor: `docs/threat-model.md` (STRIDE per module, top 15 threats, each
       mapped to a backlog task or a new task added to the right phase).
-- [ ] P1-6 frontend-designer: `docs/ui-system.md` (tokens, type scale, spacing, colours with
+- [x] P1-6 frontend-designer: `docs/ui-system.md` (tokens, type scale, spacing, colours with
       contrast ratios, component list) and screen specs with loading, empty and error states
       for: sign-in, server rail with channel list, timeline, composer with attach, server
       settings, app admin, invite accept. Tokens as CSS in `apps/web/src/styles/tokens.css`.
-- [ ] P1-7 gatekeeper: consistency check. Same entity names everywhere; every action in the
+- [x] P1-7 gatekeeper: consistency check. Same entity names everywhere; every action in the
       permission matrix maps to a route or event; every state machine transition has an owner.
       Accept: findings fixed or listed in STATE as open questions.
 
