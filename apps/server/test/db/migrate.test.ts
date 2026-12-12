@@ -28,7 +28,7 @@ describe('applyMigrations', () => {
     await dropDatabase(database.adminUrl, scratchName);
   }, 30_000); // dropping a database waits for other workers' create and drop
 
-  it('runs twice on an empty database without error and creates the Phase 2, 3 and 4 tables', async () => {
+  it('runs twice on an empty database without error and creates the Phase 2 to 5 tables', async () => {
     const url = await recreateDatabase(database.adminUrl, scratchName);
     await applyMigrations(url);
     await applyMigrations(url);
@@ -45,6 +45,7 @@ describe('applyMigrations', () => {
       'read_state',
       'server',
       'session',
+      'upload',
     ]);
   });
 

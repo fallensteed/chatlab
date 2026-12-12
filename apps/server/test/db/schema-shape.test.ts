@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { auditEntry } from '../../src/modules/audit/adapters/schema';
 import { channel, channelMember } from '../../src/modules/channels/adapters/schema';
+import { upload } from '../../src/modules/files/adapters/schema';
 import { channelEvent, message, readState } from '../../src/modules/messaging/adapters/schema';
 import { appUser, loginAttempt, session } from '../../src/modules/identity/adapters/schema';
 import { invite, membership, server } from '../../src/modules/servers/adapters/schema';
@@ -305,6 +306,51 @@ describe('Phase 4 schema matches docs/data-model-servers.md', () => {
         'server_id -> server cascade',
         'channel_id -> channel cascade',
         'user_id -> app_user',
+      ],
+    });
+  });
+});
+
+describe('Phase 5 schema matches docs/data-model-servers.md', () => {
+  it('upload: columns, unique object key, list, pending, expiry and cascade indexes, state checks', () => {
+    expect(columns(upload)).toEqual({
+      columns: [
+        'id uuid not null',
+        'server_id uuid not null',
+        'channel_id uuid not null',
+        'uploader_id uuid not null',
+        'message_id uuid',
+        'object_key text not null',
+        'filename text not null',
+        'content_type text not null',
+        'size_bytes bigint not null',
+        'state text not null',
+        'created_at timestamp with time zone not null',
+        'updated_at timestamp with time zone not null',
+        'object_deleted_at timestamp with time zone',
+      ],
+      primaryKey: [],
+    });
+    expect(shape(upload)).toEqual({
+      indexes: [
+        'upload_channel_id_idx',
+        'upload_message_id_idx',
+        'upload_object_key_key',
+        'upload_server_id_idx',
+        'upload_state_created_at_idx',
+        'upload_uploader_state_idx',
+      ],
+      checks: [
+        'upload_filename_length',
+        'upload_message_id_check',
+        'upload_size_bytes_check',
+        'upload_state_check',
+      ],
+      references: [
+        'server_id -> server cascade',
+        'channel_id -> channel cascade',
+        'uploader_id -> app_user',
+        'message_id -> message',
       ],
     });
   });

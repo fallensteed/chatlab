@@ -133,7 +133,8 @@ are pruned (`events.md`).
 | created_at, updated_at, object_deleted_at | timestamptz | first two NOT NULL; object_deleted_at NULL, set when the store confirms deletion |
 
 Indexes: (message_id) serves attachment lists with history; (uploader_id, state) serves the per-user pending
-limit; (state, created_at) serves the expiry job. Read by: `channel.read` (metadata in messages),
+limit; (state, created_at) serves the expiry job; (server_id) and (channel_id) serve the cascades. The
+message FK has no cascade: a message row is never hard-deleted while an upload points at it. Read by: `channel.read` (metadata in messages),
 `upload.read` (download link). Retention: object deleted on expiry, row 7 days later.
 
 ## read_state (ReadState), module messaging

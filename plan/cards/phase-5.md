@@ -39,7 +39,7 @@ plan/REFERENCES.md (MinIO note), CLAUDE.md hard rules 1-2
 Out of scope: the server adapter (P5-C4), production S3 settings (Phase 7 chart).
 - [ ] done
 
-### [ ] P5-C2 Upload schema (P5-3 table)
+### [x] P5-C2 Upload schema (P5-3 table)
 Worker: data-workflow-designer
 Files: apps/server/src/modules/files/adapters/schema.ts, apps/server/src/modules/files/index.ts (schema export only),
 apps/server/drizzle/ (one generated migration), apps/server/test/db/schema-shape.test.ts,

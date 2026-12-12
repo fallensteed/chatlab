@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 /** PostgreSQL error codes the constraint tests expect. */
 export const UNIQUE_VIOLATION = '23505';
 export const CHECK_VIOLATION = '23514';
+export const FOREIGN_KEY_VIOLATION = '23503';
 
 /** Drizzle wraps driver errors; the PostgreSQL error code sits on `cause`. */
 function postgresCode(error: unknown): string | undefined {
