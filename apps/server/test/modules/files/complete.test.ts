@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { upload } from '../../../src/modules/files';
+import { MemoryObjectStore } from '../../../src/modules/files/adapters/memory-object-store';
 import { closeTestApps } from '../../support/app';
 import { useTestDatabase } from '../../support/db';
 import { createAndPut, filesFixture, PNG, type FilesFixture } from './files-fixture';
@@ -48,6 +49,23 @@ describe('POST /api/uploads/:uploadId/complete', () => {
       PNG,
     );
     const uploadId = (created.body as { uploadId: string }).uploadId;
+
+    const reply = await complete(fixture.bob, uploadId);
+
+    expect(reply).toMatchObject({ status: 409, body: { error: { code: 'UPLOAD_REJECTED' } } });
+    expect(await stateOf(uploadId)).toBe('expired');
+  });
+
+  it('expires the upload and answers UPLOAD_REJECTED when the stored size is off by one byte', async () => {
+    class OffByOneStore extends MemoryObjectStore {
+      override async head(key: string) {
+        const found = await super.head(key);
+        return found && { ...found, sizeBytes: found.sizeBytes + 1 };
+      }
+    }
+    await fixture.world.stop();
+    fixture = await filesFixture(database, new OffByOneStore());
+    const uploadId = await createAndPut(fixture, fixture.bob, fixture.lobby);
 
     const reply = await complete(fixture.bob, uploadId);
 

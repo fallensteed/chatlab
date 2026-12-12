@@ -164,14 +164,14 @@ test shows no lost or duplicated message; a non-member cannot subscribe.
 ## Phase 5: Files
 Gate: full.
 
-- [ ] P5-1 Add a maintained S3-compatible store to `scripts/dev.sh` (see REFERENCES notes).
-- [ ] P5-2 Storage adapter: presigned upload and download with short lifetimes; object key
+- [x] P5-1 Add a maintained S3-compatible store to `scripts/dev.sh` (see REFERENCES notes).
+- [x] P5-2 Storage adapter: presigned upload and download with short lifetimes; object key
       scoped by server and channel; nothing public.
-- [ ] P5-3 Upload lifecycle per `docs/workflows.md`: requested, uploaded, attached, expired.
+- [x] P5-3 Upload lifecycle per `docs/workflows.md`: requested, uploaded, attached, expired.
       Size limit and content-type allow list from config. Cleanup job for expired uploads.
-- [ ] P5-4 Attachments on messages. Download link issued only after a permission check.
-- [ ] P5-5 Web: attach from composer, progress, attachment row, image preview held in memory only.
-- [ ] P5-6 Verify object size and content type after upload; downloads use `Content-Disposition: attachment` unless on the inline allow list (from threat model).
+- [x] P5-4 Attachments on messages. Download link issued only after a permission check.
+- [x] P5-5 Web: attach from composer, progress, attachment row, image preview held in memory only.
+- [x] P5-6 Verify object size and content type after upload; downloads use `Content-Disposition: attachment` unless on the inline allow list (from threat model).
 
 Accept: a user who loses channel access can no longer obtain a download link; oversized and
 disallowed uploads are refused before any bytes are stored.

@@ -4,14 +4,14 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 5 in progress (C1-C3 done); 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
+- Phase: 5 done; 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
 - Branch: overnight
-- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 3 (logs/gate-full-p3.txt)
+- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 5
 
-## Phase 5 Files: IN PROGRESS (not done)
-- Done: P5-C1 (SeaweedFS in dev.sh, `./scripts/dev.sh up seaweedfs`, 127.0.0.1:19333, bucket chatlab-dev), P5-C2 (upload table, migration 0003, files module in eslint config). Cards: plan/cards/phase-5.md; ADR-020.
-- Next: P5-C4..C8 in order (C3 done: domain, ObjectStore port, config; config.s3 optional, C5 must fail at start if needed and missing). Contracts need an upload state enum with exactly requested|uploaded|attached|expired.
-- Gate after C2: `./scripts/gate.sh` GATE PASS (fast). Full gate not yet run for this phase.
+## Phase 5 Files: done
+- Done: P5-C1..C8 (SeaweedFS dev store, upload table + migration 0003/0004, ObjectStore port + S3/memory adapters, upload routes + CSP, attachments on messages, job runner with upload-expiry/event-prune/session-cleanup, web composer attach/progress/chips/in-memory preview). Cards: plan/cards/phase-5.md; ADR-020.
+- Gate: `./scripts/gate.sh --full` GATE PASS; coverage server 99.33/95.52/99.13, web 99.51/95.51/98.9, contracts/tooling 100; Sonar OK 0 issues.
+- Owner: tslib (0BSD, via aws-sdk) added as ADR-010 named exception, needs approval. Each image preview writes an upload.read audit entry. Pending-upload cap is count-then-insert (slight overshoot under concurrency). No hands-on browser/HTTP smoke test of Blob-URL previews against the CSP. Migration 0004 relaxed message body CHECK (NULL allowed with attachments).
 
 ## Phase 4 Messaging and realtime: done (C8 typing/presence skipped, optional)
 - Done: P4-C1..C7 (schema, RealtimeBus memory+pg, messages, read state/rate limits, WebSocket gateway with resume, access loss, web timeline/composer/badges, shell-level socket). Cards: plan/cards/phase-4.md; ADR-019.
