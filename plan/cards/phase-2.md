@@ -10,7 +10,7 @@ Accept (backlog): an integration test walks the whole code flow against the mock
 tests cover session fixation, expired session, CSRF rejection and a tampered state value.
 These live in P2-C5 and P2-C6.
 
-### P2-C1 Identity contracts, pure rules and the module boundary lint (P2-4, P2-9 rules)
+### [x] P2-C1 Identity contracts, pure rules and the module boundary lint (P2-4, P2-9 rules)
 Worker: implementer
 Files: packages/contracts/src/identity.ts, apps/server/src/modules/identity/domain/{return-path,session-timing,app-admin,profile,callback-guard}.ts,
 packages/tooling/src/eslint-config.mjs, matching tests
@@ -44,7 +44,7 @@ docs/architecture.md#3-inside-a-module-and-the-dependency-rule, docs/api.md#heal
 Out of scope: ports, use cases, database, HTTP (later cards).
 - [ ] done
 
-### P2-C2 Database foundation and identity and audit schema (P2-3, P2-4, P2-6 tables)
+### [x] P2-C2 Database foundation and identity and audit schema (P2-3, P2-4, P2-6 tables)
 Worker: data-workflow-designer
 Files: docs/data-model.md (split), apps/server/src/db/{client,migrate}.ts,
 apps/server/src/modules/identity/adapters/schema.ts, apps/server/src/modules/audit/adapters/schema.ts,
@@ -73,7 +73,7 @@ Reference: .claude/skills/data-workflow-design, docs/data-model.md, plan/DECISIO
 Out of scope: repositories and use cases (P2-C5, P2-C6), tables of later phases.
 - [ ] done
 
-### P2-C3 Server foundations (P2-5, P2-10 logger part, CSRF Origin hook)
+### [x] P2-C3 Server foundations (P2-5, P2-10 logger part, CSRF Origin hook)
 Worker: implementer
 Files: apps/server/src/{app,config,main}.ts, apps/server/src/http/{errors,request-id,security-headers,origin-check,logging,health}.ts, tests
 Depends on: P2-C2
@@ -107,7 +107,7 @@ plan/DECISIONS.md#adr-017-identity-implementation-choices-phase-2, .claude/skill
 Out of scope: sessions, OIDC, the P3-6 startup check, serving web assets (P7).
 - [ ] done
 
-### P2-C4 OIDC client adapter and in-process mock issuer (P2-1 mock, P2-2 token checks)
+### [x] P2-C4 OIDC client adapter and in-process mock issuer (P2-1 mock, P2-2 token checks)
 Worker: implementer
 Files: apps/server/src/modules/identity/domain/ports.ts (OidcClient), apps/server/src/modules/identity/adapters/oidc-client.ts,
 apps/server/test/support/mock-issuer.ts, tests
@@ -133,7 +133,7 @@ Reference: plan/DECISIONS.md#adr-017-identity-implementation-choices-phase-2, do
 Out of scope: LoginAttempt, routes, Keycloak (P2-C6, P2-C8).
 - [ ] done
 
-### P2-C5 Users, sessions, audit writer, `/api/me` and sign-out (P2-3, P2-4, P2-6)
+### [x] P2-C5 Users, sessions, audit writer, `/api/me` and sign-out (P2-3, P2-4, P2-6)
 Worker: implementer
 Files: apps/server/src/modules/audit/{index.ts,domain/,adapters/audit-repo.ts}, apps/server/src/modules/identity/{index.ts,
 domain/use-cases/{sign-in-user,resolve-session,sign-out,read-me}.ts,adapters/{user-repo,session-repo}.ts,http/{session-hook,me,logout}.ts}, tests
@@ -166,7 +166,7 @@ docs/permissions.md#self-actions, plan/DECISIONS.md#adr-005-oidc-only-sessions-o
 Out of scope: OIDC routes (P2-C6), sessionRevoked events and sockets (Phase 4), session-cleanup job, app.user.disable (P6).
 - [ ] done
 
-### P2-C6 Login and callback routes, end-to-end flow (P2-2, P2-9, P2-10 flow part)
+### [x] P2-C6 Login and callback routes, end-to-end flow (P2-2, P2-9, P2-10 flow part)
 Worker: implementer
 Files: apps/server/src/modules/identity/{domain/use-cases/{start-login,complete-login}.ts,adapters/login-attempt-repo.ts,
 http/auth.ts}, apps/server/test/identity-flow.test.ts
@@ -197,7 +197,7 @@ docs/threat-model.md#identity-oidc-sessions-users
 Out of scope: RP-initiated logout (ADR-017 item 3), web screens.
 - [ ] done
 
-### P2-C7 Web app shell, sign-in, route guard and storage lint (P2-7)
+### [x] P2-C7 Web app shell, sign-in, route guard and storage lint (P2-7)
 Worker: frontend-designer
 Files: apps/web/{vite.config.ts,index.html}, apps/web/src/{main.tsx,app-shell.tsx,router.ts,api.ts,strings.ts},
 apps/web/src/screens/signin/, apps/web/src/components/{Button,Skeleton,ErrorState}.tsx, packages/tooling/src/eslint-config.mjs, tests
@@ -225,7 +225,7 @@ plan/DECISIONS.md#adr-006-web-client-keeps-nothing, .claude/skills/ui-system
 Out of scope: server rail, channel list and other Phase 3 screens; serving the build from the server (P7).
 - [x] done
 
-### P2-C8 Dev Keycloak realm and SSO setup guide (P2-1 Keycloak, P2-8)
+### [x] P2-C8 Dev Keycloak realm and SSO setup guide (P2-1 Keycloak, P2-8)
 Worker: implementer
 Files: scripts/dev.sh, scripts/tests/dev.test.sh, dev/keycloak/chatlab-realm.template.json, docs/sso.md,
 docs/README.md, plan/REFERENCES-notes.md (Keycloak and Authentik entries)
