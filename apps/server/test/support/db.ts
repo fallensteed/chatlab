@@ -44,7 +44,9 @@ export function workerAppUrl(): string {
 /** Creates the cluster-wide application role once, with the password `./scripts/dev.sh` keeps. */
 export async function ensureAppRole(adminUrl: string): Promise<void> {
   await withAdminClient(adminUrl, async (client) => {
-    const { rowCount } = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [APP_ROLE]);
+    const { rowCount } = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [
+      APP_ROLE,
+    ]);
     if (rowCount) return;
     const { rows } = await client.query<{ statement: string }>(
       'SELECT format($$CREATE ROLE %I LOGIN PASSWORD %L$$, $1::text, $2::text) AS statement',

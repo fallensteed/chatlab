@@ -32,12 +32,24 @@ interface World {
 async function insertWorld(): Promise<World> {
   const [user] = await database.db
     .insert(appUser)
-    .values({ issuer: 'https://issuer.test', subject: 'ada', displayName: 'ada', createdAt: now, updatedAt: now })
+    .values({
+      issuer: 'https://issuer.test',
+      subject: 'ada',
+      displayName: 'ada',
+      createdAt: now,
+      updatedAt: now,
+    })
     .returning({ id: appUser.id });
   const userId = user?.id ?? '';
   const [lab] = await database.db
     .insert(server)
-    .values({ name: 'Lab', visibility: 'public', createdBy: userId, createdAt: now, updatedAt: now })
+    .values({
+      name: 'Lab',
+      visibility: 'public',
+      createdBy: userId,
+      createdAt: now,
+      updatedAt: now,
+    })
     .returning({ id: server.id });
   const serverId = lab?.id ?? '';
   const [room] = await database.db
