@@ -104,13 +104,14 @@ export function addChannelMember(
   const now = deps.now();
   return deps.inTransaction(async (tx) => {
     const scope = await loadChannelScope(tx, channelId, caller.userId);
-    const channel = present(scope.channel);
-    const target = await tx.servers.findMembership(channel.serverId, targetUserId);
+    const target =
+      scope.channel && (await tx.servers.findMembership(scope.channel.serverId, targetUserId));
     const guarded = {
       ...scope.facts,
-      guards: { targetIsActiveMember: target?.state === 'active' },
+      guards: { targetIsActiveMember: target ? target.state === 'active' : false },
     };
     requireAllowed(caller, 'channelMember.add', guarded);
+    const channel = present(scope.channel);
     const created = await grant(tx, caller, now, channel, targetUserId, 'channelMember.add');
     const row = present(await tx.channels.findMember(channelId, targetUserId));
     return { view: toMemberView(row), created };
@@ -127,6 +128,8 @@ export function removeChannelMember(
   const now = deps.now();
   return deps.inTransaction(async (tx) => {
     const base = await loadChannelScope(tx, channelId, caller.userId);
+    // A missing channel is denied before anything reads it, worded like a missing member.
+    if (!base.channel) requireAllowed(caller, 'channelMember.list', base.facts);
     const channel = present(base.channel);
     const targetMembership = await tx.servers.findMembership(channel.serverId, targetUserId);
     const facts = {

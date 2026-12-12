@@ -251,7 +251,7 @@ docs/screens.md#7-invite-accept-invitecode, docs/ui-system.md, .claude/skills/ui
 Out of scope: timeline and composer (P4-7), reorder UI, Members/Channels/Invites/Bans/Activity tabs and channel member panel (P6-5), events.
 - [ ] done
 
-### [ ] P3-C8 Tenancy, private-channel leak and membership-end tests (P3-6, P3-9, P3-10, phase accept)
+### [x] P3-C8 Tenancy, private-channel leak and membership-end tests (P3-6, P3-9, P3-10, phase accept)
 Worker: test-engineer
 Files: apps/server/test/phase3/{tenancy,private-channel-leak,membership-end,route-registry}.test.ts,
 apps/server/test/support/ (fixtures for two servers and four roles)
