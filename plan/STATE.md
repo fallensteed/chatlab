@@ -4,14 +4,14 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 2 (Identity) done; open owner item: real-browser Secure-cookie check on http://127.0.0.1
+- Phase: 3 (Servers, rooms, roles) done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
 - Branch: overnight
-- Last gate: `./scripts/gate.sh --full` printed GATE PASS (run on the code of c35bada, docs-only changes since); coverage contracts, tooling, web 100/100/100, server 99.71/96.59/99.24; Sonar gate OK, 0 open issues
+- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 3 (logs/gate-full-p3.txt)
 
-## Phase 3 Servers, rooms, roles: IN PROGRESS (budget ran out, not blocked)
-- Cards in plan/cards/phase-3.md (ADR-018 scope cuts). Done and committed: P3-C1..C6 and C8 (resolver, schema+migrate at start, servers, membership+invites, channels, channel members). Server tests 654 pass, cov 99.64/96.11/99.32.
-- Remaining: P3-C7 web (only open card; C8 tests found and fixed two real leaks in channel-members.ts); then simplifier, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG, create plan/state/phase-3.done.
-- Notes: main.ts hook now wired to channels (C5); no test that start() fails without hook (card P3-C4 only tested createServers). SERVER_MODULES in packages/tooling eslint-config lacks servers/channels. Gate not yet run for C3-C5; simplifier not yet run.
+## Phase 3 Servers, rooms, roles: done
+- Done: P3-C1..C8 (resolver, schema, servers, membership+invites, channels, private channel members, web, isolation tests). Server migrates at start. Web: rail, create/join/invite accept, channel list, General settings. ADR-018 scope cuts: no Tabs/other settings tabs, no members step after private create, no reorder UI, no events.
+- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p3.txt); coverage contracts/tooling 100/100/100, server 99.64/96.37/99.32, web 99.78/97.81/98.98; Sonar OK 0 issues. Gatekeeper round 1 fixed (reorder leak test, hook test; ADR-018 item 10).
+- Notes: eslint module boundaries now cover servers/channels and apply to `src/modules` only (tests may import adapters). Moderators see NoPermission on settings (no Invites tab). Web first-channel redirect not checked in a real browser. A race in the channel-loading web test was fixed.
 
 ## Phase 2 Identity: done
 - Done: P2-2..P2-10 ticked. Server: OIDC code+PKCE (openid-client, jose for ID token signature), sessions in Postgres, CSRF Origin check, audit, /api/me, health, rate limit. Web: app shell, sign-in, storage lint. Docs: docs/sso.md, data-model-servers.md. ADR-017.

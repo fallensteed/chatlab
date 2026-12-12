@@ -116,22 +116,22 @@ session fixation, expired session, CSRF rejection and a tampered state value.
 ## Phase 3: Servers, rooms, roles
 Gate: full.
 
-- [ ] P3-1 Servers: create, rename, delete; visibility public or invite-only; public directory.
-- [ ] P3-2 Membership: join public server, leave, list members.
-- [ ] P3-3 Invites: create with expiry and maximum uses, revoke, accept; state machine per
+- [x] P3-1 Servers: create, rename, delete; visibility public or invite-only; public directory.
+- [x] P3-2 Membership: join public server, leave, list members.
+- [x] P3-3 Invites: create with expiry and maximum uses, revoke, accept; state machine per
       `docs/workflows.md`.
-- [ ] P3-4 Channels: create, rename, reorder, set topic, delete (soft). Public or private
+- [x] P3-4 Channels: create, rename, reorder, set topic, delete (soft). Public or private
       (ADR-015); add and remove members of a private channel. Accept: a server member who is
       not in a private channel cannot list it, read it, receive its events or replay it.
-- [ ] P3-5 Roles: owner, admin, moderator, member. Permission resolution is one pure
+- [x] P3-5 Roles: owner, admin, moderator, member. Permission resolution is one pure
       function with table-driven tests covering every cell of `docs/permissions.md`.
-- [ ] P3-6 Authorisation is deny by default. A test fails if any route lacks a declared
+- [x] P3-6 Authorisation is deny by default. A test fails if any route lacks a declared
       permission. Cross-server access tests (member of A cannot read or change B).
-- [ ] P3-7 Web: server rail, create server, join by directory, accept invite, channel list,
+- [x] P3-7 Web: server rail, create server, join by directory, accept invite, channel list,
       basic server settings.
-- [ ] P3-8 Invite codes of at least 128 random bits; rate limit on invite acceptance (from threat model).
-- [ ] P3-9 Private channel leak tests: for each role, owner included, without a ChannelMember row, `NOT_FOUND` and `subscribeDenied` are identical to a missing id; `channel.list` and its order data reveal no hidden channel (no raw position gaps, per the architect's ruling); name CONFLICT carries no id; per-user rate limit on channel create and rename (from threat model).
-- [ ] P3-10 `MembershipEndedHook` fails closed: no default no-op, startup fails if it is unwired, deletes run in the Membership transaction (rollback test); leave, remove or ban, then rejoin by directory or invite, restores no private channel (from threat model).
+- [x] P3-8 Invite codes of at least 128 random bits; rate limit on invite acceptance (from threat model).
+- [x] P3-9 Private channel leak tests: for each role, owner included, without a ChannelMember row, `NOT_FOUND` and `subscribeDenied` are identical to a missing id; `channel.list` and its order data reveal no hidden channel (no raw position gaps, per the architect's ruling); name CONFLICT carries no id; per-user rate limit on channel create and rename (from threat model).
+- [x] P3-10 `MembershipEndedHook` fails closed: no default no-op, startup fails if it is unwired, deletes run in the Membership transaction (rollback test); leave, remove or ban, then rejoin by directory or invite, restores no private channel (from threat model).
 
 Accept: two users in different servers cannot see each other's data in any list or detail route.
 

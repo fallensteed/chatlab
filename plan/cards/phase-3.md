@@ -45,7 +45,7 @@ Tests first:
 Reference: docs/permissions.md (whole file), plan/DECISIONS.md#adr-015-permission-model-fixed-roles-deny-by-default,
 plan/REFERENCES-notes.md#discord-permissions
 Out of scope: loading facts from the database (P3-C3, P3-C5), routes other than the check.
-- [ ] done
+- [x] done
 
 ### [x] P3-C2 Servers and channels schema, migration at start-up (P3-1..P3-4 tables)
 Worker: data-workflow-designer
@@ -70,7 +70,7 @@ Tests first:
 Reference: docs/data-model-servers.md, docs/data-model.md#migrations, .claude/skills/data-workflow-design,
 plan/DECISIONS.md#adr-018-phase-3-scope-and-implementation-choices (item 9)
 Out of scope: message, channel_event, upload, read_state, app_setting tables (Phases 4-6); repositories.
-- [ ] done
+- [x] done
 
 ### [x] P3-C3 Servers module: create, read, rename, delete, list, directory, join, member list (P3-1, P3-2)
 Worker: implementer
@@ -103,7 +103,7 @@ Tests first:
 Reference: docs/api.md#self, docs/api.md#server-and-members, docs/workflows.md#membership-module-servers,
 docs/permissions.md#self-actions, docs/architecture.md#4-rest-request-path
 Out of scope: leave, remove, ban (P3-C4); invites (P3-C4); events (ADR-018 item 1); app admin routes (P6).
-- [ ] done
+- [x] done
 
 ### [x] P3-C4 Membership end with a fail-closed hook, and invites (P3-2 leave, P3-3, P3-8, P3-10)
 Worker: implementer
@@ -144,7 +144,7 @@ Reference: docs/workflows.md#invite-module-servers, docs/workflows.md#membership
 docs/threat-model.md#servers-tenancy-membership-invites-roles, docs/api.md#server-and-members,
 plan/DECISIONS.md#adr-018-phase-3-scope-and-implementation-choices (items 4, 6, 8)
 Out of scope: the hook implementation (P3-C5); invite-expiry job (Phase 5 job runner); remove/ban routes, role change, unban (P6-1).
-- [ ] done
+- [x] done
 
 ### [x] P3-C5 Channels module: list, create, rename, topic, reorder, delete, scope loader, hook (P3-4, P3-9 rate limit)
 Worker: implementer
@@ -185,7 +185,7 @@ Reference: docs/api.md#channels-messages-read-state, docs/permissions.md#resolut
 docs/workflows.md#other-audited-actions-no-lifecycle-of-their-own, docs/data-model-servers.md#channel-channel-module-channels,
 plan/DECISIONS.md#adr-015-permission-model-fixed-roles-deny-by-default (P1-8 items 3, 4, 10, 11, 12)
 Out of scope: channel members and private-channel oversight (P3-C6); messages, read state, events (Phase 4).
-- [ ] done
+- [x] done
 
 ### [x] P3-C6 Channel members and owner oversight of private channels (P3-4 members)
 Worker: implementer
@@ -215,7 +215,7 @@ Tests first:
 Reference: docs/workflows.md#channel-membership-module-channels, docs/api.md#private-channel-members,
 docs/permissions.md#guards
 Out of scope: channelMemberAdded/Removed events and closing subscriptions (Phase 4); web panel (P6-5).
-- [ ] done
+- [x] done
 
 ### [x] P3-C7 Web: server rail, create and join, invite accept, channel list, basic settings (P3-7)
 Worker: frontend-designer
@@ -249,7 +249,7 @@ Tests first:
 Reference: docs/screens.md#2-shell-server-rail-and-channel-list, docs/screens.md#5-server-settings-sserveridsettings,
 docs/screens.md#7-invite-accept-invitecode, docs/ui-system.md, .claude/skills/ui-system
 Out of scope: timeline and composer (P4-7), reorder UI, Members/Channels/Invites/Bans/Activity tabs and channel member panel (P6-5), events.
-- [ ] done
+- [x] done
 
 ### [x] P3-C8 Tenancy, private-channel leak and membership-end tests (P3-6, P3-9, P3-10, phase accept)
 Worker: test-engineer
@@ -276,4 +276,4 @@ Tests first: the behaviour lines above, one test per line, run against PostgreSQ
 Reference: docs/permissions.md#testing-the-matrix-p3-5, docs/threat-model.md#channels-including-private-channels,
 docs/threat-model.md#top-15-threats (rows 1, 2, 6, 15), .claude/skills/tdd-slice
 Out of scope: `subscribeDenied` and event receivers (P4-10, ADR-018 item 1); audit row filter (P6-8).
-- [ ] done
+- [x] done

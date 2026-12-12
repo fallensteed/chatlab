@@ -100,11 +100,12 @@ describe('private channel leak', () => {
   it('answers a reorder naming a hidden id exactly as one naming a random id', async () => {
     const { serverId, people, first, vault } = await setup();
     const url = `/api/servers/${serverId}/channel-order`;
-    const hidden = await world.call(people.member, 'PUT', url, { channelIds: [first, vault] });
-    const random = await world.call(people.member, 'PUT', url, {
+    const hidden = await world.call(people.admin, 'PUT', url, { channelIds: [first, vault] });
+    const random = await world.call(people.admin, 'PUT', url, {
       channelIds: [first, randomUUID()],
     });
 
+    expect(hidden.status).not.toBe(403);
     expect(withoutRequestId(hidden)).toBe(withoutRequestId(random));
   });
 

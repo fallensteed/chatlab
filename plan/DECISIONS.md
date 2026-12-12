@@ -403,3 +403,7 @@ Images and caches can be pulled again; the source code is kept safe by commits o
      closes the Phase 2 smoke gap).
   - Rules out: a stub event publisher, an unread-count port before Phase 4, a config switch for
     server creation, per-route ad hoc permission checks.
+  10. P3-10 start-up check is tested at `createServers` (throws without `membershipEndedHook`,
+      `membership-hook-required.test.ts`). `start()` always wires `channels.membershipEndedHook`, so it
+      cannot be run unwired without mocking `createChannels`; the guard in `createServers` is the
+      single place that fails closed. Reason recorded after gatekeeper round 1 so a human can review.

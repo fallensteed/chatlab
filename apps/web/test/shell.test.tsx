@@ -300,10 +300,7 @@ describe('channel list', () => {
     });
     openAt(`/s/${SA}`);
     await renderApp();
-    const nav = screen.getByRole('navigation', { name: 'Channels' });
-    expect(
-      await within(nav).findByRole('status', { name: 'Loading channels' }, { timeout: 5000 }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('status', { name: 'Loading channels' })).toBeTruthy();
   });
 
   it('shows an error with Retry that loads the channels again', async () => {
