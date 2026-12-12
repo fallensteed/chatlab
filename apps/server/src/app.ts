@@ -40,7 +40,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   addRequestIdHeader(app);
-  addSecurityHeaders(app);
+  addSecurityHeaders(app, config.s3 && new URL(config.s3.publicEndpoint).origin);
   addOriginCheck(app, config.publicOrigin);
   await app.register(rateLimit, {
     max: config.authRateLimitPerMinute,

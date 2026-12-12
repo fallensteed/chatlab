@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Database, Queryable } from '../../src/db/client';
+import { createFiles, type ObjectStore } from '../../src/modules/files';
 import { createChannels } from '../../src/modules/channels';
 import { appUser, createIdentity, type Identity } from '../../src/modules/identity';
 import type { OidcClient } from '../../src/modules/identity/domain/ports';
@@ -80,6 +81,7 @@ function wireModules(
   bus: RealtimeBus<Queryable>,
   sendLimit: number,
   realtimeLimits: Config['realtime'],
+  objectStore: ObjectStore | undefined,
 ) {
   const identity = createIdentity(database.db, {
     appAdmin: { subjects: [] },
@@ -110,7 +112,17 @@ function wireModules(
     publicOrigin: PUBLIC_ORIGIN,
     limits: realtimeLimits,
   });
-  return { identity, servers, channels, messaging, realtime };
+  const files = objectStore && filesOver(database, identity, objectStore);
+  return { identity, servers, channels, messaging, realtime, files };
+}
+
+function filesOver(database: TestDatabase, identity: Identity, objectStore: ObjectStore) {
+  return createFiles(database.db, {
+    requireSession: identity.requireSession,
+    sessionOf: identity.sessionOf,
+    objectStore,
+    uploads: testConfig().uploads,
+  });
 }
 
 async function signInAs(identity: Identity, name: string): Promise<string> {
@@ -174,23 +186,20 @@ export async function messagingWorld(
   wrapBus: (bus: RealtimeBus<Queryable>) => RealtimeBus<Queryable> = (bus) => bus,
   sendRateLimitPerMinute = DEFAULT_SEND_LIMIT,
   realtimeLimits: Partial<Config['realtime']> = {},
+  objectStore?: ObjectStore,
 ): Promise<MessagingWorld> {
   const pgBus = createPgBus({ connectionString: workerUrl(database), onError: () => undefined });
   const { heard, stop } = await listenOn(pgBus);
-  const { identity, servers, channels, messaging, realtime } = wireModules(
-    database,
-    wrapBus(pgBus),
-    sendRateLimitPerMinute,
-    { ...testConfig().realtime, ...realtimeLimits },
-  );
+  const limits = { ...testConfig().realtime, ...realtimeLimits };
+  const wired = wireModules(database, wrapBus(pgBus), sendRateLimitPerMinute, limits, objectStore);
+  const { identity, messaging, realtime } = wired;
   const stopRealtime = await realtime.start();
   const app = await testApp({
     routes: (instance) => {
       identity.registerRoutes(instance);
-      servers.registerRoutes(instance);
-      channels.registerRoutes(instance);
-      messaging.registerRoutes(instance);
-      realtime.registerRoutes(instance);
+      for (const module of [wired.servers, wired.channels, messaging, wired.files, realtime]) {
+        module?.registerRoutes(instance);
+      }
     },
   });
   return {

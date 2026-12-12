@@ -123,7 +123,7 @@ plan/DECISIONS.md#adr-020-phase-5-scope-and-implementation-choices (item 2)
 Out of scope: rows and permissions (P5-C5).
 - [ ] done
 
-### [ ] P5-C5 Upload routes: create, complete, download link, CSP (P5-2, P5-3, P5-4 link, P5-6)
+### [x] P5-C5 Upload routes: create, complete, download link, CSP (P5-2, P5-3, P5-4 link, P5-6)
 Worker: implementer
 Files: apps/server/src/modules/files/domain/use-cases/{create,complete,download}.ts, .../adapters/upload-repo.ts,
 .../http/uploads.ts, apps/server/src/modules/files/index.ts, apps/server/src/main.ts, apps/server/src/http/security-headers.ts,

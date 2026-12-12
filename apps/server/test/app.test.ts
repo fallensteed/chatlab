@@ -136,6 +136,30 @@ describe('security headers', () => {
       expect(response.headers['cross-origin-opener-policy']).toBe('same-origin');
     }
   });
+
+  it('allows blob images and names the object store origin in connect-src', async () => {
+    const s3 = {
+      endpoint: 'https://seaweed:8333',
+      publicEndpoint: 'https://127.0.0.1:19333/some/path',
+      region: 'us-east-1',
+      bucket: 'b',
+      accessKeyId: 'a',
+      secretAccessKey: 's',
+    };
+    const withStore = await testApp({ config: testConfig({ s3 }) });
+    const without = await testApp();
+
+    const policy = (await withStore.inject({ method: 'GET', url: '/healthz' })).headers[
+      'content-security-policy'
+    ];
+    const bare = (await without.inject({ method: 'GET', url: '/healthz' })).headers[
+      'content-security-policy'
+    ];
+
+    expect(policy).toContain("img-src 'self' blob:");
+    expect(policy).toContain("connect-src 'self' https://127.0.0.1:19333;");
+    expect(bare).toContain("connect-src 'self';");
+  });
 });
 
 describe('origin check', () => {

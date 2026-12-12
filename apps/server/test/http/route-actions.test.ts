@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { closeTestApps, testApp } from '../support/app';
+import { useTestDatabase } from '../support/db';
+import { filesFixture } from '../modules/files/files-fixture';
 
 describe('start-up check of route actions', () => {
   afterEach(closeTestApps);
@@ -34,5 +36,24 @@ describe('start-up check of route actions', () => {
     const response = await app.inject({ method: 'GET', url: '/healthz' });
 
     expect(response.statusCode).toBe(200);
+  });
+});
+
+describe('the files routes', () => {
+  const database = useTestDatabase();
+
+  it('are registered, each under an action the matrix knows', async () => {
+    const { world } = await filesFixture(database);
+
+    expect(world.app.hasRoute({ method: 'POST', url: '/api/channels/:channelId/uploads' })).toBe(
+      true,
+    );
+    expect(world.app.hasRoute({ method: 'POST', url: '/api/uploads/:uploadId/complete' })).toBe(
+      true,
+    );
+    expect(world.app.hasRoute({ method: 'GET', url: '/api/uploads/:uploadId/download' })).toBe(
+      true,
+    );
+    await world.stop();
   });
 });

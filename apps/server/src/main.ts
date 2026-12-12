@@ -5,12 +5,27 @@ import { connectDatabase, type Database, type Queryable } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
+import { createFiles, createS3ObjectStore } from './modules/files';
 import { createMessaging, createReadStateReader } from './modules/messaging';
 import { createPgBus, createRealtime, type RealtimeBus } from './modules/realtime';
 import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
 const CALLBACK_PATH = '/api/auth/callback';
+
+/** The files module needs an object store; without S3 configuration it is left out. */
+function createFilesWhenStored(
+  config: Config,
+  db: Database,
+  session: Pick<Identity, 'requireSession' | 'sessionOf'>,
+) {
+  if (!config.s3) return undefined;
+  return createFiles(db, {
+    ...session,
+    objectStore: createS3ObjectStore(config.s3),
+    uploads: config.uploads,
+  });
+}
 
 /** Wires the modules that build on a signed-in session; servers need channels' membership hook. */
 function createFeatureModules(
@@ -47,7 +62,8 @@ function createFeatureModules(
     publicOrigin: config.publicOrigin,
     limits: config.realtime,
   });
-  return { channels, servers, messaging, realtime };
+  const files = createFilesWhenStored(config, db, session);
+  return { channels, servers, messaging, realtime, files };
 }
 
 /**
@@ -81,6 +97,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
       modules.servers.registerRoutes(instance);
       modules.channels.registerRoutes(instance);
       modules.messaging.registerRoutes(instance);
+      modules.files?.registerRoutes(instance);
       modules.realtime.registerRoutes(instance);
       instance.addHook('onClose', async () => {
         await stopRealtime();

@@ -1,4 +1,4 @@
-import type { UploadCreateRequest } from '@chatlab/contracts';
+import type { AttachmentView, UploadCreateRequest } from '@chatlab/contracts';
 
 const MS_PER_HOUR = 3_600_000;
 const REQUESTED_TTL_MS = MS_PER_HOUR;
@@ -55,6 +55,17 @@ export function verifyStoredObject(
 }
 
 export type UploadState = 'requested' | 'uploaded' | 'attached' | 'expired';
+
+/** The part of an upload that people see; it never carries the object key. */
+export function toAttachmentView(upload: {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+}): AttachmentView {
+  const { id, filename, contentType, sizeBytes } = upload;
+  return { id, filename, contentType, sizeBytes };
+}
 
 /** The columns the expiry job reads. */
 export interface UploadRow {
