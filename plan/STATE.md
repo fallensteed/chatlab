@@ -12,6 +12,7 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 - Done and committed: P4-C1 schema, C2 RealtimeBus (memory + pg), C3 messages, C4 read state/rate limit/query filtering, C5 WebSocket gateway (ticked in plan/cards/phase-4.md). Cards: plan/cards/phase-4.md; ADR-019.
 - P4-C6 done (tests 781 pass; a few timing-flaky tests under load; no HTTP route yet for member remove/ban).
 - P4-C7 web mostly done (socket backoff, timeline store/screen, read state after 1 s visible, token CSS, badge clears via readStateUpdated; web 95 tests, cov 98.9/95.5/97.9). STILL TO DO in C7: one shell-level socket subscribed to all channels (so badges rise on new messages elsewhere), refetch servers/channels after ready and on server events, redirect to / on access loss, scroll-to-top older pages, docs/ui-system.md entry.
+- Fast gate on 7e3d7a7: GATE PASS (server 99.33/95.32/99.12, web 98.94/95.54/97.93). --full not yet run.
 - Then: optional C8 (skip if no budget), simplifier pass, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG Phase 4 and cards C7, create plan/state/phase-4.done.
 - Notes: gateway silent-socket close can take up to 90 s (card says 75 s); main.ts has uncovered lambdas to check; docs/data-model-servers.md message state check is weaker than the migration (amend); callerOf/answering duplicated in 3 modules (simplifier pass). Gate not run this session.
 
