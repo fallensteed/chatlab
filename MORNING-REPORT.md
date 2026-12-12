@@ -79,7 +79,6 @@ Needs your decision:
 Open risks:
 - Phase 4 session 1 ended with exit=124 (timeout) after 45 turns. Phase 4 was later finished and gated.
 - Gateway silent-socket close can take up to 90 s (card says 75 s). The replay test takes about 16 s alone.
-- `main.ts` has uncovered lambdas to check (Phase 4 note).
 - Pending-upload cap is count-then-insert, so it can overshoot under concurrent requests.
 - Each image preview writes an `upload.read` audit entry.
 - Migration 0004 relaxed the message body CHECK (NULL allowed with attachments). The Phase 4 data-model doc is weaker than its migration.
@@ -88,8 +87,6 @@ Open risks:
 - `docs/sso.md` steps are unverified against vendor docs. Authentik was never tried. Keycloak specifics were checked once in P2-1.
 - Three Mermaid blocks in `docs/architecture.md` were never rendered.
 - `sonar.sh` sets quality-gate conditions only when it creates the gate and does not re-check an existing one.
-- `docs/data-model.md` was at 249 of 250 lines after Phase 1. Whether it was split later is not in STATE.
-- Moderators see NoPermission on settings. The web first-channel redirect was not checked in a browser.
 - ADR-015: app admin has no access to server content. Phase 6 screens must not show messages.
 
 Rules: I found no sign in my sources that a hard rule was broken (no push, no remote, no sudo). That is
