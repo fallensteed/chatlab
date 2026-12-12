@@ -87,6 +87,9 @@ Named exceptions (package and licence both fixed; anything else still fails the 
 | Package | Licence | Pulled in by | Why accepted |
 | --- | --- | --- | --- |
 | `argparse` | Python-2.0 | eslint -> js-yaml (dev only) | PSF-style permissive licence, OSI-approved; no copyleft; never shipped |
+| `@csstools/color-helpers` | MIT-0 | web dev tooling | MIT without attribution clause; more permissive than MIT |
+| `minimatch`, `@isaacs/nonrecursive-glob-match` | BlueOak-1.0.0 | glob matching in tooling | permissive, OSI-approved, no copyleft |
+| `eslint-plugin-sonarjs`, `@sonarsource/analyzer-commons-configurations` | LGPL-3.0-only | ESLint plugin required by ADR-008 | **owner to confirm**: dev-only lint plugin, not linked into or shipped with any product bundle, so LGPL obligations are not triggered; replacing it means dropping ADR-008's Sonar-aligned rules |
 
 ## ADR-011 Mobile (deferred to Phase 8)
 React Native with Expo, sharing `packages/client-core` with the web client. Sign-in uses
@@ -141,3 +144,15 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   credential from a command substitution; no secret value is in git. History is not rewritten,
   so exactly those two fingerprints are listed in `.gitleaksignore`. The current code passes
   credentials through a curl config on stdin and no longer matches the rule. No rule is disabled.
+
+## ADR-014 Gate hardening after the Phase 0 gatekeeper review
+- 2026-12-12, for human review: the licence step now runs `pnpm licenses list -r` (whole
+  workspace; before, 87 of 254 packages). Five packages found; listed as named exceptions in
+  ADR-010 (the LGPL pair marked for owner confirmation).
+- Lint relaxations in `packages/tooling/src/eslint-config.mjs`, all narrow: type-aware rules
+  are off for `**/*.mjs` (plain JS config files sit outside any tsconfig, so type information
+  does not exist); `max-lines-per-function` is off in `*.test.*` (describe blocks are long by
+  nature); `no-restricted-exports` is off in `*.config.*` (Vite, Vitest and ESLint require a
+  default export).
+- Coverage excludes `src/**/*.d.mts` in `packages/tooling`: a declaration file with no runtime code.
+- `scripts/podman.sh` now refuses to run unless `chatlab_store_active` (ADR-012).

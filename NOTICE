@@ -1,4 +1,4 @@
 Chatlab
 Internal testing build. Third-party dependencies are used under permissive
-licences (MIT, Apache-2.0, BSD, ISC); see plan/DECISIONS.md for the policy.
+licences (MIT, Apache-2.0, BSD, ISC) except the named, dev-only exceptions in ADR-010 in plan/DECISIONS.md.
 No code from AGPL, GPL or source-available projects is included.

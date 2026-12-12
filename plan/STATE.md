@@ -4,7 +4,7 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 0 (Bootstrap) complete, awaiting gatekeeper
+- Phase: 0 (Bootstrap) complete, gatekeeper round 1 fixed (ADR-014)
 - Branch: overnight
 - Last gate: `./scripts/gate.sh --full` GATE PASS; coverage contracts, tooling, server, web all 100/100/100; Sonar gate OK, 0 open issues
 
@@ -20,7 +20,8 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 - Stop SonarQube (`./scripts/sonar.sh down`) after a full gate if memory is tight.
 
 ## Open questions for the owner
-(none yet)
+- Confirm ADR-010 exception for LGPL-3.0 dev-only `eslint-plugin-sonarjs` (required by ADR-008).
+- `sonar.sh` sets quality-gate conditions only when it creates the gate; it does not re-check an existing gate.
 
 ## Blockers
 (none yet)
