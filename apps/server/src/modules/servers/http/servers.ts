@@ -41,6 +41,7 @@ const inviteParams = serverParams.extend({ inviteId: idSchema });
 /** The session hook as the identity module provides it; it sets `request.session`. */
 export type SessionHook = (request: FastifyRequest) => Promise<void>;
 export type SessionOf = (request: FastifyRequest) => {
+  id: string;
   user: { id: string; displayName: string; isAppAdmin: boolean; status: 'active' | 'disabled' };
 };
 

@@ -1,4 +1,5 @@
 import type { AuditEntryInput } from '../../audit';
+import type { Notification } from '../../realtime';
 import type { SessionTimeouts, SessionTimes, SessionTouch } from './session-timing';
 import type { CallbackFailureReason } from './callback-guard';
 
@@ -65,6 +66,7 @@ export interface StoredSession extends SessionTimes {
 export interface SessionRepo {
   create(session: NewSession): Promise<void>;
   findByTokenHash(tokenHash: Buffer): Promise<StoredSession | null>;
+  findById(id: string): Promise<StoredSession | null>;
   /** Ends an active session as 'expired' or 'revoked'; no-op when already ended. */
   end(id: string, state: 'expired' | 'revoked', now: Date): Promise<void>;
   touch(id: string, touch: SessionTouch): Promise<void>;
@@ -81,6 +83,8 @@ export interface IdentityTransaction {
   users: UserRepo;
   sessions: SessionRepo;
   recordAudit(entry: AuditEntryInput): Promise<void>;
+  /** Sends a bus reference that is delivered only if this transaction commits. */
+  publish(notification: Notification): Promise<void>;
 }
 
 /** Runs the work in one transaction: commit on return, roll back on throw. */

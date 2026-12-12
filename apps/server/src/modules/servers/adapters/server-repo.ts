@@ -179,7 +179,27 @@ const membersOf = (tx: Queryable): Members => ({
   },
 });
 
-const memberListOf = (tx: Queryable): Pick<ServerRepo, 'listActiveMembers'> => ({
+const memberListOf = (tx: Queryable): Pick<ServerRepo, 'listActiveMembers' | 'findActiveMember'> => ({
+  async findActiveMember(serverId, userId): Promise<MemberListRow | null> {
+    const rows = await tx
+      .select({
+        userId: membership.userId,
+        displayName: appUser.displayName,
+        role: membership.role,
+      })
+      .from(membership)
+      .innerJoin(appUser, eq(appUser.id, membership.userId))
+      .where(
+        and(
+          eq(membership.serverId, serverId),
+          eq(membership.userId, userId),
+          eq(membership.state, 'active'),
+        ),
+      );
+    const row = rows[0];
+    return row ? { ...row, role: memberRoleSchema.parse(row.role) } : null;
+  },
+
   async listActiveMembers(serverId, page: PageOf<string>): Promise<MemberListRow[]> {
     const rows = await tx
       .select({

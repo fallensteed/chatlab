@@ -8,11 +8,18 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { RawData } from 'ws';
 import { createUserRateLimiter } from '../../../http/user-rate-limit';
 import type { Caller } from '../../servers';
-import { errorFrame, pongFrame, readyFrame, type Stamp } from '../adapters/event-frames';
+import {
+  errorFrame,
+  pongFrame,
+  readyFrame,
+  sessionRevokedFrame,
+  type Stamp,
+} from '../adapters/event-frames';
 import type { FanOut } from '../adapters/fan-out';
-import { createSender, watchLiveness, type GuardedSocket, type Liveness } from './socket-guards';
+import { createSender, watchLiveness, watchSession, type GuardedSocket, type Liveness } from './socket-guards';
 
 const CLOSE_INTERNAL_ERROR = 1011;
+const CLOSE_SESSION_ENDED = 4401;
 
 export interface SessionDependencies {
   fanOut: FanOut;
@@ -20,6 +27,9 @@ export interface SessionDependencies {
   now: () => Date;
   stamp: (at?: Date) => Stamp;
   connectionId: string;
+  sessionId: string;
+  /** False once the session is ended or timed out. */
+  isSessionUsable: (sessionId: string) => Promise<boolean>;
 }
 
 /** A message arrives as one buffer, or as a list of buffers when the client fragmented it. */
@@ -107,7 +117,26 @@ export function serveSocket(
   const liveness = watchLiveness(socket, deps.now);
   const handle = createFrameHandler(socket, log, deps, send);
 
-  deps.fanOut.attach({ id: deps.connectionId, caller, send });
+  const stopWatchingSession = watchSession({
+    isUsable: () => deps.isSessionUsable(deps.sessionId),
+    onExpired: () => {
+      send(sessionRevokedFrame(deps.stamp(), 'expired'));
+      socket.close(CLOSE_SESSION_ENDED, 'session ended');
+    },
+    onError: (error) => {
+      log.warn({ err: error }, 'session check failed');
+    },
+  });
+
+  deps.fanOut.attach({
+    id: deps.connectionId,
+    caller,
+    sessionId: deps.sessionId,
+    send,
+    close: (code, reason) => {
+      socket.close(code, reason);
+    },
+  });
   send(readyFrame(deps.stamp(), caller.userId));
   socket.on('message', createMessageListener(handle, send, liveness, requestId, deps));
   socket.on('pong', liveness.heardFromClient);
@@ -116,6 +145,7 @@ export function serveSocket(
   });
   socket.on('close', () => {
     liveness.stop();
+    stopWatchingSession();
     deps.fanOut.detach(deps.connectionId);
   });
 }

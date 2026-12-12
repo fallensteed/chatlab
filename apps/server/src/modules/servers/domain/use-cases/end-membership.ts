@@ -3,6 +3,8 @@ import { nextMembershipState } from '../membership';
 import type { Caller, MembershipRecord, ServersDependencies, ServersTransaction } from '../ports';
 import { auditOf } from '../scope';
 
+const EVENT_OF = { leave: 'memberLeft', remove: 'memberRemoved', ban: 'memberBanned' } as const;
+
 export type EndTrigger = 'leave' | 'remove' | 'ban';
 
 export interface EndRequest {
@@ -52,4 +54,10 @@ export async function endMembership(
       ...AUDIT_OF[trigger](request),
     }),
   );
+  await tx.publish({
+    scope: 'server',
+    type: EVENT_OF[trigger],
+    serverId,
+    userId: target.userId,
+  });
 }

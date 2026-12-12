@@ -24,6 +24,7 @@ export interface GatewayDependencies {
   now: () => Date;
   stamp: (at?: Date) => Stamp;
   newConnectionId: () => string;
+  isSessionUsable: (sessionId: string) => Promise<boolean>;
 }
 
 /** Registers `realtime.connect` (GET /api/ws) of docs/events.md. */
@@ -46,6 +47,7 @@ export function registerGateway(app: FastifyInstance, deps: GatewayDependencies)
           ...deps,
           framesPerMinute: deps.limits.framesPerMinute,
           connectionId: deps.newConnectionId(),
+          sessionId: deps.sessionOf(request).id,
         });
       },
     );

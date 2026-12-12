@@ -2,8 +2,10 @@ import type { Notification } from '../domain/notification';
 import type { BusHandler } from '../domain/ports';
 import { createSubscriptions } from '../domain/subscriptions';
 import type { Connection, FanOutContext, FanOutOptions } from './fan-out-context';
+import { deliverServerEvent } from './server-delivery';
 import { subscribeToChannel } from './subscribe-channel';
-import { deliverReadState, drainChannel } from './timeline-delivery';
+import { dropSubscription, releaseIfUnwatched } from './subscription-drop';
+import { deliverReadState, deliverSessionRevoked, drainChannel } from './timeline-delivery';
 
 export type { Connection, FanOutOptions } from './fan-out-context';
 
@@ -36,6 +38,10 @@ async function handleNotification(
     await drainChannel(context, notification.channelId);
   } else if (notification.type === 'readStateUpdated') {
     await deliverReadState(context, notification);
+  } else if (notification.type === 'sessionRevoked') {
+    deliverSessionRevoked(context, notification);
+  } else if (notification.scope === 'server') {
+    await deliverServerEvent(context, notification);
   }
 }
 
@@ -48,13 +54,6 @@ async function subscribeAll(
     const connection = context.connections.get(connectionId);
     if (!connection) return;
     await subscribeToChannel(context, connection, channelId, lastSeq);
-  }
-}
-
-/** Stops tracking a channel's fan-out position once nobody listens to it. */
-function releaseIfUnwatched(context: FanOutContext, channelId: string): void {
-  if (context.subscriptions.connectionsOf(channelId).length === 0) {
-    context.fannedOutSeq.delete(channelId);
   }
 }
 
@@ -85,8 +84,7 @@ export function createFanOut(options: FanOutOptions): FanOut {
       enqueue(() => subscribeAll(context, connectionId, channels)),
     unsubscribe(connectionId, channelIds) {
       for (const channelId of channelIds) {
-        context.subscriptions.unsubscribe(connectionId, channelId);
-        releaseIfUnwatched(context, channelId);
+        dropSubscription(context, connectionId, channelId);
       }
     },
     onNotification: (notification) => enqueue(() => handleNotification(context, notification)),

@@ -24,5 +24,12 @@ export async function signOut(deps: SignOutDependencies, input: SignOutInput): P
       requestId: input.requestId,
       sourceAddress: input.sourceAddress,
     });
+    await tx.publish({
+      scope: 'user',
+      type: 'sessionRevoked',
+      userId: input.userId,
+      sessionId: input.sessionId,
+      reason: 'signedOut',
+    });
   });
 }

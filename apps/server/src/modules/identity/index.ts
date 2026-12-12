@@ -1,10 +1,12 @@
 // The identity module's public surface. Other modules may import only this file.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { Database } from '../../db/client';
+import type { Database, Queryable } from '../../db/client';
+import type { RealtimeBus } from '../realtime';
 import { createTransactionRunner } from './adapters/transaction';
 import { sessionTokens } from './adapters/session-tokens';
 import type { AppAdminConfig } from './domain/app-admin';
 import type { OidcClient, SessionPolicy } from './domain/ports';
+import { isSessionUsable } from './domain/use-cases/check-session';
 import { signInUser, type SignInInput, type SignInResult } from './domain/use-cases/sign-in-user';
 import { createLoginAttemptRepo } from './adapters/login-attempt-repo';
 import { registerAuthRoutes } from './http/auth';
@@ -28,6 +30,8 @@ const DEFAULT_ABSOLUTE_TIMEOUT_MS = 7 * 24 * HOUR_MS;
 export interface IdentityOptions {
   appAdmin: AppAdminConfig;
   oidc: OidcClient;
+  /** Carries `sessionRevoked` to the sockets of a signed-out session. */
+  bus: RealtimeBus<Queryable>;
   now?: () => Date;
   idleTimeoutMs?: number;
   absoluteTimeoutMs?: number;
@@ -38,6 +42,8 @@ export interface Identity {
   registerRoutes(app: FastifyInstance): void;
   /** Route preHandler that answers UNAUTHENTICATED unless the cookie names a usable session. */
   requireSession: RequireSession;
+  /** False once the session is ended or timed out; a timed-out one is ended as 'expired'. */
+  isSessionUsable(sessionId: string): Promise<boolean>;
   /** The session `requireSession` attached to the request. */
   sessionOf: typeof sessionOf;
   /** The session cookie value sent with the request, if any. */
@@ -48,7 +54,7 @@ export interface Identity {
 
 /** Wires the identity use cases to the database and the HTTP routes. */
 export function createIdentity(db: Database, options: IdentityOptions): Identity {
-  const inTransaction = createTransactionRunner(db);
+  const inTransaction = createTransactionRunner(db, options.bus);
   const policy: SessionPolicy = {
     now: options.now ?? (() => new Date()),
     timeouts: {
@@ -62,6 +68,7 @@ export function createIdentity(db: Database, options: IdentityOptions): Identity
   return {
     requireSession,
     sessionOf,
+    isSessionUsable: (sessionId) => isSessionUsable({ inTransaction, now: policy.now }, sessionId),
     signInUser: (input) =>
       signInUser({ inTransaction, tokens, policy, appAdmin: options.appAdmin }, input),
     currentToken: readSessionCookie,

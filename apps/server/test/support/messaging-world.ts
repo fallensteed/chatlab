@@ -80,15 +80,21 @@ function wireModules(
   sendLimit: number,
   realtimeLimits: Config['realtime'],
 ) {
-  const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+  const identity = createIdentity(database.db, {
+    appAdmin: { subjects: [] },
+    oidc: unusedOidc,
+    bus,
+  });
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
   const channels = createChannels(database.db, {
     ...options,
+    bus,
     channelWriteRateLimitPerMinute: 50,
     readState: createReadStateReader(database.db),
   });
   const servers = createServers(database.db, {
     ...options,
+    bus,
     creationPolicy: { current: () => Promise.resolve('everyone') },
     membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: 10,
@@ -101,6 +107,7 @@ function wireModules(
   const realtime = createRealtime(database.db, {
     ...options,
     bus,
+    isSessionUsable: identity.isSessionUsable,
     timeline: messaging.timeline,
     readState: createReadStateReader(database.db),
     publicOrigin: PUBLIC_ORIGIN,
@@ -182,6 +189,7 @@ export async function messagingWorld(
   const stopRealtime = await realtime.start();
   const app = await testApp({
     routes: (instance) => {
+      identity.registerRoutes(instance);
       servers.registerRoutes(instance);
       channels.registerRoutes(instance);
       messaging.registerRoutes(instance);

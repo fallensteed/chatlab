@@ -2,6 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Database, Queryable } from '../../db/client';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
+import type { RealtimeBus } from '../realtime';
 import type { MembershipEndedHook, SessionHook, SessionOf } from '../servers';
 import { createChannelRepo } from './adapters/channel-repo';
 import { createTransactionRunner } from './adapters/transaction';
@@ -12,6 +13,7 @@ import type { ChannelScopeReader, ReadStateReader } from './domain/ports';
 
 export { channel, channelMember } from './adapters/schema';
 export { loadChannelScope, type ChannelScope } from './domain/scope';
+export { toChannelView } from './domain/use-cases/manage-channels';
 export type { ChannelScopeReader, ReadProgress, ReadStateReader } from './domain/ports';
 
 /** The read-only channel facts other modules need for permission checks. */
@@ -30,6 +32,8 @@ export interface ChannelsOptions {
   channelWriteRateLimitPerMinute: number;
   /** Where `channel.list` gets lastReadSeq and unreadCount; messaging implements it. */
   readState: ReadStateReader;
+  /** Carries the channel events of ADR-019 item 4. */
+  bus: RealtimeBus<Queryable>;
   now?: () => Date;
 }
 
@@ -43,7 +47,7 @@ export interface Channels {
 export function createChannels(db: Database, options: ChannelsOptions): Channels {
   const now = options.now ?? (() => new Date());
   const channels = {
-    inTransaction: createTransactionRunner(db),
+    inTransaction: createTransactionRunner(db, options.bus),
     readState: options.readState,
     now,
   };

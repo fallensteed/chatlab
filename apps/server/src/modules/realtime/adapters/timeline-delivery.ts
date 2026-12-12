@@ -2,7 +2,7 @@ import type { RealtimeEvent } from '@chatlab/contracts';
 import { toMessageView, type TimelineEvent } from '../../messaging';
 import type { Notification } from '../domain/notification';
 import type { FanOutContext } from './fan-out-context';
-import { readStateUpdatedFrame, timelineFrame } from './event-frames';
+import { readStateUpdatedFrame, sessionRevokedFrame, timelineFrame } from './event-frames';
 
 const EVENTS_PER_BATCH = 200;
 
@@ -101,5 +101,19 @@ export async function deliverReadState(
   const frame = readStateUpdatedFrame(context.options.stamp(), channelId, progress.lastReadSeq);
   for (const connectionId of context.subscriptions.connectionsOfUser(userId)) {
     context.connections.get(connectionId)?.send(frame);
+  }
+}
+
+const CLOSE_SESSION_ENDED = 4401;
+
+/** Tells the ended session's sockets (all of the user's when no session is named), then closes them. */
+export function deliverSessionRevoked(context: FanOutContext, notification: Notification): void {
+  const { userId, sessionId, reason } = notification;
+  if (userId === undefined || reason === undefined) return;
+  for (const connectionId of context.subscriptions.connectionsOfUser(userId)) {
+    const connection = context.connections.get(connectionId);
+    if (!connection || (sessionId !== undefined && connection.sessionId !== sessionId)) continue;
+    connection.send(sessionRevokedFrame(context.options.stamp(), reason));
+    connection.close(CLOSE_SESSION_ENDED, 'session ended');
   }
 }

@@ -1,4 +1,5 @@
 import type { Queryable } from '../../../db/client';
+import type { Notification } from '../../realtime';
 import type { MemberRole, MembershipState } from './authorize';
 import type { InviteFacts } from './invite';
 
@@ -62,6 +63,7 @@ export interface ServerRepo extends ScopeReader {
   listJoined(userId: string, page: PageOf<ServerKey>): Promise<JoinedServerRow[]>;
   listPublic(page: PageOf<ServerKey>): Promise<ServerRecord[]>;
   listActiveMembers(serverId: string, page: PageOf<string>): Promise<MemberListRow[]>;
+  findActiveMember(serverId: string, userId: string): Promise<MemberListRow | null>;
   countActiveOwners(serverId: string): Promise<number>;
   /** Moves a Membership to a new state; the role always becomes 'member'. */
   endMembership(serverId: string, userId: string, end: MembershipEnd): Promise<void>;
@@ -131,6 +133,8 @@ export interface ServersTransaction {
   /** The open transaction itself, handed to the membership-ended hook. */
   handle: Queryable;
   recordAudit(entry: AuditWrite): Promise<void>;
+  /** Sends a bus reference that is delivered only if this transaction commits. */
+  publish(notification: Notification): Promise<void>;
 }
 
 export type RunInTransaction = <T>(work: (tx: ServersTransaction) => Promise<T>) => Promise<T>;

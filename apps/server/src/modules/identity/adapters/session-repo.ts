@@ -48,6 +48,14 @@ export function createSessionRepo(tx: Queryable): SessionRepo {
         .where(eq(session.tokenHash, tokenHash));
       return row ? toStoredSession(row.session, row.user) : null;
     },
+    async findById(id): Promise<StoredSession | null> {
+      const [row] = await tx
+        .select({ session, user: appUser })
+        .from(session)
+        .innerJoin(appUser, eq(appUser.id, session.userId))
+        .where(eq(session.id, id));
+      return row ? toStoredSession(row.session, row.user) : null;
+    },
     async end(id, state, now) {
       await tx
         .update(session)

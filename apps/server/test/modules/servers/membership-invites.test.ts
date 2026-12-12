@@ -1,3 +1,4 @@
+import { silentBus } from '../../support/silent-bus';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -46,8 +47,13 @@ describe('membership end and invites', () => {
     hookCalls = [];
     hookFails = false;
     now = new Date('2026-03-01T12:00:00Z');
-    const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+    const identity = createIdentity(database.db, {
+      bus: silentBus,
+      appAdmin: { subjects: [] },
+      oidc: unusedOidc,
+    });
     const servers = createServers(database.db, {
+      bus: silentBus,
       creationPolicy: { current: () => Promise.resolve('everyone') },
       membershipEndedHook: hook,
       inviteAcceptRateLimitPerMinute: ACCEPT_LIMIT,
@@ -124,7 +130,7 @@ describe('membership end and invites', () => {
     requestId: 'test',
   });
   const dependencies = (): ServersDependencies => ({
-    inTransaction: createTransactionRunner(database.db),
+    inTransaction: createTransactionRunner(database.db, silentBus),
     creationPolicy: { current: () => Promise.resolve('everyone') },
     membershipEndedHook: hook,
     randomBytes: () => new Uint8Array(16),

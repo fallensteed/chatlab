@@ -1,3 +1,4 @@
+import { silentBus } from '../support/silent-bus';
 import { createReadStateReader } from '../../src/modules/messaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
@@ -21,7 +22,7 @@ describe('membership end and private channels', () => {
   afterEach(closeTestApps);
 
   const deps = (hook: ServersDependencies['membershipEndedHook']): ServersDependencies => ({
-    inTransaction: createTransactionRunner(database.db),
+    inTransaction: createTransactionRunner(database.db, silentBus),
     creationPolicy: { current: () => Promise.resolve('everyone') },
     membershipEndedHook: hook,
     randomBytes: (size) => Buffer.alloc(size, 1),
@@ -29,6 +30,7 @@ describe('membership end and private channels', () => {
   });
   const realHook = () =>
     createChannels(database.db, {
+      bus: silentBus,
       channelWriteRateLimitPerMinute: 5,
       readState: createReadStateReader(database.db),
       requireSession: () => Promise.resolve(),

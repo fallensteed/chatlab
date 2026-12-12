@@ -1,34 +1,37 @@
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app';
 import { loadConfig, type Config } from './config';
-import { connectDatabase, type Database } from './db/client';
+import { connectDatabase, type Database, type Queryable } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
 import { createMessaging, createReadStateReader } from './modules/messaging';
-import { createPgBus, createRealtime } from './modules/realtime';
+import { createPgBus, createRealtime, type RealtimeBus } from './modules/realtime';
 import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
 const CALLBACK_PATH = '/api/auth/callback';
 
 /** Wires the modules that build on a signed-in session; servers need channels' membership hook. */
-function createFeatureModules(config: Config, db: Database, identity: Identity) {
+function createFeatureModules(
+  config: Config,
+  db: Database,
+  identity: Identity,
+  bus: RealtimeBus<Queryable>,
+) {
   const session = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
   const channels = createChannels(db, {
     ...session,
+    bus,
     channelWriteRateLimitPerMinute: config.channelWriteRateLimitPerMinute,
     readState: createReadStateReader(db),
   });
   const servers = createServers(db, {
     ...session,
+    bus,
     creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
     membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: config.inviteAcceptRateLimitPerMinute,
-  });
-  const bus = createPgBus({
-    connectionString: config.databaseUrl,
-    onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
   });
   const messaging = createMessaging(db, {
     ...session,
@@ -38,6 +41,7 @@ function createFeatureModules(config: Config, db: Database, identity: Identity) 
   const realtime = createRealtime(db, {
     ...session,
     bus,
+    isSessionUsable: identity.isSessionUsable,
     timeline: messaging.timeline,
     readState: createReadStateReader(db),
     publicOrigin: config.publicOrigin,
@@ -60,8 +64,12 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   });
   await applyMigrations(config.databaseUrl);
   const database = connectDatabase(config.databaseUrl);
-  const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
-  const modules = createFeatureModules(config, database.db, identity);
+  const bus = createPgBus({
+    connectionString: config.databaseUrl,
+    onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
+  });
+  const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc, bus });
+  const modules = createFeatureModules(config, database.db, identity, bus);
   const stopRealtime = await modules.realtime.start();
   const app = await buildApp({
     config,

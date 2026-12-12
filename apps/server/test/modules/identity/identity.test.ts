@@ -1,3 +1,4 @@
+import { silentBus } from '../../support/silent-bus';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -36,6 +37,7 @@ describe('identity sessions, /api/me and logout', () => {
 
   async function start(): Promise<void> {
     identity = createIdentity(database.db, {
+      bus: silentBus,
       appAdmin,
       oidc: unusedOidc,
       now: () => now,
@@ -291,7 +293,11 @@ describe('identity sessions, /api/me and logout', () => {
   });
 
   it('uses 12 hour idle and 7 day absolute timeouts and the real clock by default', async () => {
-    const defaults = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+    const defaults = createIdentity(database.db, {
+      bus: silentBus,
+      appAdmin: { subjects: [] },
+      oidc: unusedOidc,
+    });
     const before = Date.now();
 
     const result = await defaults.signInUser({

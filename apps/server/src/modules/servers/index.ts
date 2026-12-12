@@ -2,10 +2,12 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import type { Database, Queryable } from '../../db/client';
+import type { RealtimeBus } from '../realtime';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
 import { createServerRepo } from './adapters/server-repo';
 import { createTransactionRunner } from './adapters/transaction';
 import type {
+  MemberListRow,
   MembershipEndedHook,
   ScopeReader,
   ServerCreationPolicy,
@@ -36,6 +38,7 @@ export { server } from './adapters/schema';
 
 export {
   auditOf,
+  toServerView,
   loadServerScope,
   present,
   requireAllowed,
@@ -47,6 +50,7 @@ export { decodeCursor, toPage, type Page } from './domain/paging';
 export type {
   AuditWrite,
   Caller,
+  MemberListRow,
   MembershipEndedHook,
   ScopeReader,
   ServerCreationPolicy,
@@ -67,6 +71,8 @@ export interface ServersOptions extends Pick<
   'requireSession' | 'sessionOf'
 > {
   creationPolicy: ServerCreationPolicy;
+  /** Carries the server-scope events of ADR-019 item 4. */
+  bus: RealtimeBus<Queryable>;
   /** Required: a Membership must never end without channels dropping the user's private access. */
   membershipEndedHook: MembershipEndedHook;
   inviteAcceptRateLimitPerMinute: number;
@@ -75,6 +81,14 @@ export interface ServersOptions extends Pick<
 
 export interface Servers {
   registerRoutes(app: FastifyInstance): void;
+}
+
+/** The active member of a server as members lists show them; used to build `memberJoined`. */
+export function createMemberReader(handle: Queryable): {
+  findActiveMember(serverId: string, userId: string): Promise<MemberListRow | null>;
+} {
+  const repo = createServerRepo(handle);
+  return { findActiveMember: (serverId, userId) => repo.findActiveMember(serverId, userId) };
 }
 
 /** Checked at run time too: a JavaScript caller or a bad cast must still fail at construction. */
@@ -87,7 +101,7 @@ export function createServers(db: Database, options: ServersOptions): Servers {
   requireHook(options.membershipEndedHook);
   const now = options.now ?? (() => new Date());
   const deps: ServersDependencies = {
-    inTransaction: createTransactionRunner(db),
+    inTransaction: createTransactionRunner(db, options.bus),
     creationPolicy: options.creationPolicy,
     membershipEndedHook: options.membershipEndedHook,
     randomBytes,

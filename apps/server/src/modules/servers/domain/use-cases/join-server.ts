@@ -28,6 +28,7 @@ export function joinServer(
         after: { userId: caller.userId, role: membership.role },
       }),
     );
+    await tx.publish({ scope: 'server', type: 'memberJoined', serverId, userId: caller.userId });
     return memberView(membership.role);
   });
 }

@@ -1,3 +1,4 @@
+import { silentBus } from '../../support/silent-bus';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -25,10 +26,12 @@ describe('servers routes', () => {
 
   beforeEach(async () => {
     const identity = createIdentity(database.db, {
+      bus: silentBus,
       appAdmin: { subjects: [] },
       oidc: unusedOidc,
     });
     const servers = createServers(database.db, {
+      bus: silentBus,
       creationPolicy: { current: () => Promise.resolve('everyone') },
       membershipEndedHook: { membershipEnded: () => Promise.resolve() },
       inviteAcceptRateLimitPerMinute: 10,

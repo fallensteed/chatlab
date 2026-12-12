@@ -72,6 +72,22 @@ function channelAudit(
   });
 }
 
+/** Publishes a server-scope reference for one channel; receivers are decided at delivery. */
+export function publishChannelEvent(
+  tx: ChannelsTransaction,
+  type: string,
+  channel: Pick<ChannelRecord, 'id' | 'serverId'>,
+  userId?: string,
+): Promise<void> {
+  return tx.publish({
+    scope: 'server',
+    type,
+    serverId: channel.serverId,
+    channelId: channel.id,
+    ...(userId !== undefined && { userId }),
+  });
+}
+
 const nameTaken = (): ServerRuleError => new ServerRuleError('CONFLICT', 'Channel name is taken');
 
 async function requireFreeName(
@@ -133,6 +149,7 @@ export function createChannel(
     }
     const after = { name: created.name, topic: created.topic, visibility: created.visibility };
     await tx.recordAudit(channelAudit(caller, now, created, 'channel.create', { after }));
+    await publishChannelEvent(tx, 'channelCreated', created);
     return toChannelView(created);
   });
 }
@@ -157,6 +174,7 @@ export function updateChannel(
     const before = { name: current.name, topic: current.topic };
     const after = { name: updated.name, topic: updated.topic };
     await tx.recordAudit(channelAudit(caller, now, updated, 'channel.update', { before, after }));
+    await publishChannelEvent(tx, 'channelUpdated', updated);
     return toChannelView(updated);
   });
 }
@@ -175,5 +193,6 @@ export function deleteChannel(
     await tx.channels.softDelete(channelId, now);
     const before = { name: current.name };
     await tx.recordAudit(channelAudit(caller, now, current, 'channel.delete', { before }));
+    await publishChannelEvent(tx, 'channelDeleted', current);
   });
 }

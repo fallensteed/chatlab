@@ -1,3 +1,4 @@
+import { silentBus } from './support/silent-bus';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -38,6 +39,7 @@ describe('sign-in flow against the mock issuer', () => {
     const logs = captureLogs();
     logLines = logs.lines;
     const identity = createIdentity(database.db, {
+      bus: silentBus,
       appAdmin: { subjects: [] },
       now: () => now,
       oidc: createOidcClient({

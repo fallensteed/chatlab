@@ -1,3 +1,4 @@
+import { silentBus } from '../../support/silent-bus';
 import { createReadStateReader } from '../../../src/modules/messaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
@@ -35,15 +36,21 @@ describe('channels', () => {
   let signIn: (name: string) => Promise<string>;
 
   beforeEach(async () => {
-    const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+    const identity = createIdentity(database.db, {
+      bus: silentBus,
+      appAdmin: { subjects: [] },
+      oidc: unusedOidc,
+    });
     const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
     const channels = createChannels(database.db, {
+      bus: silentBus,
       ...options,
       channelWriteRateLimitPerMinute: WRITE_LIMIT,
       readState: createReadStateReader(database.db),
       now: () => new Date('2026-03-01T12:00:00Z'),
     });
     const servers = createServers(database.db, {
+      bus: silentBus,
       ...options,
       creationPolicy: { current: () => Promise.resolve('everyone') },
       membershipEndedHook: channels.membershipEndedHook,
@@ -247,7 +254,7 @@ describe('channels', () => {
       new Set(answers.map((answer) => answer.raw.replace(/"requestId":"[^"]*"/, ''))).size,
     ).toBe(1);
 
-    const run = createTransactionRunner(database.db);
+    const run = createTransactionRunner(database.db, silentBus);
     const scopes = await Promise.all(
       ids.map((id) =>
         run((tx) => loadChannelScope(tx, id, '00000000-0000-7000-8000-000000000000')),

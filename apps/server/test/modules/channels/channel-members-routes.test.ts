@@ -1,3 +1,4 @@
+import { silentBus } from '../../support/silent-bus';
 import { createReadStateReader } from '../../../src/modules/messaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
@@ -31,14 +32,20 @@ describe('channel members and private channel oversight', () => {
   let signIn: (name: string) => Promise<string>;
 
   beforeEach(async () => {
-    const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+    const identity = createIdentity(database.db, {
+      bus: silentBus,
+      appAdmin: { subjects: [] },
+      oidc: unusedOidc,
+    });
     const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
     const channels = createChannels(database.db, {
+      bus: silentBus,
       ...options,
       channelWriteRateLimitPerMinute: 50,
       readState: createReadStateReader(database.db),
     });
     const servers = createServers(database.db, {
+      bus: silentBus,
       ...options,
       creationPolicy: { current: () => Promise.resolve('everyone') },
       membershipEndedHook: channels.membershipEndedHook,

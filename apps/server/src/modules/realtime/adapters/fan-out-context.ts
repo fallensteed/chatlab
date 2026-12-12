@@ -4,18 +4,23 @@ import type { TimelineReader } from '../../messaging';
 import type { Caller } from '../../servers';
 import type { Subscriptions } from '../domain/subscriptions';
 import type { ChannelAccessChecker } from './channel-access';
+import type { ServerEventSource } from './server-events-source';
 import type { Stamp } from './event-frames';
 
 /** One open socket as the fan-out sees it. */
 export interface Connection {
   id: string;
   caller: Caller;
+  sessionId: string;
   send(frame: RealtimeEvent): void;
+  /** Closes the socket with a WebSocket close code. */
+  close(code: number, reason: string): void;
 }
 
 export interface FanOutOptions {
   timeline: TimelineReader;
   access: ChannelAccessChecker;
+  serverEvents: ServerEventSource;
   readState: ReadStateReader;
   maxReplay: number;
   maxSubscriptions: number;

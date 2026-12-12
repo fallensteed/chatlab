@@ -81,6 +81,21 @@ export function readStateUpdatedFrame(
   };
 }
 
+/** Tells a user's socket why its session ended; the server closes the socket right after. */
+export function sessionRevokedFrame(
+  stamp: Stamp,
+  reason: 'signedOut' | 'expired' | 'disabled',
+): RealtimeEvent {
+  return {
+    version: EVENT_VERSION,
+    ...stamp,
+    scope: 'user',
+    ...NO_SCOPE,
+    type: 'sessionRevoked',
+    payload: { reason },
+  };
+}
+
 /** The sequenced envelope of one timeline event. */
 export interface TimelineFrameInput {
   stamp: Stamp;

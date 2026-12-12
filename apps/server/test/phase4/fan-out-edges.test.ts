@@ -1,3 +1,4 @@
+import { createServerEventSource } from '../../src/modules/realtime/adapters/server-events-source';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RealtimeEvent } from '@chatlab/contracts';
@@ -39,6 +40,7 @@ describe('fan-out edges', () => {
     createFanOut({
       timeline: world.messaging.timeline,
       access: createChannelAccessChecker(database.db),
+      serverEvents: createServerEventSource(database.db),
       readState: createReadStateReader(database.db),
       maxReplay: 1000,
       maxSubscriptions: 10,
@@ -68,6 +70,8 @@ describe('fan-out edges', () => {
     fanOut.attach({
       id: 'tab',
       caller: callerOf(await world.userId('ada')),
+      sessionId: 'session',
+      close: () => undefined,
       send: (frame) => seqs.push(frame.seq),
     });
 
@@ -86,7 +90,13 @@ describe('fan-out edges', () => {
     const sent: RealtimeEvent[] = [];
     const fanOut = newFanOut();
     const caller = { ...callerOf(await world.userId('ada')), userStatus: 'disabled' as const };
-    fanOut.attach({ id: 'tab', caller, send: (frame) => sent.push(frame) });
+    fanOut.attach({
+      id: 'tab',
+      caller,
+      sessionId: 'session',
+      close: () => undefined,
+      send: (frame) => sent.push(frame),
+    });
 
     await fanOut.subscribe('tab', [{ channelId: lobby, lastSeq: null }]);
     await fanOut.subscribe('gone', [{ channelId: lobby, lastSeq: null }]);
@@ -135,6 +145,8 @@ describe('fan-out edges', () => {
     const log = { error: () => undefined, warn: () => undefined } as never;
     serveSocket(socket, callerOf(await world.userId('ada')), 'req', log, {
       fanOut: failing,
+      sessionId: 'session',
+      isSessionUsable: () => Promise.resolve(true),
       framesPerMinute: 10,
       now: () => new Date(),
       stamp: () => STAMP,

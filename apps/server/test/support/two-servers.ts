@@ -1,3 +1,4 @@
+import { silentBus } from './silent-bus';
 import { createReadStateReader } from '../../src/modules/messaging';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -28,11 +29,13 @@ type Identity = ReturnType<typeof createIdentity>;
 async function wiredApp(db: Database, identity: Identity, hook?: MembershipEndedHook) {
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
   const channels = createChannels(db, {
+    bus: silentBus,
     ...options,
     channelWriteRateLimitPerMinute: 500,
     readState: createReadStateReader(db),
   });
   const servers = createServers(db, {
+    bus: silentBus,
     ...options,
     creationPolicy: { current: () => Promise.resolve('everyone') },
     membershipEndedHook: hook ?? channels.membershipEndedHook,
@@ -84,7 +87,11 @@ const idOf = (answer: Answer): string => String(answer.body?.['id']);
 
 /** The wired app (servers, channels, identity) on the test database, with sign-in helpers. */
 export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
-  const identity = createIdentity(db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+  const identity = createIdentity(db, {
+    bus: silentBus,
+    appAdmin: { subjects: [] },
+    oidc: unusedOidc,
+  });
   const app = await wiredApp(db, identity, hook);
   const signIn = signInAs(identity);
   const call = caller(app, signIn);

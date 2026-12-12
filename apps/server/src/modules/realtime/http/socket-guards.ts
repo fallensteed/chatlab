@@ -56,3 +56,26 @@ export function watchLiveness(socket: GuardedSocket, now: () => Date): Liveness 
     },
   };
 }
+
+export interface SessionWatch {
+  isUsable: () => Promise<boolean>;
+  onExpired: () => void;
+  onError: (error: unknown) => void;
+}
+
+/** On every heartbeat tick, asks whether the session still lives; stops at the first no. Returns the stop function. */
+export function watchSession(watch: SessionWatch): () => void {
+  const timer = setInterval(() => {
+    watch
+      .isUsable()
+      .then((isUsable) => {
+        if (isUsable) return;
+        clearInterval(timer);
+        watch.onExpired();
+      })
+      .catch(watch.onError);
+  }, PING_INTERVAL_MS);
+  return () => {
+    clearInterval(timer);
+  };
+}

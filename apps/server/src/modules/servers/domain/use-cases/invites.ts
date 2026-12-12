@@ -173,6 +173,12 @@ async function join(
       after: { userId: caller.userId },
     }),
   );
+  await tx.publish({
+    scope: 'server',
+    type: 'memberJoined',
+    serverId: found.serverId,
+    userId: caller.userId,
+  });
   return { server, member: memberOf(caller, membership.role) };
 }
 

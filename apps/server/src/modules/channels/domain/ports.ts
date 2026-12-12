@@ -1,4 +1,5 @@
 import type { ChannelView } from '@chatlab/contracts';
+import type { Notification } from '../../realtime';
 import type { AuditWrite, ScopeReader } from '../../servers';
 
 export interface ChannelRecord {
@@ -104,6 +105,8 @@ export interface ChannelsTransaction {
   servers: ScopeReader;
   channels: ChannelRepo;
   recordAudit(entry: AuditWrite): Promise<void>;
+  /** Sends a bus reference that is delivered only if this transaction commits. */
+  publish(notification: Notification): Promise<void>;
 }
 
 export type RunInTransaction = <T>(work: (tx: ChannelsTransaction) => Promise<T>) => Promise<T>;

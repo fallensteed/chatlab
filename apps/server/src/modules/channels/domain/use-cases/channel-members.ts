@@ -22,7 +22,7 @@ import type {
   PrivateChannelKey,
 } from '../ports';
 import { loadChannelScope } from '../scope';
-import { toChannelView } from './manage-channels';
+import { publishChannelEvent, toChannelView } from './manage-channels';
 
 const MEMBER_KEY_SIZE = 1;
 const PRIVATE_KEY_SIZE = 2;
@@ -90,6 +90,7 @@ async function grant(
       targetId: channel.id,
     };
     await tx.recordAudit(auditOf(caller, now, { ...audit, after: { userId } }));
+    await publishChannelEvent(tx, 'channelMemberAdded', channel, userId);
   }
   return isNew;
 }
@@ -154,6 +155,7 @@ export function removeChannelMember(
         before: { userId: targetUserId },
       }),
     );
+    await publishChannelEvent(tx, 'channelMemberRemoved', channel, targetUserId);
   });
 }
 
@@ -177,6 +179,7 @@ export function leaveChannel(
         targetId: channelId,
       }),
     );
+    await publishChannelEvent(tx, 'channelMemberRemoved', channel, caller.userId);
   });
 }
 

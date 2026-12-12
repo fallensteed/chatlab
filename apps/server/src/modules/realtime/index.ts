@@ -7,6 +7,7 @@ import type { ReadStateReader } from '../channels';
 import type { TimelineReader } from '../messaging';
 import type { SessionHook, SessionOf } from '../servers';
 import { createChannelAccessChecker } from './adapters/channel-access';
+import { createServerEventSource } from './adapters/server-events-source';
 import { createFanOut } from './adapters/fan-out';
 import type { RealtimeBus, Unsubscribe } from './domain/ports';
 import { registerGateway, type GatewayLimits } from './http/gateway';
@@ -22,6 +23,8 @@ export interface RealtimeOptions {
   readState: ReadStateReader;
   requireSession: SessionHook;
   sessionOf: SessionOf;
+  /** False once a session is ended or timed out; asked at every heartbeat. */
+  isSessionUsable: (sessionId: string) => Promise<boolean>;
   /** The one allowed `Origin` of a WebSocket upgrade. */
   publicOrigin: string;
   limits: GatewayLimits & { maxReplay: number; maxSubscriptions: number };
@@ -41,6 +44,7 @@ export function createRealtime(db: Database, options: RealtimeOptions): Realtime
   const fanOut = createFanOut({
     timeline: options.timeline,
     access: createChannelAccessChecker(db),
+    serverEvents: createServerEventSource(db),
     readState: options.readState,
     maxReplay: options.limits.maxReplay,
     maxSubscriptions: options.limits.maxSubscriptions,
@@ -57,6 +61,7 @@ export function createRealtime(db: Database, options: RealtimeOptions): Realtime
         now,
         stamp,
         newConnectionId: randomUUID,
+        isSessionUsable: options.isSessionUsable,
       });
     },
     start: () => options.bus.subscribe(fanOut),

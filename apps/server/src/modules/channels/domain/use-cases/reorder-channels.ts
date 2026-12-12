@@ -41,6 +41,7 @@ export function reorderChannels(
         after: { publicChannelIds: publicIds },
       }),
     );
+    await tx.publish({ scope: 'server', type: 'channelOrderChanged', serverId });
     const byId = new Map(visible.map((channel) => [channel.id, channel]));
     return toChannelList(
       deps,

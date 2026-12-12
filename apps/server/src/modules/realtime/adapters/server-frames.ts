@@ -1,0 +1,67 @@
+import type { RealtimeEvent } from '@chatlab/contracts';
+import type { Notification } from '../domain/notification';
+import type { Stamp } from './event-frames';
+import type { ServerEventSource } from './server-events-source';
+
+const EVENT_VERSION = 1;
+
+type Payload = Record<string, unknown>;
+
+/** What the frame says, as far as it can be read from the notification alone. */
+function simplePayload(notification: Notification): Payload | null {
+  const { type, userId, channelId } = notification;
+  if (type === 'serverDeleted') return { reason: 'deleted' };
+  if (type === 'channelOrderChanged') return {};
+  if (type === 'channelDeleted') return channelId === undefined ? null : { channelId };
+  if (type === 'channelMemberRemoved') {
+    return channelId === undefined || userId === undefined ? null : { channelId, userId };
+  }
+  const isMemberEnd = type === 'memberLeft' || type === 'memberRemoved' || type === 'memberBanned';
+  return isMemberEnd && userId !== undefined ? { userId } : null;
+}
+
+/** Loads the current rows a frame needs; null when its row is gone or the ref is incomplete. */
+async function payloadOf(
+  source: ServerEventSource,
+  notification: Notification,
+): Promise<Payload | null> {
+  const { type, serverId, channelId, userId } = notification;
+  if (serverId === undefined) return null;
+  if (type === 'serverUpdated') {
+    const server = await source.serverView(serverId);
+    return server && { server };
+  }
+  if (type === 'memberJoined' && userId !== undefined) {
+    const member = await source.memberView(serverId, userId);
+    return member && { member };
+  }
+  if (channelId !== undefined && (type === 'channelCreated' || type === 'channelUpdated')) {
+    const channel = await source.channelView(channelId);
+    return channel && { channel };
+  }
+  if (channelId !== undefined && userId !== undefined && type === 'channelMemberAdded') {
+    const channel = await source.channelView(channelId);
+    return channel && { channel, userId };
+  }
+  return simplePayload(notification);
+}
+
+/** The server-scope frame of one bus reference, built from current rows; null if nothing to say. */
+export async function serverFrame(
+  source: ServerEventSource,
+  stamp: Stamp,
+  notification: Notification,
+): Promise<RealtimeEvent | null> {
+  const payload = await payloadOf(source, notification);
+  if (payload === null || notification.serverId === undefined) return null;
+  return {
+    version: EVENT_VERSION,
+    ...stamp,
+    scope: 'server',
+    serverId: notification.serverId,
+    channelId: notification.channelId ?? null,
+    seq: null,
+    type: notification.type,
+    payload,
+  } as RealtimeEvent;
+}

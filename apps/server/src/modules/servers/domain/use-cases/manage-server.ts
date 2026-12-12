@@ -86,6 +86,7 @@ export function updateServer(
         after,
       }),
     );
+    await tx.publish({ scope: 'server', type: 'serverUpdated', serverId });
     return toServerView(updated);
   });
 }
@@ -110,5 +111,6 @@ export function deleteServer(
         before: { name: present(scope.server).name },
       }),
     );
+    await tx.publish({ scope: 'server', type: 'serverDeleted', serverId });
   });
 }

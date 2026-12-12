@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createServerEventSource } from '../../src/modules/realtime/adapters/server-events-source';
 import { createFanOut } from '../../src/modules/realtime/adapters/fan-out';
 import { createChannelAccessChecker } from '../../src/modules/realtime/adapters/channel-access';
 import { createReadStateReader } from '../../src/modules/messaging';
@@ -125,12 +126,19 @@ describe('reconnect', () => {
       const fanOut = createFanOut({
         timeline: world.messaging.timeline,
         access: createChannelAccessChecker(database.db),
+        serverEvents: createServerEventSource(database.db),
         readState: createReadStateReader(database.db),
         maxReplay: 1000,
         maxSubscriptions: 10,
         stamp: () => ({ id: '00000000-0000-4000-8000-000000000001', at: new Date().toISOString() }),
       });
-      fanOut.attach({ id: 'tab', caller, send: (frame) => received.push(frame) });
+      fanOut.attach({
+        id: 'tab',
+        caller,
+        sessionId: 'session',
+        close: () => undefined,
+        send: (frame) => received.push(frame),
+      });
       await fanOut.subscribe('tab', [{ channelId: lobby, lastSeq: null }]);
 
       await send(3, 1); // this fan-out hears nothing: it is not subscribed to the bus
