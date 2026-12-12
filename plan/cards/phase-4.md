@@ -39,7 +39,7 @@ docs/data-model.md#migrations, .claude/skills/data-workflow-design
 Out of scope: use cases, the prune job (ADR-019 item 8), upload.
 - [ ] done
 
-### [ ] P4-C2 RealtimeBus port, in-memory and PostgreSQL LISTEN/NOTIFY adapters (P4-2)
+### [x] P4-C2 RealtimeBus port, in-memory and PostgreSQL LISTEN/NOTIFY adapters (P4-2)
 Worker: implementer
 Files: apps/server/src/modules/realtime/domain/{ports,notification}.ts, apps/server/src/modules/realtime/adapters/{memory-bus,pg-bus}.ts,
 apps/server/src/modules/realtime/index.ts, packages/tooling/src/eslint-config.mjs (add messaging, realtime to the module list),

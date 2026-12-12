@@ -7,7 +7,7 @@ export const MAX_COGNITIVE_COMPLEXITY = 10;
 export const MAX_FUNCTION_LINES = 40;
 
 /** Server modules; the boundary rule lets each import the others only through `index`. */
-export const SERVER_MODULES = ['identity', 'audit', 'servers', 'channels'];
+export const SERVER_MODULES = ['identity', 'audit', 'servers', 'channels', 'messaging', 'realtime'];
 const DOMAIN_FORBIDDEN_PACKAGES = ['fastify', 'drizzle-orm', 'pg', 'openid-client'];
 
 const DOMAIN_FORBIDDEN_MESSAGE =

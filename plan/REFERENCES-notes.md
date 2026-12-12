@@ -91,3 +91,9 @@ Deferred, no entry yet; licences as listed in `REFERENCES.md`. Study when the ph
 - Mattermost/Zulip admin docs: Phase 6. DoD/K8s hardening: Phase 7.
 - SonarQube docs: used in Phase 0. Zulip testing docs: Phase 4.
 Open: Matrix power levels and Keycloak OIDC pages were truncated; their entries are marked "not confirmed".
+
+## postgresql-notify
+### NOTIFY payload cap
+URL: https://www.postgresql.org/docs/current/sql-notify.html | Licence: PostgreSQL licence docs, ideas only | Read on: 2026-12-12
+- Default payload must be shorter than 8000 bytes; the docs advise sending the key of a row instead of data. A bus ref stays under 500 bytes (tested in `notification.test.ts`).
+- `pg_notify` inside a transaction delivers only on commit.
