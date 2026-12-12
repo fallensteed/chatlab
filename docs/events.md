@@ -2,8 +2,10 @@
 
 Decision: ADR-016. Transport: one WebSocket per browser tab at `GET /api/ws`
 (`realtime.connect`), JSON text frames. Every frame is typed in `packages/contracts`
-(`events.ts`); schema names are `<event>Event` for server-to-client events and
-`<frame>Frame` for client-to-server frames. Names match `workflows.md`.
+(`events.ts`). Schemas are named `<type>Event` (server to client, control frames
+included) and `<type>Frame` (client to server), where `<type>` equals the `type`
+discriminator; the export adds the `Schema` suffix (`subscribeFrameSchema`) and the
+inferred type is the PascalCase name (`SubscribeFrame`). Names match `workflows.md`.
 
 ## Envelope
 Every server-to-client frame is one object:
@@ -25,7 +27,8 @@ and ephemeral signals carry `seq: null`, are never stored and never replayed.
 
 ## Channel scope (sequenced, stored in ChannelEvent, replayable)
 Receivers: every socket subscribed to the channel whose user passes `channel.read` at
-delivery time (re-checked on fan-out and replay).
+delivery time, including the private-channel step (`permissions.md` step 8), re-checked
+on fan-out and replay.
 
 | Type | Schema | Payload |
 | --- | --- | --- |
@@ -44,15 +47,19 @@ replayed messageCreated for a message deleted since carries `state: 'deleted'` a
 `body: null`, followed by its messageDeleted.
 
 ## Server scope (not sequenced, not replayed)
-Receivers: every socket of a user with an 'active' Membership in `serverId`.
+Receivers: every socket of a user with an 'active' Membership in `serverId`, except that
+channelCreated, channelUpdated and channelDeleted of a private channel go only to its
+ChannelMembers, and the two channelMember events go only to the receivers named below.
 
 | Type | Schema | Payload |
 | --- | --- | --- |
 | serverUpdated | serverUpdatedEvent | `server`: serverView (`id`, `name`, `visibility`) |
 | serverDeleted | serverDeletedEvent | `reason` ('deleted' or 'disabled'); also sent on `app.server.disable` |
-| channelCreated | channelCreatedEvent | `channel`: channelView (`id`, `name`, `topic`, `position`, `lastSeq`) |
+| channelCreated | channelCreatedEvent | `channel`: channelView (`id`, `name`, `topic`, `visibility`, `position`, `lastSeq`) |
 | channelUpdated | channelUpdatedEvent | `channel`: channelView (also sent for each moved channel on reorder) |
 | channelDeleted | channelDeletedEvent | `channelId`; subscriptions to it are closed |
+| channelMemberAdded | channelMemberAddedEvent | `channel`: channelView, `userId`; to all ChannelMembers including the added user, whose client adds the channel from it |
+| channelMemberRemoved | channelMemberRemovedEvent | `channelId`, `userId`; to the remaining ChannelMembers and the removed user, whose subscriptions to the channel are closed at once |
 | memberJoined | memberJoinedEvent | `member`: memberView (`userId`, `displayName`, `role`) |
 | memberLeft | memberLeftEvent | `userId` |
 | memberRemoved | memberRemovedEvent | `userId` |
@@ -60,7 +67,10 @@ Receivers: every socket of a user with an 'active' Membership in `serverId`.
 | memberRoleChanged | memberRoleChangedEvent | `userId`, `role` |
 
 A memberLeft, memberRemoved or memberBanned also goes to the target user's own sockets,
-after which the server drops their subscriptions to that server's channels.
+after which the server drops their subscriptions to that server's channels. The
+ChannelMember rows deleted with it (membership end) emit no channelMemberRemoved; clients
+drop the user from channel member lists on the member event. Owners who are not
+ChannelMembers get no live events of a private channel; they refetch `privateChannel.list`.
 
 ## User scope (not sequenced, not replayed)
 Receivers: the sockets of one user (`sessionRevoked`: of one session, or all for disable).
@@ -78,7 +88,7 @@ Receivers: the sockets of one user (`sessionRevoked`: of one session, or all for
 | client to server | ping | pingFrame | `nonce` (string, max 64) |
 | server to client | ready | readyEvent | `userId`, `heartbeatSeconds` (30) |
 | server to client | subscribed | subscribedEvent | `channelId`, `lastSeq` (channel's current seq after any replay) |
-| server to client | subscribeDenied | subscribeDeniedEvent | `channelId`, `code` ('NOT_FOUND' or 'FORBIDDEN') |
+| server to client | subscribeDenied | subscribeDeniedEvent | `channelId`, `code` ('NOT_FOUND' or 'FORBIDDEN'); a private channel the user is not in gets 'NOT_FOUND', as for a missing id |
 | server to client | resyncRequired | resyncRequiredEvent | `channelId`, `code` 'RESYNC_REQUIRED', `reason` ('retention' or 'tooFarBehind'), `lastSeq` |
 | server to client | pong | pongEvent | `nonce` |
 | server to client | error | errorEvent | the error envelope of `api.md` (bad frame, rate limited) |
@@ -105,10 +115,11 @@ not replayed. Dropping them is always safe.
 1. The client opens the socket (cookie and `Origin` checked on upgrade, `realtime.connect`).
    The server answers `ready`.
 2. After any (re)connect the client first refetches `GET /api/servers` (with `myRole`),
-   then the channel list of each open server (`GET .../channels`), because server- and
-   user-scope events are not replayed.
+   then the channel list of each open server (`GET .../channels`: public channels plus
+   private ones the user is in), and owners `GET .../private-channels`, because server-
+   and user-scope events are not replayed.
 3. The client sends `subscribe` with its last applied `seq` per channel.
-4. Per channel the server checks `channel.read`. Fails: `subscribeDenied`.
+4. Per channel the server checks `channel.read`, step 8 included. Fails: `subscribeDenied`.
 5. Let `oldest` be the channel's oldest retained ChannelEvent seq (or `last_seq + 1` when
    none remain). If `lastSeq < oldest - 1` (older than the 72-hour retention) or
    `last_seq - lastSeq > 1000`, the server sends `resyncRequired` and subscribes the socket
@@ -131,7 +142,7 @@ not replayed. Dropping them is always safe.
 ## Liveness and limits
 - The server pings every 30 s and closes a socket silent for 75 s. Per-socket send
   buffer above 1 MiB: the server closes with 1013 and the client resumes (P4-3).
-- Membership and role changes and session end close or prune subscriptions at once.
+- Membership, role and channel-member changes and session end close or prune subscriptions at once.
 - Rate-limit numbers for frames and connections come from the threat model (P1-C6).
 
 ## Event to trigger map
@@ -141,6 +152,8 @@ not replayed. Dropping them is always safe.
 | memberJoined | server.join, invite.accept |
 | memberLeft, memberRemoved, memberBanned, memberRoleChanged | member.leave, member.remove, member.ban, member.updateRole |
 | serverUpdated, serverDeleted | server.update, server.delete, app.server.delete, app.server.disable |
-| channelCreated, channelUpdated, channelDeleted | channel.create, channel.update, channel.delete |
+| channelCreated, channelUpdated, channelDeleted | channel.create, channel.update and channel.reorder, channel.delete |
+| channelMemberAdded | channelMember.add, privateChannel.join |
+| channelMemberRemoved | channelMember.remove, channelMember.leave |
 | sessionRevoked | session.revoke, timeout, app.user.disable |
 | readStateUpdated | readState.update |

@@ -167,6 +167,23 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   refused without it too (browsers do not apply CORS to WebSocket). Reason: a leaked session
   table must not yield live sessions, and SameSite=Lax alone does not stop same-site
   (sibling subdomain) requests.
+- 2026-12-12, architect (P1-8), ADR-005 clarification. Besides the session cookie the
+  browser may hold one more opaque cookie during sign-in: the LoginAttempt binding cookie
+  (random 256-bit value, only its SHA-256 stored; HttpOnly, Secure, SameSite=Lax, Path=/,
+  10-minute life, cleared at the callback whether it succeeds or fails). Lax, not Strict,
+  because Strict cookies are not sent on the top-level return from the issuer; the callback
+  therefore uses the query response mode, never form_post. Reason: it binds the callback to
+  the browser that started the flow (login CSRF); it carries no token and no claim.
+- 2026-12-12, architect (P1-8), ADR-016 extension. `channelMemberAdded` and
+  `channelMemberRemoved` join the server-scope, unsequenced, never-replayed events, and a
+  channel-member removal closes that channel's subscriptions like a ban. channelCreated,
+  channelUpdated and channelDeleted of a private channel reach only its channel members.
+  Reason: private channels (ADR-015 P1-8 ruling) must stay invisible in events.
+- 2026-12-12, advisor consultation 2 of 3 (Phase 1), called by the architect on the P1-8
+  rulings: approved the direction with conditions (explicit audited grants only, check as a
+  resolution step returning NOT_FOUND, membership-end cleanup, rulings on name conflict,
+  audit and orphans, event receivers, ADR-005 cookie clarification). All are folded into
+  ADR-015's P1-8 ruling and the two entries above.
 
 ## ADR-013 Gitleaks: two historic false positives ignored
 - 2026-12-12, for human review: gitleaks rule `curl-auth-user` flagged `curl -u "$(...)"` in
@@ -196,11 +213,73 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   channels" line).** A channel is public (every server member may read it) or private
   (only its explicit channel members may read it). Private channels must stay invisible to
   non-members in every list, detail route, search, event and replay (ADR-016 already
-  re-checks `channel.read` per channel). The architect decides, in P1-8, who may create a
-  private channel, add and remove its members, and whether server owners and admins can
-  see or join private channels they are not in; record the ruling here. Fixed roles still
-  apply: no per-channel role overrides unless a new ADR adds them in a fixed order
+  re-checks `channel.read` per channel). Fixed roles still apply: no per-channel role
+  overrides unless a new ADR adds them in a fixed order
   (`plan/REFERENCES-notes.md#discord-permissions`).
+- **P1-8 ruling on private channels (architect, 2026-12-12; hard to reverse: adds the
+  `channel_member` table and changes event receivers; advisor consultation 2 of 3).**
+  1. Visibility: Channel gets `visibility` 'public' | 'private', set at creation and fixed
+     (no conversion; a later ADR may add it). Public channels have no ChannelMember rows.
+  2. ChannelMember (`channel_member`: server_id, channel_id, user_id, added_by, added_at;
+     PK (channel_id, user_id)) is owned by the channels module. Only users with an 'active'
+     server Membership can be added. Rows are hard-deleted on removal; add and remove are audited.
+  3. Check placement: a new action class **channel** (every action whose scope resolves
+     through a Channel, Message or Upload: channel.read/update/delete, message.*,
+     readState.update, upload.*, channelMember.*). After the server step, the resolution
+     loads the Channel; soft-deleted, or private without a ChannelMember row for the caller:
+     deny `NOT_FOUND`, identical to a missing id. This step comes before the role cell, so
+     no role, owner included, reads a private channel implicitly. A user who loses channel
+     membership loses access to their own messages and uploads there too.
+  4. Create: `channel.create` stays owner and admin; with `visibility: 'private'` the
+     creator becomes its first ChannelMember in the same transaction.
+  5. Channel member actions (class channel, so the caller is already a channel member):
+     `channelMember.list` all roles; `channelMember.add` all roles (target must be an
+     active server member); `channelMember.remove` owner, admin, moderator with guard `rank`;
+     `channelMember.leave` all roles. `channel.update` and `channel.delete` keep owner and
+     admin, and on a private channel the caller must be a channel member.
+  6. Orphans and oversight: two owner-only actions of class server, so a private channel is
+     never unreachable: `privateChannel.list` (id, name, member count; no topic, no messages,
+     no member names) and `privateChannel.join` (adds the owner as ChannelMember, audited,
+     announced to channel members like any add). Admins get neither.
+  7. Server membership end: when a Membership leaves 'active' (leave, remove, ban), the
+     user's ChannelMember rows in that server are deleted in the same transaction, so a
+     rejoin restores nothing. Servers declares a `MembershipEndedHook` port in
+     `domain/ports.ts`; channels implements it; `main.ts` wires it (the TimelineReader pattern).
+  8. Purity and modules: `authorize` stays a pure function in servers; the scope carries the
+     facts (channel visibility, caller is channel member). Channels exports the loader that
+     fills them; messaging, files and realtime call it. Realtime now uses channels (allowed
+     by the module order, which is unchanged).
+  9. Events: channelCreated, channelUpdated and channelDeleted of a private channel go only
+     to its channel members. New server-scope, unsequenced events: `channelMemberAdded`
+     (`channel`: channelView, `userId`) to all channel members including the added user, who
+     adds the channel from it; `channelMemberRemoved` (`channelId`, `userId`) to remaining
+     members and the removed user, whose subscriptions to that channel are closed at once.
+     Owners not in the channel get no live events; `privateChannel.list` is refetched.
+  10. Lists and search: every list, count and search of channels, messages, uploads or
+     unread counts filters through `channel.read` inside the query (before paging, never
+     after). The channel list returns public channels plus private ones the caller is in.
+     Reorder (`PUT .../channel-order`) takes the caller's visible channels and permutes them
+     within the positions they already hold; invisible channels keep theirs.
+  11. Accepted residuals: channel names stay unique per server across both visibilities, so
+     a CONFLICT on create or rename tells an owner or admin that a name is taken (no id, no
+     content). AuditEntry rows about a private channel hold its id only, never its name or
+     topic. ReadState of a channel the user cannot read is ignored, not deleted.
+  - Reason: the owner's rule says only explicit members read; making every grant an
+    explicit, audited, announced ChannelMember row keeps ADR-015's "no admin bypass" and a
+    one-step check, while the owner-only list and join keep moderation possible and prevent
+    orphaned channels. Rules out implicit owner/admin read, per-channel roles, silent
+    joins, visibility conversion and post-paging filtering.
+- **P1-8 rulings on the data-workflow-designer's open points (architect, 2026-12-12).**
+  - LoginAttempt binding cookie: accepted; ADR-005 clarified below.
+  - ServerCreationPolicy: matches the TimelineReader precedent. Servers declares the port
+    in `domain/ports.ts`, admin implements it from AppSetting, `main.ts` wires it. The
+    module order does not change.
+  - New entities accepted, no longer "proposed": LoginAttempt (identity), ReadState
+    (messaging), ChannelMember (channels).
+  - `<frame>Frame` naming accepted as written in `docs/events.md`: zod schemas are named
+    `<type>Event` (server to client, control frames included) and `<type>Frame` (client to
+    server), where `<type>` equals the `type` discriminator; the inferred TypeScript type is
+    the PascalCase of the schema name (`SubscribeFrame`).
 - App admin has no implicit access to server content. It acts on servers and users only
   through `app.*` actions, each audited (P6-3).
 - Reason: the backlog asks for fixed roles and table-driven tests over every matrix cell;

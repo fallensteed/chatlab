@@ -40,8 +40,8 @@ personal data or internals.
 | USER_DISABLED | 403 | the account is disabled |
 | SERVER_DISABLED | 403 | the server is disabled by an app admin |
 | BANNED | 403 | the caller is banned from the server |
-| NOT_FOUND | 404 | missing, deleted, or in a server the caller is not a member of |
-| CONFLICT | 409 | unique name taken or state changed underneath (e.g. channel name) |
+| NOT_FOUND | 404 | missing, deleted, in a server the caller is not a member of, or in a private channel the caller is not a ChannelMember of |
+| CONFLICT | 409 | unique name taken or state changed underneath (e.g. channel name; names are unique across public and private channels) |
 | LAST_OWNER | 409 | the action would leave the server without an owner |
 | IDEMPOTENCY_CONFLICT | 409 | a `clientKey` reused with different content |
 | UPLOAD_REJECTED | 409 | the uploaded object is missing or differs from the request |
@@ -58,7 +58,8 @@ personal data or internals.
 ## Limits stated here for the contracts
 Server name 1..100; channel name 1..80; topic 0..250; message body 1..4000; ban reason
 0..500; filename 1..255; attachments per message 0..10; invite `maxUses` null or 1..1000;
-invite `expiresInHours` 1..720 (default 168); reorder list 1..500 channel ids; upload
+invite `expiresInHours` 1..720 (default 168); reorder list 1..500 channel ids; channel
+`visibility` 'public' (default) or 'private', fixed at creation; upload
 size 1..configured maximum. Strings are trimmed; a name that is empty after trimming fails.
 
 ## Routes
@@ -72,7 +73,7 @@ size 1..configured maximum. Strings are trimmed; a name that is empty after trim
 | GET | /healthz | health.read | - | healthResponse | - |
 | GET | /readyz | health.read | - | healthResponse | UNAVAILABLE |
 | GET | /api/auth/login?returnTo= | auth.login | authLoginRequest (query: `returnTo` relative path) | 302 to issuer | UNAVAILABLE |
-| GET | /api/auth/callback?code=&state= | auth.callback | authCallbackRequest (query) | 302 to `returnTo` or `/signin-failed` | - (failures redirect) |
+| GET | /api/auth/callback?code=&state= | auth.callback | authCallbackRequest (query; query response mode only, never form_post, so the SameSite=Lax binding cookie arrives, ADR-005) | 302 to `returnTo` or `/signin-failed` | - (failures redirect) |
 | POST | /api/auth/logout | session.revoke | - | 204 | ORIGIN_REJECTED |
 
 ### Self
@@ -107,16 +108,30 @@ size 1..configured maximum. Strings are trimmed; a name that is empty after trim
 ### Channels, messages, read state
 | Method | Path | Action id | Request | Response | Errors |
 | --- | --- | --- | --- | --- | --- |
-| GET | S/channels | channel.read | - (at most 500 per server, unpaged) | channelListResponse (channelView + `lastReadSeq`, `unreadCount`; by position, id) | NOT_FOUND |
-| POST | S/channels | channel.create | channelCreateRequest (`name`, `topic`?) | channelCreateResponse (201) | NOT_FOUND, FORBIDDEN, CONFLICT |
-| PUT | S/channel-order | channel.update | channelReorderRequest (`channelIds`, the full order) | channelListResponse | NOT_FOUND, FORBIDDEN, CONFLICT |
-| PATCH | /api/channels/:channelId | channel.update | channelUpdateRequest (`name`?, `topic`?; at least one) | channelUpdateResponse | NOT_FOUND, FORBIDDEN, CONFLICT |
+| GET | S/channels | channel.list | - (at most 500 per server, unpaged) | channelListResponse (channelView + `lastReadSeq`, `unreadCount`; public channels plus private ones the caller is in, filtered in the query; by position, id) | NOT_FOUND |
+| POST | S/channels | channel.create | channelCreateRequest (`name`, `topic`?, `visibility`?) | channelCreateResponse (201; a private channel's creator is its first ChannelMember) | NOT_FOUND, FORBIDDEN, CONFLICT |
+| PUT | S/channel-order | channel.reorder | channelReorderRequest (`channelIds`: every channel the caller can see, in the new order; they keep the positions they already hold, invisible channels keep theirs) | channelListResponse | NOT_FOUND, FORBIDDEN, CONFLICT |
+| PATCH | /api/channels/:channelId | channel.update | channelUpdateRequest (`name`?, `topic`?; at least one; never `visibility`) | channelUpdateResponse | NOT_FOUND, FORBIDDEN, CONFLICT |
 | DELETE | /api/channels/:channelId | channel.delete | - | 204 | NOT_FOUND, FORBIDDEN |
 | GET | /api/channels/:channelId/messages | channel.read | messageListRequest (pageRequest; cursor encodes `seq`, newest first) | messageListResponse (messageView; by seq desc) | NOT_FOUND |
 | POST | /api/channels/:channelId/messages | message.send | messageSendRequest (`clientKey`, `body`?, `attachmentIds`?; body or attachment required) | messageSendResponse (messageView; 201, or 200 on repeat) | NOT_FOUND, UPLOAD_NOT_READY, IDEMPOTENCY_CONFLICT, PAYLOAD_TOO_LARGE |
 | PATCH | /api/messages/:messageId | message.editOwn | messageEditRequest (`body`) | messageEditResponse (messageView) | NOT_FOUND, FORBIDDEN |
 | DELETE | /api/messages/:messageId | message.delete | - | 204 | NOT_FOUND, FORBIDDEN |
 | PUT | /api/channels/:channelId/read-state | readState.update | readStateUpdateRequest (`lastReadSeq`) | readStateUpdateResponse (`lastReadSeq`, `unreadCount`) | NOT_FOUND |
+
+### Private channel members
+Channel routes resolve the private-channel step first (`permissions.md` step 8), so a
+non-ChannelMember gets `NOT_FOUND`; on a public channel these routes answer `FORBIDDEN`.
+`channelMemberView`: `userId`, `displayName`, `addedBy`, `addedAt`.
+
+| Method | Path | Action id | Request | Response | Errors |
+| --- | --- | --- | --- | --- | --- |
+| GET | /api/channels/:channelId/members | channelMember.list | pageRequest | channelMemberListResponse (channelMemberView; by user id) | NOT_FOUND, FORBIDDEN |
+| PUT | /api/channels/:channelId/members/:userId | channelMember.add | - | channelMemberAddResponse (channelMemberView; 201, or 200 if already a member) | NOT_FOUND (also a target without an 'active' Membership), FORBIDDEN |
+| DELETE | /api/channels/:channelId/members/:userId | channelMember.remove | - | 204 | NOT_FOUND (also a target who is not a ChannelMember), FORBIDDEN |
+| DELETE | /api/channels/:channelId/members/me | channelMember.leave | - | 204 | NOT_FOUND, FORBIDDEN |
+| GET | S/private-channels | privateChannel.list | pageRequest | privateChannelListResponse (`id`, `name`, `memberCount`; no topic, messages or names; by name, id) | NOT_FOUND, FORBIDDEN |
+| POST | S/private-channels/:channelId/join | privateChannel.join | - | privateChannelJoinResponse (channelView; 201, or 200 if already a member) | NOT_FOUND (also a public, deleted or foreign channel), FORBIDDEN |
 
 ### Files
 | Method | Path | Action id | Request | Response | Errors |

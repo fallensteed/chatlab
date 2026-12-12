@@ -37,25 +37,30 @@ All server code lives under `apps/server/src/modules/<module>/`.
 
 | Module | Owns (entities) | Exports to other modules | Uses |
 | --- | --- | --- | --- |
-| identity | User, Session | resolve session from cookie, current user, revoke sessions of a user | audit |
-| servers | Server, Membership, Role (fixed list), Invite | the permission check `authorize`, membership lookups | identity, audit |
-| channels | Channel | channel lookup, channel list of a server | servers, audit |
-| messaging | Message, ChannelEvent | timeline read (`eventsAfter(channelId, seq)`), history page | channels, servers, realtime (bus port), files |
-| realtime | no tables | `RealtimeBus` and `TimelineReader` ports, WebSocket gateway | servers |
+| identity | User, Session, LoginAttempt | resolve session from cookie, current user, revoke sessions of a user | audit |
+| servers | Server, Membership, Role (fixed list), Invite | the permission check `authorize`, membership lookups; ports `MembershipEndedHook`, `ServerCreationPolicy` | identity, audit |
+| channels | Channel, ChannelMember | channel lookup, `loadChannelScope` (visibility, deleted, caller is a ChannelMember), channel list filtered by `channel.read`; implements `MembershipEndedHook` | servers, audit |
+| messaging | Message, ChannelEvent, ReadState | timeline read (`eventsAfter(channelId, seq)`), history page | channels, servers, realtime (bus port), files |
+| realtime | no tables | `RealtimeBus` and `TimelineReader` ports, WebSocket gateway | servers, channels |
 | files | Upload | presign upload and download, attach upload to message | servers, channels, audit |
-| admin | AppSetting | app-wide actions, settings | identity, servers, channels, audit |
+| admin | AppSetting | app-wide actions, settings; implements `ServerCreationPolicy` | identity, servers, channels, audit |
 | audit | AuditEntry | `record(entry)`, audit queries for admin screens | none |
 
 Role is a fixed list (owner, admin, moderator, member) stored on Membership, not a table
 (ADR-015). ChannelEvent (the replay log, ADR-016) and AppSetting (who may create servers,
-P6-2) are new entity names, accepted with ADR-016 and listed in the Phase 1 cards.
+P6-2) were accepted with ADR-016; LoginAttempt, ReadState and ChannelMember (private
+channels) with the ADR-015 P1-8 rulings. A channel is public (every server member reads
+it) or private (only its ChannelMembers read it, owners included; `permissions.md`).
 
 Dependencies point one way: no cycle is allowed. The order is audit, identity, servers,
 channels, files, realtime, messaging, admin; a module uses only modules before it.
 Realtime declares two ports: `RealtimeBus` (messaging publishes through it) and
 `TimelineReader` (realtime replays through it). Messaging's `eventsAfter` implements
 `TimelineReader`, and the composition root (`apps/server/src/main.ts`) wires it in, so
-realtime never imports messaging.
+realtime never imports messaging. Servers declares two ports the same way:
+`MembershipEndedHook` (channels implements it and deletes the user's ChannelMember rows
+when a Membership leaves 'active') and `ServerCreationPolicy` (admin implements it from
+AppSetting). The module order does not change.
 
 ## 3. Inside a module and the dependency rule
 
@@ -155,7 +160,7 @@ sequenceDiagram
   R1-->>CA: 201 with the message and seq 42
   P-->>R2: Notification channel C1, seq 42
   R2->>P: TimelineReader eventsAfter(C1, last fanned-out seq) up to 42
-  R2->>R2: Drop sockets whose user may no longer read C1
+  R2->>R2: Drop sockets whose user may no longer read C1 (membership, private channel)
   P-->>R2: Events 41 and 42 if 41 was missed, else 42
   R2-->>CB: messageCreated event, seq 42
   Note over CA,CB: Every replica does the same for its own sockets, Client A included
@@ -175,13 +180,15 @@ Ordering and resume (details in `events.md`, decision in ADR-016):
 - A reconnecting client sends its last seq per channel. The server replays every later
   event, or answers RESYNC_REQUIRED when the seq is older than the 72-hour retention (below
   the oldest retained seq minus one) or more than 1000 events behind. Defaults, configurable.
-- Server- and user-scope events (channel created, renamed or deleted; member joined, left
-  or banned; role changed; session revoked) carry no seq and are never replayed. After any
-  reconnect the client refetches its servers, channels and memberships, then resumes.
+- Server- and user-scope events (channel created, renamed or deleted; channel member added
+  or removed; member joined, left or banned; role changed; session revoked) carry no seq
+  and are never replayed. Events of a private channel reach only its ChannelMembers. After
+  any reconnect the client refetches its servers, channels and memberships, then resumes.
 - The upgrade requires the session cookie and an allowed `Origin` (ADR-005). A socket
-  subscribes to a channel only after `authorize(user, channel.read, ...)`, and fan-out and
-  replay re-check membership. A ban, removal, role change or session revoke closes the
-  affected subscriptions or sockets.
+  subscribes to a channel only after `authorize(user, channel.read, ...)` with the scope
+  from `loadChannelScope`, and fan-out and replay re-check server membership and, for a
+  private channel, ChannelMember rows. A ban, removal, role change, channel-member removal
+  or session revoke closes the affected subscriptions or sockets.
 
 ## 6. Background work
 
