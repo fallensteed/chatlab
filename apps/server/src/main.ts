@@ -2,15 +2,29 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app';
 import { loadConfig } from './config';
 import { connectDatabase } from './db/client';
+import { createIdentity } from './modules/identity';
+import { createOidcClient } from './modules/identity/adapters/oidc-client';
+
+const CALLBACK_PATH = '/api/auth/callback';
 
 /** Starts the server from an environment; closing the app also closes the database. */
 export async function start(env: Record<string, string | undefined>): Promise<FastifyInstance> {
   const config = loadConfig(env);
+  const oidc = createOidcClient({
+    issuer: config.oidcIssuer,
+    clientId: config.oidcClientId,
+    clientSecret: config.oidcClientSecret,
+    redirectUri: `${config.publicOrigin}${CALLBACK_PATH}`,
+  });
   const database = connectDatabase(config.databaseUrl);
+  const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc });
   const app = await buildApp({
     config,
     ping: async () => {
       await database.pool.query('select 1');
+    },
+    routes: (instance) => {
+      identity.registerRoutes(instance);
     },
   });
   app.addHook('onClose', () => database.close());

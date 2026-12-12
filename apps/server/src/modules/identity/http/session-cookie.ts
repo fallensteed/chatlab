@@ -3,17 +3,20 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 export const SESSION_COOKIE_NAME = 'chatlab_session';
 const MS_PER_SECOND = 1000;
 
-/** The session cookie value sent with the request, if any. */
-export function readSessionCookie(request: FastifyRequest): string | undefined {
+/** The value of the named cookie sent with the request, if any. */
+export function readCookie(request: FastifyRequest, name: string): string | undefined {
   const header = request.headers.cookie;
   if (header === undefined) return undefined;
   for (const pair of header.split(';')) {
     const separator = pair.indexOf('=');
-    if (pair.slice(0, separator).trim() === SESSION_COOKIE_NAME) {
-      return pair.slice(separator + 1).trim();
-    }
+    if (pair.slice(0, separator).trim() === name) return pair.slice(separator + 1).trim();
   }
   return undefined;
+}
+
+/** The session cookie value sent with the request, if any. */
+export function readSessionCookie(request: FastifyRequest): string | undefined {
+  return readCookie(request, SESSION_COOKIE_NAME);
 }
 
 function cookieHeader(value: string, maxAgeSeconds: number): string {

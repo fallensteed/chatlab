@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigError } from '../src/config';
+import { InsecureIssuerError } from '../src/modules/identity/adapters/oidc-client';
 import { start } from '../src/main';
 
 const env = {
@@ -24,5 +25,11 @@ describe('start', () => {
 
   it('refuses to start with an incomplete environment', async () => {
     await expect(start({})).rejects.toBeInstanceOf(ConfigError);
+  });
+
+  it('refuses a plain-http issuer that is not on loopback', async () => {
+    await expect(start({ ...env, OIDC_ISSUER: 'http://issuer.example' })).rejects.toBeInstanceOf(
+      InsecureIssuerError,
+    );
   });
 });

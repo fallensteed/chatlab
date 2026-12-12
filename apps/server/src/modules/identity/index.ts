@@ -4,8 +4,10 @@ import type { Database } from '../../db/client';
 import { createTransactionRunner } from './adapters/transaction';
 import { sessionTokens } from './adapters/session-tokens';
 import type { AppAdminConfig } from './domain/app-admin';
-import type { SessionPolicy } from './domain/ports';
+import type { OidcClient, SessionPolicy } from './domain/ports';
 import { signInUser, type SignInInput, type SignInResult } from './domain/use-cases/sign-in-user';
+import { createLoginAttemptRepo } from './adapters/login-attempt-repo';
+import { registerAuthRoutes } from './http/auth';
 import { registerLogoutRoute } from './http/logout';
 import { registerMeRoute } from './http/me';
 import { readSessionCookie, setSessionCookie } from './http/session-cookie';
@@ -25,6 +27,7 @@ const DEFAULT_ABSOLUTE_TIMEOUT_MS = 7 * 24 * HOUR_MS;
 
 export interface IdentityOptions {
   appAdmin: AppAdminConfig;
+  oidc: OidcClient;
   now?: () => Date;
   idleTimeoutMs?: number;
   absoluteTimeoutMs?: number;
@@ -50,6 +53,7 @@ export function createIdentity(db: Database, options: IdentityOptions): Identity
     },
   };
   const tokens = sessionTokens;
+  const attempts = createLoginAttemptRepo(db);
   return {
     signInUser: (input) =>
       signInUser({ inTransaction, tokens, policy, appAdmin: options.appAdmin }, input),
@@ -58,6 +62,17 @@ export function createIdentity(db: Database, options: IdentityOptions): Identity
       setSessionCookie(reply, token, policy.timeouts.absoluteMs);
     },
     registerRoutes(app) {
+      registerAuthRoutes(app, {
+        start: { attempts, oidc: options.oidc, tokens, policy },
+        complete: {
+          attempts,
+          oidc: options.oidc,
+          tokens,
+          policy,
+          inTransaction,
+          appAdmin: options.appAdmin,
+        },
+      });
       const requireSession = createSessionHook({ inTransaction, tokens, policy });
       registerMeRoute(app, requireSession);
       registerLogoutRoute(app, requireSession, { inTransaction, policy });

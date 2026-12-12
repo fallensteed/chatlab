@@ -98,3 +98,19 @@ export interface SessionPolicy {
   timeouts: SessionTimeouts;
   now(): Date;
 }
+
+/** A pending sign-in, as stored between the redirect to the issuer and the callback. */
+export interface LoginAttempt {
+  bindingHash: Buffer;
+  stateHash: Buffer;
+  nonce: string;
+  codeVerifier: string;
+  returnPath: string;
+  expiresAt: Date;
+}
+
+export interface LoginAttemptRepo {
+  create(attempt: LoginAttempt): Promise<void>;
+  /** Deletes the attempt with this state hash and returns it; null when none exists. */
+  take(stateHash: Buffer): Promise<LoginAttempt | null>;
+}

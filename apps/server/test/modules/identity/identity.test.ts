@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { createOidcClient } from '../../../src/modules/identity/adapters/oidc-client';
 import { sessionOf } from '../../../src/modules/identity/http/session-hook';
 import { createIdentity, type AppAdminConfig, type Identity } from '../../../src/modules/identity';
 import { appUser, session } from '../../../src/modules/identity/adapters/schema';
@@ -13,6 +14,13 @@ const IDLE_MS = 3_600_000;
 const ABSOLUTE_MS = 7_200_000;
 const MINUTE_MS = 60_000;
 const COOKIE = 'chatlab_session';
+// Sign-in routes are covered by identity-flow.test.ts; this issuer is never contacted.
+const unusedOidc = createOidcClient({
+  issuer: 'http://127.0.0.1:1',
+  clientId: 'chatlab',
+  clientSecret: undefined,
+  redirectUri: `${PUBLIC_ORIGIN}/api/auth/callback`,
+});
 
 const optionalToken = (token: string | undefined) =>
   token === undefined ? {} : { currentToken: token };
@@ -29,6 +37,7 @@ describe('identity sessions, /api/me and logout', () => {
   async function start(): Promise<void> {
     identity = createIdentity(database.db, {
       appAdmin,
+      oidc: unusedOidc,
       now: () => now,
       idleTimeoutMs: IDLE_MS,
       absoluteTimeoutMs: ABSOLUTE_MS,
@@ -278,7 +287,7 @@ describe('identity sessions, /api/me and logout', () => {
   });
 
   it('uses 12 hour idle and 7 day absolute timeouts and the real clock by default', async () => {
-    const defaults = createIdentity(database.db, { appAdmin: { subjects: [] } });
+    const defaults = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
     const before = Date.now();
 
     const result = await defaults.signInUser({
