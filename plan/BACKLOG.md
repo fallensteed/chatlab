@@ -52,13 +52,13 @@ Exit: `./scripts/gate.sh --full` prints `GATE PASS` on the scaffold.
 ## Phase 1: Design pass
 Gate: fast. Mostly documents plus the contracts package. Keep every document under 250 lines.
 
-- [ ] P1-1 scout: study the sources in `plan/REFERENCES.md` within the stated budget.
+- [x] P1-1 scout: study the sources in `plan/REFERENCES.md` within the stated budget.
       Accept: `plan/REFERENCES-notes.md` has one entry per source with licence and what we adopt or reject.
-- [ ] P1-2 architect: review ADR-001 to ADR-011 against the notes; amend only where needed.
+- [x] P1-2 architect: review ADR-001 to ADR-011 against the notes; amend only where needed.
       Write `docs/architecture.md`: context, module map with the dependency rule, one sequence
       diagram each for a REST request and a realtime message (Mermaid). One advisor
       consultation on the whole design, outcome recorded in DECISIONS.
-- [ ] P1-3 data-workflow-designer: `docs/data-model.md` (ER diagram, table specs, indexes),
+- [x] P1-3 data-workflow-designer: `docs/data-model.md` (ER diagram, table specs, indexes),
       `docs/workflows.md` (state machines: session, invite, membership, message, upload),
       `docs/events.md` (realtime event contract, ordering, resume protocol),
       `docs/permissions.md` (role by action matrix and the resolution rule).

@@ -10,7 +10,7 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 
 ## Phase 1 BLOCKED (session USD budget exhausted)
 - Done and committed: C1 (reference notes, 8 sources, rest deferred), C2 (docs/architecture.md, ADR-015/016, advisor consultation 1 of 3 recorded), C3+C4 (docs/data-model, workflows, permissions, events, api).
-- Not done: C5 contracts package (P1-4), C6 threat model (P1-5), C7 UI system and tokens.css (P1-6), C8 gatekeeper (P1-7), simplifier, final gate.
+- Gate (fast) PASS on current docs-only state. P1-1..P1-3 ticked. Not done: C5 contracts package (P1-4), C6 threat model (P1-5), C7 UI system and tokens.css (P1-6), C8 gatekeeper (P1-7), simplifier, final gate.
 - Rulings needed (from data-workflow-designer): LoginAttempt cookie vs ADR-005; ServerCreationPolicy port and module order; new entities LoginAttempt, ReadState; `<frame>Frame` naming.
 - Next session: continue from card C5 in plan/cards/phase-1.md; delete plan/state/phase-1.blocked first. Cards C1-C4 not yet ticked in BACKLOG.
 
