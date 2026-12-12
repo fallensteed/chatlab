@@ -371,3 +371,8 @@ Images and caches can be pulled again; the source code is kept safe by commits o
      need Keycloak.
   - Rules out: helmet, a shared rate-limit store, userinfo calls, form_post, logging query
     strings, trusting client request ids.
+  - Amendment (P2-C4, for human review): `openid.allowInsecureRequests` is marked deprecated
+    but is openid-client's only switch for the loopback http issuer this ADR allows. One
+    `eslint-disable-next-line` with a reason covers that line; nothing else is disabled. The
+    ID token signature is verified with `jose` against the issuer's JWKS, because openid-client
+    skips that check for tokens received directly from the token endpoint.
