@@ -1,0 +1,3 @@
+# False positives in commit 2fa49f4: curl -u with a shell command substitution, no literal secret. See ADR-013.
+2fa49f4059c161e3ebb62e77ea82dd4d20bfa6bc:scripts/sonar.sh:curl-auth-user:55
+2fa49f4059c161e3ebb62e77ea82dd4d20bfa6bc:scripts/tests/sonar.test.sh:curl-auth-user:8

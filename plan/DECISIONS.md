@@ -134,3 +134,10 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   Reason: Python-2.0 is a permissive PSF-style licence (attribution only, no copyleft), and
   replacing it means replacing eslint, which ADR-008 requires. Scoped to this package, not
   to the licence, so a new Python-2.0 package still fails the gate and needs its own entry.
+
+## ADR-013 Gitleaks: two historic false positives ignored
+- 2026-12-12, for human review: gitleaks rule `curl-auth-user` flagged `curl -u "$(...)"` in
+  commit 2fa49f4 (`scripts/sonar.sh:55`, `scripts/tests/sonar.test.sh:8`). Both lines build the
+  credential from a command substitution; no secret value is in git. History is not rewritten,
+  so exactly those two fingerprints are listed in `.gitleaksignore`. The current code passes
+  credentials through a curl config on stdin and no longer matches the rule. No rule is disabled.
