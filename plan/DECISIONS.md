@@ -150,7 +150,7 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   workspace; before, 87 of 254 packages). Five packages found; listed as named exceptions in
   ADR-010 (the LGPL pair marked for owner confirmation).
 - Lint relaxations in `packages/tooling/src/eslint-config.mjs`, all narrow: type-aware rules
-  are off for `**/*.mjs` (plain JS config files sit outside any tsconfig, so type information
+  are off for `**/*.mjs`, including the tooling package's own `src/*.mjs` (plain JS sits outside any tsconfig, so type information
   does not exist); `max-lines-per-function` is off in `*.test.*` (describe blocks are long by
   nature); `no-restricted-exports` is off in `*.config.*` (Vite, Vitest and ESLint require a
   default export).
