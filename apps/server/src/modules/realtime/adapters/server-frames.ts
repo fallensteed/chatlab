@@ -20,12 +20,25 @@ function simplePayload(notification: Notification): Payload | null {
   return isMemberEnd && userId !== undefined ? { userId } : null;
 }
 
+/** Payloads that carry a channel row. */
+async function channelPayloadOf(
+  source: ServerEventSource,
+  notification: Notification,
+): Promise<Payload | null> {
+  const { type, channelId, userId } = notification;
+  if (channelId === undefined) return null;
+  const channel = await source.channelView(channelId);
+  if (type === 'channelMemberAdded')
+    return channel && userId !== undefined ? { channel, userId } : null;
+  return channel && { channel };
+}
+
 /** Loads the current rows a frame needs; null when its row is gone or the ref is incomplete. */
 async function payloadOf(
   source: ServerEventSource,
   notification: Notification,
 ): Promise<Payload | null> {
-  const { type, serverId, channelId, userId } = notification;
+  const { type, serverId, userId } = notification;
   if (serverId === undefined) return null;
   if (type === 'serverUpdated') {
     const server = await source.serverView(serverId);
@@ -35,15 +48,8 @@ async function payloadOf(
     const member = await source.memberView(serverId, userId);
     return member && { member };
   }
-  if (channelId !== undefined && (type === 'channelCreated' || type === 'channelUpdated')) {
-    const channel = await source.channelView(channelId);
-    return channel && { channel };
-  }
-  if (channelId !== undefined && userId !== undefined && type === 'channelMemberAdded') {
-    const channel = await source.channelView(channelId);
-    return channel && { channel, userId };
-  }
-  return simplePayload(notification);
+  const isChannelRow = ['channelCreated', 'channelUpdated', 'channelMemberAdded'].includes(type);
+  return isChannelRow ? channelPayloadOf(source, notification) : simplePayload(notification);
 }
 
 /** The server-scope frame of one bus reference, built from current rows; null if nothing to say. */

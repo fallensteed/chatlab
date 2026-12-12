@@ -15,8 +15,14 @@ import {
   sessionRevokedFrame,
   type Stamp,
 } from '../adapters/event-frames';
-import type { FanOut } from '../adapters/fan-out';
-import { createSender, watchLiveness, watchSession, type GuardedSocket, type Liveness } from './socket-guards';
+import type { Connection, FanOut } from '../adapters/fan-out';
+import {
+  createSender,
+  watchLiveness,
+  watchSession,
+  type GuardedSocket,
+  type Liveness,
+} from './socket-guards';
 
 const CLOSE_INTERNAL_ERROR = 1011;
 const CLOSE_SESSION_ENDED = 4401;
@@ -105,6 +111,18 @@ function createMessageListener(
   };
 }
 
+function connectionOf(
+  socket: SessionSocket,
+  caller: Caller,
+  send: (frame: RealtimeEvent) => void,
+  deps: SessionDependencies,
+): Connection {
+  const close = (code: number, reason: string): void => {
+    socket.close(code, reason);
+  };
+  return { id: deps.connectionId, caller, sessionId: deps.sessionId, send, close };
+}
+
 /** Runs one open socket: sends `ready`, answers its frames, enforces limits, cleans up on close. */
 export function serveSocket(
   socket: SessionSocket,
@@ -128,15 +146,7 @@ export function serveSocket(
     },
   });
 
-  deps.fanOut.attach({
-    id: deps.connectionId,
-    caller,
-    sessionId: deps.sessionId,
-    send,
-    close: (code, reason) => {
-      socket.close(code, reason);
-    },
-  });
+  deps.fanOut.attach(connectionOf(socket, caller, send, deps));
   send(readyFrame(deps.stamp(), caller.userId));
   socket.on('message', createMessageListener(handle, send, liveness, requestId, deps));
   socket.on('pong', liveness.heardFromClient);

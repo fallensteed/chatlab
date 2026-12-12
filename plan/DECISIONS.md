@@ -446,3 +446,5 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   10. P4-8 (typing, presence) is optional and skipped unless budget remains.
   - Rules out: a virtualisation library, per-socket permission caches, content in NOTIFY or in
     channel_event, a second message store, server-scope replay.
+
+- ADR-019 addendum (P4-C6): the bus notification schema gained an optional `reason` (signedOut|expired|disabled) so sessionRevoked can say why.

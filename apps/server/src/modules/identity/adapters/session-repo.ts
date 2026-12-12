@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, type SQL } from 'drizzle-orm';
 import type { Queryable } from '../../../db/client';
 import type { SessionRepo, StoredSession } from '../domain/ports';
 import type { SessionState } from '../domain/session-timing';
@@ -27,6 +27,15 @@ function toStoredSession(
   };
 }
 
+async function findWhere(tx: Queryable, condition: SQL): Promise<StoredSession | null> {
+  const [row] = await tx
+    .select({ session, user: appUser })
+    .from(session)
+    .innerJoin(appUser, eq(appUser.id, session.userId))
+    .where(condition);
+  return row ? toStoredSession(row.session, row.user) : null;
+}
+
 /** Sessions stored in `session`, looked up by the hash of the cookie value. */
 export function createSessionRepo(tx: Queryable): SessionRepo {
   return {
@@ -40,22 +49,8 @@ export function createSessionRepo(tx: Queryable): SessionRepo {
         absoluteExpiresAt: newSession.absoluteExpiresAt,
       });
     },
-    async findByTokenHash(tokenHash): Promise<StoredSession | null> {
-      const [row] = await tx
-        .select({ session, user: appUser })
-        .from(session)
-        .innerJoin(appUser, eq(appUser.id, session.userId))
-        .where(eq(session.tokenHash, tokenHash));
-      return row ? toStoredSession(row.session, row.user) : null;
-    },
-    async findById(id): Promise<StoredSession | null> {
-      const [row] = await tx
-        .select({ session, user: appUser })
-        .from(session)
-        .innerJoin(appUser, eq(appUser.id, session.userId))
-        .where(eq(session.id, id));
-      return row ? toStoredSession(row.session, row.user) : null;
-    },
+    findByTokenHash: (tokenHash) => findWhere(tx, eq(session.tokenHash, tokenHash)),
+    findById: (id) => findWhere(tx, eq(session.id, id)),
     async end(id, state, now) {
       await tx
         .update(session)

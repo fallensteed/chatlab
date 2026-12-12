@@ -52,12 +52,13 @@ export interface MessagingWorld {
   stop(): Promise<void>;
 }
 
-/** Wraps a bus so a test can fail the transaction after the publish went out. */
+/** Wraps a bus so a channel-scope publish fails the transaction after it went out. */
 export function failingAfterPublish(bus: RealtimeBus<Queryable>): RealtimeBus<Queryable> {
   return {
     subscribe: (handler) => bus.subscribe(handler),
     publish: async (tx, notification) => {
       await bus.publish(tx, notification);
+      if (notification.scope !== 'channel') return;
       throw new Error('publish failed after pg_notify');
     },
   };
@@ -85,28 +86,24 @@ function wireModules(
     oidc: unusedOidc,
     bus,
   });
-  const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
+  const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf, bus };
   const channels = createChannels(database.db, {
     ...options,
-    bus,
     channelWriteRateLimitPerMinute: 50,
     readState: createReadStateReader(database.db),
   });
   const servers = createServers(database.db, {
     ...options,
-    bus,
     creationPolicy: { current: () => Promise.resolve('everyone') },
     membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: 10,
   });
   const messaging = createMessaging(database.db, {
     ...options,
-    bus,
     sendRateLimitPerMinute: sendLimit,
   });
   const realtime = createRealtime(database.db, {
     ...options,
-    bus,
     isSessionUsable: identity.isSessionUsable,
     timeline: messaging.timeline,
     readState: createReadStateReader(database.db),

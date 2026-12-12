@@ -161,7 +161,7 @@ plan/REFERENCES-notes.md#zulip-events-system, .claude/skills/secure-defaults
 Out of scope: server-scope events and access-loss drops (P4-C6), typing (P4-C8).
 - [ ] done
 
-### [ ] P4-C6 Access loss and server-scope events with private-channel receiver rules (P4-9, P4-10)
+### [x] P4-C6 Access loss and server-scope events with private-channel receiver rules (P4-9, P4-10)
 Worker: implementer
 Files: apps/server/src/modules/{servers,channels,identity}/ use cases (publish refs through an injected bus port),
 apps/server/src/modules/realtime/adapters/fan-out.ts (server- and user-scope receivers), apps/server/src/main.ts,

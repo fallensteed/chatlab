@@ -179,8 +179,9 @@ const membersOf = (tx: Queryable): Members => ({
   },
 });
 
-const memberListOf = (tx: Queryable): Pick<ServerRepo, 'listActiveMembers' | 'findActiveMember'> => ({
-  async findActiveMember(serverId, userId): Promise<MemberListRow | null> {
+const findActiveMemberOf =
+  (tx: Queryable): ServerRepo['findActiveMember'] =>
+  async (serverId, userId) => {
     const rows = await tx
       .select({
         userId: membership.userId,
@@ -198,8 +199,12 @@ const memberListOf = (tx: Queryable): Pick<ServerRepo, 'listActiveMembers' | 'fi
       );
     const row = rows[0];
     return row ? { ...row, role: memberRoleSchema.parse(row.role) } : null;
-  },
+  };
 
+const memberListOf = (
+  tx: Queryable,
+): Pick<ServerRepo, 'listActiveMembers' | 'findActiveMember'> => ({
+  findActiveMember: findActiveMemberOf(tx),
   async listActiveMembers(serverId, page: PageOf<string>): Promise<MemberListRow[]> {
     const rows = await tx
       .select({

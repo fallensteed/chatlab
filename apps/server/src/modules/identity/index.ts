@@ -43,7 +43,7 @@ export interface Identity {
   /** Route preHandler that answers UNAUTHENTICATED unless the cookie names a usable session. */
   requireSession: RequireSession;
   /** False once the session is ended or timed out; a timed-out one is ended as 'expired'. */
-  isSessionUsable(sessionId: string): Promise<boolean>;
+  isSessionUsable: (sessionId: string) => Promise<boolean>;
   /** The session `requireSession` attached to the request. */
   sessionOf: typeof sessionOf;
   /** The session cookie value sent with the request, if any. */
@@ -68,7 +68,8 @@ export function createIdentity(db: Database, options: IdentityOptions): Identity
   return {
     requireSession,
     sessionOf,
-    isSessionUsable: (sessionId) => isSessionUsable({ inTransaction, now: policy.now }, sessionId),
+    isSessionUsable: (sessionId) =>
+      isSessionUsable({ inTransaction, now: () => policy.now() }, sessionId),
     signInUser: (input) =>
       signInUser({ inTransaction, tokens, policy, appAdmin: options.appAdmin }, input),
     currentToken: readSessionCookie,

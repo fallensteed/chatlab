@@ -24,11 +24,11 @@ const MEMBERSHIP_ENDS = new Set(['memberLeft', 'memberRemoved', 'memberBanned'])
 async function mayReceive(
   context: FanOutContext,
   notification: Notification,
+  serverId: string,
   userId: string,
 ): Promise<boolean> {
   const { serverEvents } = context.options;
-  const { type, serverId, channelId } = notification;
-  if (serverId === undefined) return false;
+  const { type, channelId } = notification;
   if (REACHES_TARGET.has(type) && notification.userId === userId) return true;
   if (!(await serverEvents.isActiveMember(serverId, userId))) return false;
   if (!CHANNEL_BOUND.has(type) || channelId === undefined) return true;
@@ -36,13 +36,13 @@ async function mayReceive(
 }
 
 /** The connections whose user may receive the notification; each user is judged once. */
-async function receiversOf(context: FanOutContext, notification: Notification) {
+async function receiversOf(context: FanOutContext, notification: Notification, serverId: string) {
   const verdicts = new Map<string, boolean>();
   const receivers: Connection[] = [];
   for (const connection of context.connections.values()) {
     const { userId } = connection.caller;
     if (!verdicts.has(userId)) {
-      verdicts.set(userId, await mayReceive(context, notification, userId));
+      verdicts.set(userId, await mayReceive(context, notification, serverId, userId));
     }
     if (verdicts.get(userId)) receivers.push(connection);
   }
@@ -80,8 +80,8 @@ export async function deliverServerEvent(
     context.options.stamp(),
     notification,
   );
-  if (!frame) return;
-  const receivers = await receiversOf(context, notification);
+  if (!frame || notification.serverId === undefined) return;
+  const receivers = await receiversOf(context, notification, notification.serverId);
   for (const connection of receivers) connection.send(frame);
   await dropLostAccess(context, notification, receivers);
 }

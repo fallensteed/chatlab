@@ -73,7 +73,7 @@ describe('message routes', () => {
     expect(events).toMatchObject([{ seq: 1, type: 'messageCreated', messageId: idOf(sent.body) }]);
     expect(await lastSeq(lobby)).toBe(1);
     await expect
-      .poll(() => world.heard.slice(before))
+      .poll(() => world.heard.slice(before).filter((heard) => heard.scope === 'channel'))
       .toMatchObject([{ scope: 'channel', type: 'messageCreated', channelId: lobby, seq: 1 }]);
   });
 
@@ -313,7 +313,8 @@ describe('message routes', () => {
     await world.stop();
     world = failing;
     const { ada, lobby, messages } = await setup();
-    const before = failing.heard.length;
+    const channelHeard = () => failing.heard.filter((heard) => heard.scope === 'channel');
+    const before = channelHeard().length;
 
     const reply = await failing.call(ada, 'POST', messages, { clientKey: keyOf(1), body: 'lost' });
 
@@ -322,7 +323,7 @@ describe('message routes', () => {
     expect(await database.db.select().from(channelEvent)).toEqual([]);
     expect(await lastSeq(lobby)).toBe(0);
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(failing.heard).toHaveLength(before);
+    expect(channelHeard()).toHaveLength(before);
   });
 
   it('shows clientKey only to the author', async () => {

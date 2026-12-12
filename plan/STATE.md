@@ -10,7 +10,7 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 
 ## Phase 4 Messaging and realtime: IN PROGRESS (not done)
 - Done and committed: P4-C1 schema, C2 RealtimeBus (memory + pg), C3 messages, C4 read state/rate limit/query filtering, C5 WebSocket gateway (ticked in plan/cards/phase-4.md). Cards: plan/cards/phase-4.md; ADR-019.
-- P4-C6 (access loss, private-channel fan-out) is PARTLY built and committed as WIP. The implementer hit its turn limit; tests and lint may not be green. Next session: resume C6 (agent a9c8c6f9807a026ac is gone, start a fresh implementer), then C7 web, optional C8 (skip if no budget), `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG Phase 4, create plan/state/phase-4.done.
+- P4-C6 done (access loss, private fan-out; tests 781 pass; some timing-flaky tests under load; no HTTP route yet for member remove/ban). Next session: C7 web, optional C8 (skip if no budget), `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG Phase 4, create plan/state/phase-4.done.
 - Notes: gateway silent-socket close can take up to 90 s (card says 75 s); main.ts has uncovered lambdas to check; docs/data-model-servers.md message state check is weaker than the migration (amend); callerOf/answering duplicated in 3 modules (simplifier pass). Gate not run this session.
 
 ## Phase 3 Servers, rooms, roles: done
