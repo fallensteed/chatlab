@@ -126,7 +126,7 @@ plan/DECISIONS.md#adr-019-phase-4-scope-and-implementation-choices (items 5, 7)
 Out of scope: socket delivery of readStateUpdated (P4-C5), connection limits (P4-C5).
 - [ ] done
 
-### [ ] P4-C5 WebSocket gateway: upgrade checks, subscribe, fan-out, heartbeat, limits, resume (P4-3, P4-4, P4-6 connections)
+### [x] P4-C5 WebSocket gateway: upgrade checks, subscribe, fan-out, heartbeat, limits, resume (P4-3, P4-4, P4-6 connections)
 Worker: implementer
 Files: apps/server/src/modules/realtime/domain/{resume,subscriptions}.ts, .../http/gateway.ts, .../adapters/fan-out.ts,
 apps/server/src/modules/realtime/index.ts, apps/server/src/main.ts, apps/server/src/config.ts, apps/server/package.json (@fastify/websocket),

@@ -6,7 +6,7 @@ import { applyMigrations } from './db/migrate';
 import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
 import { createMessaging, createReadStateReader } from './modules/messaging';
-import { createPgBus } from './modules/realtime';
+import { createPgBus, createRealtime } from './modules/realtime';
 import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
@@ -30,15 +30,20 @@ function createFeatureModules(config: Config, db: Database, identity: Identity) 
     connectionString: config.databaseUrl,
     onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
   });
-  return {
-    channels,
-    servers,
-    messaging: createMessaging(db, {
-      ...session,
-      bus,
-      sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
-    }),
-  };
+  const messaging = createMessaging(db, {
+    ...session,
+    bus,
+    sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
+  });
+  const realtime = createRealtime(db, {
+    ...session,
+    bus,
+    timeline: messaging.timeline,
+    readState: createReadStateReader(db),
+    publicOrigin: config.publicOrigin,
+    limits: config.realtime,
+  });
+  return { channels, servers, messaging, realtime };
 }
 
 /**
@@ -57,6 +62,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   const database = connectDatabase(config.databaseUrl);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
   const modules = createFeatureModules(config, database.db, identity);
+  const stopRealtime = await modules.realtime.start();
   const app = await buildApp({
     config,
     ping: async () => {
@@ -67,9 +73,13 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
       modules.servers.registerRoutes(instance);
       modules.channels.registerRoutes(instance);
       modules.messaging.registerRoutes(instance);
+      modules.realtime.registerRoutes(instance);
+      instance.addHook('onClose', async () => {
+        await stopRealtime();
+        await database.close();
+      });
     },
   });
-  app.addHook('onClose', () => database.close());
   await app.listen({ host: '127.0.0.1', port: config.port });
   return app;
 }

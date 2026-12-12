@@ -9,11 +9,19 @@ import {
   createReadStateReader,
   type Messaging,
 } from '../../src/modules/messaging';
-import { createPgBus, type Notification, type RealtimeBus } from '../../src/modules/realtime';
+import {
+  createPgBus,
+  createRealtime,
+  type Notification,
+  type RealtimeBus,
+} from '../../src/modules/realtime';
 import { createServers } from '../../src/modules/servers';
 import { membership } from '../../src/modules/servers/adapters/schema';
 import { PUBLIC_ORIGIN, testApp } from './app';
+import type { Config } from '../../src/config';
 import { databaseUrl, workerDatabaseName } from './db';
+import { testConfig } from './app';
+import { openSocket, type OpenedSocket, type SocketOptions } from './ws-client';
 
 const DEFAULT_SEND_LIMIT = 500;
 const ISSUER = 'https://issuer.example';
@@ -38,6 +46,8 @@ export interface MessagingWorld {
   signIn(name: string): Promise<string>;
   call(token: string, method: string, url: string, payload?: object): Promise<Reply>;
   userId(name: string): Promise<string>;
+  /** Starts listening and opens a WebSocket as the signed-in user behind `token`. */
+  connect(token: string, options?: SocketOptions): Promise<OpenedSocket>;
   setRole(serverId: string, name: string, role: string): Promise<void>;
   stop(): Promise<void>;
 }
@@ -64,7 +74,12 @@ async function listenOn(bus: RealtimeBus<Queryable>) {
   return { heard, stop };
 }
 
-function wireModules(database: TestDatabase, bus: RealtimeBus<Queryable>, sendLimit: number) {
+function wireModules(
+  database: TestDatabase,
+  bus: RealtimeBus<Queryable>,
+  sendLimit: number,
+  realtimeLimits: Config['realtime'],
+) {
   const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
   const channels = createChannels(database.db, {
@@ -83,7 +98,15 @@ function wireModules(database: TestDatabase, bus: RealtimeBus<Queryable>, sendLi
     bus,
     sendRateLimitPerMinute: sendLimit,
   });
-  return { identity, servers, channels, messaging };
+  const realtime = createRealtime(database.db, {
+    ...options,
+    bus,
+    timeline: messaging.timeline,
+    readState: createReadStateReader(database.db),
+    publicOrigin: PUBLIC_ORIGIN,
+    limits: realtimeLimits,
+  });
+  return { identity, servers, channels, messaging, realtime };
 }
 
 async function signInAs(identity: Identity, name: string): Promise<string> {
@@ -128,28 +151,41 @@ async function callApp(
   return { status: response.statusCode, body };
 }
 
+function workerUrl(database: TestDatabase): string {
+  return databaseUrl(database.adminUrl, workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'));
+}
+
+/** Opens sockets against the app, which starts listening on a free port at the first call. */
+function socketConnector(app: FastifyInstance): MessagingWorld['connect'] {
+  let address: string | undefined;
+  return async (token, options) => {
+    address ??= await app.listen({ host: '127.0.0.1', port: 0 });
+    return openSocket(`${address.replace('http', 'ws')}/api/ws`, token, options);
+  };
+}
+
 /** Builds the app with identity, servers, channels and messaging over the test database. */
 export async function messagingWorld(
   database: TestDatabase,
   wrapBus: (bus: RealtimeBus<Queryable>) => RealtimeBus<Queryable> = (bus) => bus,
   sendRateLimitPerMinute = DEFAULT_SEND_LIMIT,
+  realtimeLimits: Partial<Config['realtime']> = {},
 ): Promise<MessagingWorld> {
-  const connectionString = databaseUrl(
-    database.adminUrl,
-    workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'),
-  );
-  const pgBus = createPgBus({ connectionString, onError: () => undefined });
+  const pgBus = createPgBus({ connectionString: workerUrl(database), onError: () => undefined });
   const { heard, stop } = await listenOn(pgBus);
-  const { identity, servers, channels, messaging } = wireModules(
+  const { identity, servers, channels, messaging, realtime } = wireModules(
     database,
     wrapBus(pgBus),
     sendRateLimitPerMinute,
+    { ...testConfig().realtime, ...realtimeLimits },
   );
+  const stopRealtime = await realtime.start();
   const app = await testApp({
     routes: (instance) => {
       servers.registerRoutes(instance);
       channels.registerRoutes(instance);
       messaging.registerRoutes(instance);
+      realtime.registerRoutes(instance);
     },
   });
   return {
@@ -159,7 +195,11 @@ export async function messagingWorld(
     signIn: (name) => signInAs(identity, name),
     call: (token, method, url, payload) => callApp(app, token, method, url, payload),
     userId: (name) => userIdOf(database.db, name),
+    connect: socketConnector(app),
     setRole: (serverId, name, role) => setRoleOf(database.db, serverId, name, role),
-    stop,
+    stop: async () => {
+      await stopRealtime();
+      await stop();
+    },
   };
 }

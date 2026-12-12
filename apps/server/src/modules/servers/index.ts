@@ -39,6 +39,7 @@ export {
   loadServerScope,
   present,
   requireAllowed,
+  subjectOf,
   type ServerScope,
 } from './domain/scope';
 export { ServerRuleError } from './domain/errors';

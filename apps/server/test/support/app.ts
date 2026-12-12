@@ -18,6 +18,13 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     inviteAcceptRateLimitPerMinute: 10,
     channelWriteRateLimitPerMinute: 20,
     messageSendRateLimitPerMinute: 60,
+    realtime: {
+      maxReplay: 1000,
+      openSocketsPerUser: 10,
+      upgradesPerMinute: 30,
+      framesPerMinute: 120,
+      maxSubscriptions: 1000,
+    },
     appAdmin: { subjects: [] },
     logLevel: 'error',
     ...overrides,

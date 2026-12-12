@@ -6,6 +6,11 @@ const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 20;
 const DEFAULT_INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE = 10;
 const DEFAULT_CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE = 20;
 const DEFAULT_MESSAGE_SEND_RATE_LIMIT_PER_MINUTE = 60; // ADR-019 item 7
+const DEFAULT_REALTIME_MAX_REPLAY = 1000; // docs/events.md, Resume protocol
+const DEFAULT_OPEN_SOCKETS_PER_USER = 10; // ADR-019 item 7
+const DEFAULT_UPGRADES_PER_MINUTE = 30;
+const DEFAULT_FRAMES_PER_MINUTE = 120;
+const DEFAULT_MAX_SUBSCRIPTIONS = 1000;
 const MAX_PORT = 65535;
 
 const booleanText = z.enum(['true', 'false']).transform((text) => text === 'true');
@@ -30,6 +35,11 @@ const environmentSchema = z.object({
   MESSAGE_SEND_RATE_LIMIT_PER_MINUTE: positiveInteger.default(
     DEFAULT_MESSAGE_SEND_RATE_LIMIT_PER_MINUTE,
   ),
+  REALTIME_MAX_REPLAY: positiveInteger.default(DEFAULT_REALTIME_MAX_REPLAY),
+  REALTIME_OPEN_SOCKETS_PER_USER: positiveInteger.default(DEFAULT_OPEN_SOCKETS_PER_USER),
+  REALTIME_UPGRADES_PER_MINUTE: positiveInteger.default(DEFAULT_UPGRADES_PER_MINUTE),
+  REALTIME_FRAMES_PER_MINUTE: positiveInteger.default(DEFAULT_FRAMES_PER_MINUTE),
+  REALTIME_MAX_SUBSCRIPTIONS: positiveInteger.default(DEFAULT_MAX_SUBSCRIPTIONS),
   APP_ADMIN_SUBJECTS: z.string().default(''),
   APP_ADMIN_CLAIM: z.string().min(1).optional(),
   APP_ADMIN_CLAIM_VALUE: z.string().min(1).optional(),
@@ -41,6 +51,15 @@ function splitList(text: string): string[] {
     .split(',')
     .map((item) => item.trim())
     .filter((item) => item !== '');
+}
+
+/** WebSocket gateway limits (ADR-019 item 7, docs/events.md). */
+export interface RealtimeConfig {
+  maxReplay: number;
+  openSocketsPerUser: number;
+  upgradesPerMinute: number;
+  framesPerMinute: number;
+  maxSubscriptions: number;
 }
 
 export interface Config {
@@ -56,6 +75,7 @@ export interface Config {
   inviteAcceptRateLimitPerMinute: number;
   channelWriteRateLimitPerMinute: number;
   messageSendRateLimitPerMinute: number;
+  realtime: RealtimeConfig;
   /** Who is an app-wide admin: listed subjects, or a claim holding a value. */
   appAdmin: AppAdminConfig;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
@@ -89,6 +109,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     inviteAcceptRateLimitPerMinute: values.INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE,
     channelWriteRateLimitPerMinute: values.CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE,
     messageSendRateLimitPerMinute: values.MESSAGE_SEND_RATE_LIMIT_PER_MINUTE,
+    realtime: {
+      maxReplay: values.REALTIME_MAX_REPLAY,
+      openSocketsPerUser: values.REALTIME_OPEN_SOCKETS_PER_USER,
+      upgradesPerMinute: values.REALTIME_UPGRADES_PER_MINUTE,
+      framesPerMinute: values.REALTIME_FRAMES_PER_MINUTE,
+      maxSubscriptions: values.REALTIME_MAX_SUBSCRIPTIONS,
+    },
     appAdmin: {
       subjects: splitList(values.APP_ADMIN_SUBJECTS),
       ...(values.APP_ADMIN_CLAIM !== undefined && { claim: values.APP_ADMIN_CLAIM }),
