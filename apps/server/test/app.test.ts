@@ -66,7 +66,7 @@ describe('request ids and error envelope', () => {
   it('answers VALIDATION_FAILED with details for a schema failure', async () => {
     const app = await testApp({
       routes: (instance) => {
-        instance.get('/t/schema', { config: { action: 'test.read' } }, () =>
+        instance.get('/t/schema', { config: { action: 'me.read' } }, () =>
           z.object({ name: z.string() }).parse({ name: 3 }),
         );
       },
@@ -83,7 +83,7 @@ describe('request ids and error envelope', () => {
   it('answers VALIDATION_FAILED for malformed JSON', async () => {
     const app = await testApp({
       routes: (instance) => {
-        instance.post('/t/json', { config: { action: 'test.write' } }, () => ({}));
+        instance.post('/t/json', { config: { action: 'me.read' } }, () => ({}));
       },
     });
 
@@ -101,10 +101,10 @@ describe('request ids and error envelope', () => {
   it('keeps a typed ApiError code and hides internals of unexpected throws', async () => {
     const app = await testApp({
       routes: (instance) => {
-        instance.get('/t/typed', { config: { action: 'test.read' } }, () => {
+        instance.get('/t/typed', { config: { action: 'me.read' } }, () => {
           throw new ApiError('FORBIDDEN', 'Not allowed');
         });
-        instance.get('/t/boom', { config: { action: 'test.read' } }, () => {
+        instance.get('/t/boom', { config: { action: 'me.read' } }, () => {
           throw new Error('select * from secrets');
         });
       },
@@ -140,7 +140,7 @@ describe('security headers', () => {
 
 describe('origin check', () => {
   const routes = (instance: FastifyInstance) => {
-    instance.post('/t/write', { config: { action: 'test.write' } }, () => ({ ok: true }));
+    instance.post('/t/write', { config: { action: 'me.read' } }, () => ({ ok: true }));
   };
 
   it.each([
@@ -183,7 +183,7 @@ describe('origin check', () => {
 
 describe('auth rate limit', () => {
   const routes = (instance: FastifyInstance) => {
-    instance.get('/api/auth/login', { config: { action: 'test.read' } }, () => ({}));
+    instance.get('/api/auth/login', { config: { action: 'me.read' } }, () => ({}));
   };
 
   it('answers the 21st auth request in a minute with RATE_LIMITED and Retry-After', async () => {
@@ -238,7 +238,7 @@ describe('logging', () => {
       config: testConfig({ logLevel: 'info' }),
       logStream: logs.stream,
       routes: (instance) => {
-        instance.get('/t/log', { config: { action: 'test.read' } }, (request) => {
+        instance.get('/t/log', { config: { action: 'me.read' } }, (request) => {
           request.log.info(
             { token: 'tok-value', secret: 'sec-value', code: 'cod-value', state: 'sta-value' },
             'fields',
@@ -263,7 +263,7 @@ describe('logging', () => {
       config: testConfig({ logLevel: 'info' }),
       logStream: logs.stream,
       routes: (instance) => {
-        instance.get('/t/crlf', { config: { action: 'test.read' } }, (request) => {
+        instance.get('/t/crlf', { config: { action: 'me.read' } }, (request) => {
           request.log.info({ note: 'first\r\nsecond' }, 'crlf-marker');
           return {};
         });

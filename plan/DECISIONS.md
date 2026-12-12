@@ -376,3 +376,30 @@ Images and caches can be pulled again; the source code is kept safe by commits o
     `eslint-disable-next-line` with a reason covers that line; nothing else is disabled. The
     ID token signature is verified with `jose` against the issuer's JWKS, because openid-client
     skips that check for tokens received directly from the token endpoint.
+## ADR-018 Phase 3 scope and implementation choices
+- 2026-12-12, architect, for human review. None is hard to reverse; no advisor consultation.
+  1. No realtime events in Phase 3: no gateway or bus exists until P4-2/P4-3. Use cases return
+     results and the web client refetches after its own actions. Phase 4 adds publishing inside
+     the same use cases; the receiver rules of `docs/events.md` and ADR-015 P1-8 item 9 apply then.
+     The `subscribeDenied` half of P3-9 moves to P4-10; Phase 3 proves the channel scope loader
+     answers a hidden private channel exactly like a missing id.
+  2. `channel.list` returns `lastReadSeq` 0 and `unreadCount` 0 until P4-5 adds ReadState.
+  3. `ServerCreationPolicy` is a required port of servers; until `app_setting` exists (Phase 6)
+     `main.ts` wires a fixed "everyone" policy. Phase 6 replaces it with admin's AppSetting reader.
+  4. `member.remove` and `member.ban` use cases land in Phase 3 because P3-10 needs every way a
+     Membership leaves 'active'. Their routes, `member.updateRole`, `member.unban`,
+     `member.listBanned` and `audit.listServer` land in P6-1.
+  5. Action registry: the matrix of `docs/permissions.md` lives once in servers `domain/`, as a
+     closed list of action ids. Start-up fails if any route has no `config.action` or one outside
+     the list (P3-6). Each use case loads its facts in its own transaction and calls `authorize`.
+  6. Per-user rate limits (invite accept; channel create and rename) use `@fastify/rate-limit`
+     per-route settings keyed by user id, in memory per replica (ADR-017 item 5). Defaults:
+     invite accept 10 per minute, channel create plus rename 20 per minute; both configurable.
+  7. A create that would exceed 500 live channels in a server answers `CONFLICT` (count oracle
+     accepted in `docs/threat-model.md`).
+  8. Invite codes: 16 random bytes (128 bits) as base64url, 22 characters; stored as SHA-256;
+     `code_hint` is the first 4 characters.
+  9. The server applies pending migrations at start-up before listening (`docs/data-model.md#migrations`;
+     closes the Phase 2 smoke gap).
+  - Rules out: a stub event publisher, an unread-count port before Phase 4, a config switch for
+    server creation, per-route ad hoc permission checks.

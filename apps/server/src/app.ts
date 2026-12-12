@@ -6,12 +6,13 @@ import { ApiError, handleError, handleNotFound } from './http/errors';
 import { registerHealthRoutes, type DatabasePing } from './http/health';
 import { loggerOptions } from './http/logging';
 import { addOriginCheck } from './http/origin-check';
+import { requireKnownActions } from './http/route-actions';
 import { addRequestIdHeader, generateRequestId } from './http/request-id';
 import { addSecurityHeaders } from './http/security-headers';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
-    /** Action id of the route, checked at start-up from P3-6. */
+    /** Action id of the route; start-up fails without a known one. */
     action?: string;
   }
 }
@@ -50,6 +51,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.setErrorHandler(handleError);
   app.setNotFoundHandler(handleNotFound);
 
+  requireKnownActions(app);
   registerHealthRoutes(app, options.ping);
   options.routes?.(app);
   await app.ready();

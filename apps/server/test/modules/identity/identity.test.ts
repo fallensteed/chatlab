@@ -45,24 +45,28 @@ describe('identity sessions, /api/me and logout', () => {
     app = await testApp({
       routes: (instance) => {
         identity.registerRoutes(instance);
-        instance.post('/api/test/signin', async (request, reply) => {
-          const body = request.body as {
-            subject: string;
-            claims?: Record<string, unknown>;
-            ip?: string;
-          };
-          const result = await identity.signInUser({
-            issuer: ISSUER,
-            subject: body.subject,
-            claims: body.claims ?? {},
-            ...optionalToken(identity.currentToken(request)),
-            requestId: request.id,
-            sourceAddress: body.ip ?? request.ip,
-          });
-          if (!result.ok) return reply.status(403).send(result);
-          identity.setSessionCookie(reply, result.token);
-          return reply.send({ ok: true });
-        });
+        instance.post(
+          '/api/test/signin',
+          { config: { action: 'auth.login' } },
+          async (request, reply) => {
+            const body = request.body as {
+              subject: string;
+              claims?: Record<string, unknown>;
+              ip?: string;
+            };
+            const result = await identity.signInUser({
+              issuer: ISSUER,
+              subject: body.subject,
+              claims: body.claims ?? {},
+              ...optionalToken(identity.currentToken(request)),
+              requestId: request.id,
+              sourceAddress: body.ip ?? request.ip,
+            });
+            if (!result.ok) return reply.status(403).send(result);
+            identity.setSessionCookie(reply, result.token);
+            return reply.send({ ok: true });
+          },
+        );
       },
     });
   }
