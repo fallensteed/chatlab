@@ -39,6 +39,41 @@ export interface ChannelScopeReader {
   isChannelMember(channelId: string, userId: string): Promise<boolean>;
 }
 
+/** A ChannelMember with the display name the member list shows. */
+export interface ChannelMemberRow {
+  userId: string;
+  displayName: string;
+  addedBy: string;
+  addedAt: Date;
+}
+
+/** A private channel as the owner's oversight list shows it: no topic, no member names. */
+export interface PrivateChannelRow {
+  id: string;
+  name: string;
+  memberCount: number;
+}
+
+/** One keyset page request: rows strictly after `after`, at most `limit`. */
+export interface PageOf<Key> {
+  after: Key | undefined;
+  limit: number;
+}
+
+export interface ChannelGrant {
+  channelId: string;
+  serverId: string;
+  userId: string;
+  addedBy: string;
+  now: Date;
+}
+
+/** Sort key of the private channel list: name, then id. */
+export interface PrivateChannelKey {
+  name: string;
+  id: string;
+}
+
 export interface ChannelRepo extends ChannelScopeReader {
   /** Serialises channel writes of one server until the transaction ends. */
   lockServerChannels(serverId: string): Promise<void>;
@@ -48,7 +83,15 @@ export interface ChannelRepo extends ChannelScopeReader {
   /** Live channels the user can see (public, or private with a ChannelMember row), in order. */
   listVisible(serverId: string, userId: string): Promise<ChannelRecord[]>;
   insert(channel: NewChannel): Promise<ChannelRecord>;
-  addMember(channelId: string, serverId: string, userId: string, now: Date): Promise<void>;
+  /** Grants the user the channel; false when the user already was a ChannelMember. */
+  addMember(grant: ChannelGrant): Promise<boolean>;
+  findMember(channelId: string, userId: string): Promise<ChannelMemberRow | null>;
+  /** Ends one grant; false when there was none. */
+  removeMember(channelId: string, userId: string): Promise<boolean>;
+  /** ChannelMembers by user id. */
+  listMembers(channelId: string, page: PageOf<string>): Promise<ChannelMemberRow[]>;
+  /** Live private channels of the server by name, then id, with member counts. */
+  listPrivate(serverId: string, page: PageOf<PrivateChannelKey>): Promise<PrivateChannelRow[]>;
   update(channelId: string, changes: ChannelChanges, now: Date): Promise<ChannelRecord>;
   softDelete(channelId: string, now: Date): Promise<void>;
   setPosition(channelId: string, position: number, now: Date): Promise<void>;

@@ -9,8 +9,8 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 - Last gate: `./scripts/gate.sh --full` printed GATE PASS (run on the code of c35bada, docs-only changes since); coverage contracts, tooling, web 100/100/100, server 99.71/96.59/99.24; Sonar gate OK, 0 open issues
 
 ## Phase 3 Servers, rooms, roles: IN PROGRESS (budget ran out, not blocked)
-- Cards in plan/cards/phase-3.md (ADR-018 scope cuts). Done and committed: P3-C1..C5 (resolver, schema+migrate at start, servers, membership+invites, channels). Server tests 629 pass, cov 99.6/95.66/99.
-- Remaining: P3-C6 channel members + owner oversight, P3-C7 web, P3-C8 isolation/leak tests; then simplifier, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG, create plan/state/phase-3.done.
+- Cards in plan/cards/phase-3.md (ADR-018 scope cuts). Done and committed: P3-C1..C6 (resolver, schema+migrate at start, servers, membership+invites, channels, channel members). Server tests 638 pass, cov 99.64/96.11/99.32.
+- Remaining: P3-C7 web, P3-C8 isolation/leak tests; then simplifier, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG, create plan/state/phase-3.done.
 - Notes: main.ts hook now wired to channels (C5); no test that start() fails without hook (card P3-C4 only tested createServers). SERVER_MODULES in packages/tooling eslint-config lacks servers/channels. Gate not yet run for C3-C5; simplifier not yet run.
 
 ## Phase 2 Identity: done

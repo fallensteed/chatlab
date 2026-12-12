@@ -5,7 +5,9 @@ import { createUserRateLimiter } from '../../http/user-rate-limit';
 import type { MembershipEndedHook, SessionHook, SessionOf } from '../servers';
 import { createChannelRepo } from './adapters/channel-repo';
 import { createTransactionRunner } from './adapters/transaction';
+import { registerChannelMemberRoutes } from './http/channel-members';
 import { registerChannelRoutes } from './http/channels';
+import type { ChannelRouteDependencies } from './http/route-support';
 
 export { channel, channelMember } from './adapters/schema';
 export { loadChannelScope, type ChannelScope } from './domain/scope';
@@ -34,12 +36,14 @@ export function createChannels(db: Database, options: ChannelsOptions): Channels
   });
   return {
     registerRoutes: (app) => {
-      registerChannelRoutes(app, {
+      const routeDeps: ChannelRouteDependencies = {
         channels,
         requireSession: options.requireSession,
         sessionOf: options.sessionOf,
         writeLimiter,
-      });
+      };
+      registerChannelRoutes(app, routeDeps);
+      registerChannelMemberRoutes(app, routeDeps);
     },
     membershipEndedHook: {
       membershipEnded: (tx, serverId, userId) =>

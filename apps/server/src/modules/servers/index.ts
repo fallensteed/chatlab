@@ -42,6 +42,7 @@ export {
   type ServerScope,
 } from './domain/scope';
 export { ServerRuleError } from './domain/errors';
+export { decodeCursor, toPage, type Page } from './domain/paging';
 export type {
   AuditWrite,
   Caller,

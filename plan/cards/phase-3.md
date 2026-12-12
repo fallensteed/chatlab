@@ -187,7 +187,7 @@ plan/DECISIONS.md#adr-015-permission-model-fixed-roles-deny-by-default (P1-8 ite
 Out of scope: channel members and private-channel oversight (P3-C6); messages, read state, events (Phase 4).
 - [ ] done
 
-### [ ] P3-C6 Channel members and owner oversight of private channels (P3-4 members)
+### [x] P3-C6 Channel members and owner oversight of private channels (P3-4 members)
 Worker: implementer
 Files: apps/server/src/modules/channels/{domain/use-cases/channel-members.ts,adapters/channel-member-repo.ts,http/channel-members.ts},
 matching tests

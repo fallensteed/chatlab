@@ -108,7 +108,13 @@ export function createChannel(
       now,
     });
     if (created.visibility === 'private') {
-      await tx.channels.addMember(created.id, serverId, caller.userId, now);
+      await tx.channels.addMember({
+        channelId: created.id,
+        serverId,
+        userId: caller.userId,
+        addedBy: caller.userId,
+        now,
+      });
     }
     const after = { name: created.name, topic: created.topic, visibility: created.visibility };
     await tx.recordAudit(channelAudit(caller, now, created, 'channel.create', { after }));

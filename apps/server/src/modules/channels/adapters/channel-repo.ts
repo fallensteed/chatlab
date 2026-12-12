@@ -1,6 +1,7 @@
 import { channelVisibilitySchema } from '@chatlab/contracts';
-import { and, asc, count, eq, inArray, isNull, max, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNull, max, ne, or, sql } from 'drizzle-orm';
 import type { Queryable } from '../../../db/client';
+import { appUser } from '../../identity';
 import type { ChannelRecord, ChannelRepo } from '../domain/ports';
 import { channel, channelMember } from './schema';
 
@@ -34,7 +35,11 @@ const isLive = (serverId: string) => and(eq(channel.serverId, serverId), isNull(
 type Finders = Pick<ChannelRepo, 'findChannel' | 'isChannelMember'>;
 type Queries = Pick<ChannelRepo, 'liveStats' | 'isNameTaken' | 'listVisible'>;
 type Inserts = Pick<ChannelRepo, 'insert' | 'addMember'>;
-type Changes = Pick<ChannelRepo, 'update' | 'softDelete' | 'setPosition' | 'deleteMemberships'>;
+type MemberQueries = Pick<ChannelRepo, 'findMember' | 'listMembers' | 'listPrivate'>;
+type Changes = Pick<
+  ChannelRepo,
+  'update' | 'softDelete' | 'setPosition' | 'deleteMemberships' | 'removeMember'
+>;
 
 const findersOf = (tx: Queryable): Finders => ({
   async findChannel(channelId) {
@@ -104,10 +109,63 @@ const insertsOf = (tx: Queryable): Inserts => ({
     );
     return toChannel(row);
   },
-  async addMember(channelId, serverId, userId, now) {
-    await tx
+  async addMember({ channelId, serverId, userId, addedBy, now }) {
+    const rows = await tx
       .insert(channelMember)
-      .values({ channelId, serverId, userId, addedBy: userId, addedAt: now });
+      .values({ channelId, serverId, userId, addedBy, addedAt: now })
+      .onConflictDoNothing()
+      .returning({ userId: channelMember.userId });
+    return rows.length > 0;
+  },
+});
+
+const memberColumns = {
+  userId: channelMember.userId,
+  displayName: appUser.displayName,
+  addedBy: channelMember.addedBy,
+  addedAt: channelMember.addedAt,
+};
+
+const membersOf = (tx: Queryable) =>
+  tx
+    .select(memberColumns)
+    .from(channelMember)
+    .innerJoin(appUser, eq(appUser.id, channelMember.userId));
+
+const memberQueriesOf = (tx: Queryable): MemberQueries => ({
+  async findMember(channelId, userId) {
+    const rows = await membersOf(tx).where(
+      and(eq(channelMember.channelId, channelId), eq(channelMember.userId, userId)),
+    );
+    return rows[0] ?? null;
+  },
+  async listMembers(channelId, page) {
+    return membersOf(tx)
+      .where(
+        and(
+          eq(channelMember.channelId, channelId),
+          page.after === undefined ? undefined : gt(channelMember.userId, page.after),
+        ),
+      )
+      .orderBy(asc(channelMember.userId))
+      .limit(page.limit);
+  },
+  async listPrivate(serverId, page) {
+    const after = page.after;
+    return tx
+      .select({ id: channel.id, name: channel.name, memberCount: count(channelMember.userId) })
+      .from(channel)
+      .leftJoin(channelMember, eq(channelMember.channelId, channel.id))
+      .where(
+        and(
+          isLive(serverId),
+          eq(channel.visibility, 'private'),
+          after && sql`(${channel.name}, ${channel.id}) > (${after.name}, ${after.id})`,
+        ),
+      )
+      .groupBy(channel.id)
+      .orderBy(asc(channel.name), asc(channel.id))
+      .limit(page.limit);
   },
 });
 
@@ -131,6 +189,13 @@ const changesOf = (tx: Queryable): Changes => ({
   async setPosition(channelId, position, now) {
     await tx.update(channel).set({ position, updatedAt: now }).where(eq(channel.id, channelId));
   },
+  async removeMember(channelId, userId) {
+    const rows = await tx
+      .delete(channelMember)
+      .where(and(eq(channelMember.channelId, channelId), eq(channelMember.userId, userId)))
+      .returning({ userId: channelMember.userId });
+    return rows.length > 0;
+  },
   async deleteMemberships(serverId, userId) {
     await tx
       .delete(channelMember)
@@ -144,6 +209,7 @@ export function createChannelRepo(tx: Queryable): ChannelRepo {
     ...findersOf(tx),
     ...queriesOf(tx),
     ...insertsOf(tx),
+    ...memberQueriesOf(tx),
     ...changesOf(tx),
     async lockServerChannels(serverId) {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${serverId}, 0))`);

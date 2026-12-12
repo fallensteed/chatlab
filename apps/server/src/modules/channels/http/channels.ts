@@ -9,10 +9,7 @@ import {
 } from '@chatlab/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { ApiError } from '../../../http/errors';
-import type { UserRateLimiter } from '../../../http/user-rate-limit';
-import { ServerRuleError, type Caller, type SessionHook, type SessionOf } from '../../servers';
-import type { ChannelsDependencies } from '../domain/ports';
+import type { Caller } from '../../servers';
 import {
   createChannel,
   deleteChannel,
@@ -20,46 +17,14 @@ import {
   updateChannel,
 } from '../domain/use-cases/manage-channels';
 import { reorderChannels } from '../domain/use-cases/reorder-channels';
+import { answering, callerOf, routeOptions, type ChannelRouteDependencies } from './route-support';
 
 const CREATED = 201;
 const NO_CONTENT = 204;
 const serverParams = z.object({ serverId: idSchema });
 const channelParams = z.object({ channelId: idSchema });
 
-export interface ChannelRouteDependencies {
-  channels: ChannelsDependencies;
-  requireSession: SessionHook;
-  sessionOf: SessionOf;
-  writeLimiter: UserRateLimiter;
-}
-
-function callerOf(request: FastifyRequest, sessionOf: SessionOf): Caller {
-  const { user } = sessionOf(request);
-  return {
-    userId: user.id,
-    displayName: user.displayName,
-    userStatus: user.status,
-    isAppAdmin: user.isAppAdmin,
-    requestId: request.id,
-  };
-}
-
-/** Runs a use case and turns its expected refusals into the documented error envelope. */
-async function answering<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    if (error instanceof ServerRuleError) throw new ApiError(error.code, error.message);
-    throw error;
-  }
-}
-
 type Register = (app: FastifyInstance, deps: ChannelRouteDependencies) => void;
-
-const routeOptions = (deps: ChannelRouteDependencies, action: string) => ({
-  config: { action },
-  preHandler: deps.requireSession,
-});
 
 const registerServerScoped: Register = (app, deps) => {
   const { channels } = deps;
