@@ -1,0 +1,24 @@
+import type { Database, Queryable } from '../../../db/client';
+import { recordAudit } from '../../audit';
+import { createChannelScopeReader } from '../../channels';
+import type { RealtimeBus } from '../../realtime';
+import { createScopeReader } from '../../servers';
+import type { RunInTransaction } from '../domain/ports';
+import { createMessageRepo } from './message-repo';
+
+/** Opens a database transaction that also publishes to the bus, so both commit or neither does. */
+export function createTransactionRunner(
+  db: Database,
+  bus: RealtimeBus<Queryable>,
+): RunInTransaction {
+  return (work) =>
+    db.transaction((tx) =>
+      work({
+        servers: createScopeReader(tx),
+        channels: createChannelScopeReader(tx),
+        messages: createMessageRepo(tx),
+        recordAudit: (entry) => recordAudit(tx, entry),
+        publish: (notification) => bus.publish(tx, notification),
+      }),
+    );
+}

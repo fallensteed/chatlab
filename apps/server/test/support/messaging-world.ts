@@ -1,0 +1,143 @@
+import { and, eq } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import type { Database, Queryable } from '../../src/db/client';
+import { createChannels } from '../../src/modules/channels';
+import { appUser, createIdentity, type Identity } from '../../src/modules/identity';
+import type { OidcClient } from '../../src/modules/identity/domain/ports';
+import { createMessaging, type Messaging } from '../../src/modules/messaging';
+import { createPgBus, type Notification, type RealtimeBus } from '../../src/modules/realtime';
+import { createServers } from '../../src/modules/servers';
+import { membership } from '../../src/modules/servers/adapters/schema';
+import { PUBLIC_ORIGIN, testApp } from './app';
+import { databaseUrl, workerDatabaseName } from './db';
+
+const ISSUER = 'https://issuer.example';
+const COOKIE = 'chatlab_session';
+const unusedOidc: OidcClient = {
+  authorizationUrl: () => Promise.reject(new Error('OIDC is not used in these tests')),
+  exchange: () => Promise.reject(new Error('OIDC is not used in these tests')),
+};
+
+type TestDatabase = { db: Database; adminUrl: string };
+
+export interface Reply {
+  status: number;
+  body: Record<string, unknown> | null;
+}
+
+export interface MessagingWorld {
+  app: FastifyInstance;
+  messaging: Messaging;
+  /** Notifications the bus delivered, in order. */
+  heard: Notification[];
+  signIn(name: string): Promise<string>;
+  call(token: string, method: string, url: string, payload?: object): Promise<Reply>;
+  userId(name: string): Promise<string>;
+  setRole(serverId: string, name: string, role: string): Promise<void>;
+  stop(): Promise<void>;
+}
+
+/** Wraps a bus so a test can fail the transaction after the publish went out. */
+export function failingAfterPublish(bus: RealtimeBus<Queryable>): RealtimeBus<Queryable> {
+  return {
+    subscribe: (handler) => bus.subscribe(handler),
+    publish: async (tx, notification) => {
+      await bus.publish(tx, notification);
+      throw new Error('publish failed after pg_notify');
+    },
+  };
+}
+
+async function listenOn(bus: RealtimeBus<Queryable>) {
+  const heard: Notification[] = [];
+  const stop = await bus.subscribe({
+    onNotification: (notification) => {
+      heard.push(notification);
+    },
+    onReconnect: () => undefined,
+  });
+  return { heard, stop };
+}
+
+function wireModules(database: TestDatabase, bus: RealtimeBus<Queryable>) {
+  const identity = createIdentity(database.db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+  const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
+  const channels = createChannels(database.db, { ...options, channelWriteRateLimitPerMinute: 50 });
+  const servers = createServers(database.db, {
+    ...options,
+    creationPolicy: { current: () => Promise.resolve('everyone') },
+    membershipEndedHook: channels.membershipEndedHook,
+    inviteAcceptRateLimitPerMinute: 10,
+  });
+  const messaging = createMessaging(database.db, { ...options, bus });
+  return { identity, servers, channels, messaging };
+}
+
+async function signInAs(identity: Identity, name: string): Promise<string> {
+  const result = await identity.signInUser({
+    issuer: ISSUER,
+    subject: name,
+    claims: { name },
+    requestId: 'test',
+    sourceAddress: '127.0.0.1',
+  });
+  if (!result.ok) throw new Error('sign-in failed');
+  return result.token;
+}
+
+async function callApp(
+  app: FastifyInstance,
+  token: string,
+  method: string,
+  url: string,
+  payload?: object,
+) {
+  const response = await app.inject({
+    method: method as 'GET',
+    url,
+    headers: { cookie: `${COOKIE}=${token}`, origin: PUBLIC_ORIGIN },
+    ...(payload && { payload }),
+  });
+  const body = response.body ? (JSON.parse(response.body) as Record<string, unknown>) : null;
+  return { status: response.statusCode, body };
+}
+
+/** Builds the app with identity, servers, channels and messaging over the test database. */
+export async function messagingWorld(
+  database: TestDatabase,
+  wrapBus: (bus: RealtimeBus<Queryable>) => RealtimeBus<Queryable> = (bus) => bus,
+): Promise<MessagingWorld> {
+  const connectionString = databaseUrl(
+    database.adminUrl,
+    workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'),
+  );
+  const pgBus = createPgBus({ connectionString, onError: () => undefined });
+  const { heard, stop } = await listenOn(pgBus);
+  const { identity, servers, channels, messaging } = wireModules(database, wrapBus(pgBus));
+  const app = await testApp({
+    routes: (instance) => {
+      servers.registerRoutes(instance);
+      channels.registerRoutes(instance);
+      messaging.registerRoutes(instance);
+    },
+  });
+  const userId = async (name: string): Promise<string> => {
+    const [user] = await database.db.select().from(appUser).where(eq(appUser.displayName, name));
+    return user?.id ?? '';
+  };
+  return {
+    app,
+    messaging,
+    heard,
+    signIn: (name) => signInAs(identity, name),
+    call: (token, method, url, payload) => callApp(app, token, method, url, payload),
+    userId,
+    async setRole(serverId, name, role) {
+      await database.db
+        .update(membership)
+        .set({ role })
+        .where(and(eq(membership.serverId, serverId), eq(membership.userId, await userId(name))));
+    },
+    stop,
+  };
+}

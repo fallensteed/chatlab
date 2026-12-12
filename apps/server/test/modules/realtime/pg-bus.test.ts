@@ -56,8 +56,12 @@ describe('pg bus', () => {
       })
       .catch(() => undefined);
 
-    await vi.waitFor(() => { expect(first.events).toEqual(['n:readStateUpdated']); });
-    await vi.waitFor(() => { expect(second.events).toEqual(['n:readStateUpdated']); });
+    await vi.waitFor(() => {
+      expect(first.events).toEqual(['n:readStateUpdated']);
+    });
+    await vi.waitFor(() => {
+      expect(second.events).toEqual(['n:readStateUpdated']);
+    });
     await Promise.all(stops.map((stop) => stop()));
   });
 
@@ -72,12 +76,16 @@ describe('pg bus', () => {
       "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'chatlab-realtime-listener' AND datname = current_database()",
     );
     await admin.end();
-    await vi.waitFor(() => { expect(events).toEqual(['reconnect']); });
+    await vi.waitFor(() => {
+      expect(events).toEqual(['reconnect']);
+    });
     await database.db.transaction(async (tx) => {
       await bus.publish(tx, ref);
     });
 
-    await vi.waitFor(() => { expect(events).toEqual(['reconnect', 'n:readStateUpdated']); });
+    await vi.waitFor(() => {
+      expect(events).toEqual(['reconnect', 'n:readStateUpdated']);
+    });
     await stop();
   });
 
@@ -102,7 +110,9 @@ describe('pg bus', () => {
       await bus.publish(tx, ref);
     });
 
-    await vi.waitFor(() => { expect(seen).toEqual(['boom', 'readStateUpdated']); });
+    await vi.waitFor(() => {
+      expect(seen).toEqual(['boom', 'readStateUpdated']);
+    });
     expect(errors).toHaveLength(1);
     await stop();
   });
@@ -123,7 +133,9 @@ describe('pg bus', () => {
       await bus.publish(tx, ref);
     });
 
-    await vi.waitFor(() => { expect(events).toEqual(['n:readStateUpdated']); });
+    await vi.waitFor(() => {
+      expect(events).toEqual(['n:readStateUpdated']);
+    });
     expect(errors).toHaveLength(1);
     await stop();
   });

@@ -65,7 +65,7 @@ Reference: plan/DECISIONS.md#adr-004-postgresql-is-the-only-stateful-service-we-
 Out of scope: gateway, sockets, which events exist (P4-C3, P4-C6).
 - [ ] done
 
-### [ ] P4-C3 Messages: send with idempotency key, edit, soft delete, history by cursor (P4-1, P4-11 history)
+### [x] P4-C3 Messages: send with idempotency key, edit, soft delete, history by cursor (P4-1, P4-11 history)
 Worker: implementer
 Files: apps/server/src/modules/messaging/domain/{message,ports}.ts, .../domain/use-cases/{send,edit,delete,history}.ts,
 .../adapters/{message-repo,timeline-reader}.ts, .../http/messages.ts, apps/server/src/modules/messaging/index.ts,
@@ -96,7 +96,7 @@ Tests first:
 - a rolled-back send leaves no message, event, seq change or notification
 Reference: docs/workflows.md#message-module-messaging, docs/events.md#idempotency, docs/threat-model.md#messaging
 Out of scope: read state, rate limits (P4-C4), sockets (P4-C5), uploads (Phase 5).
-- [ ] done
+- [x] done
 
 ### [ ] P4-C4 Read state, unread counts and the send rate limit (P4-5, P4-6 send, P4-11 counts)
 Worker: implementer

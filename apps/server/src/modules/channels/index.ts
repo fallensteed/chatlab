@@ -1,6 +1,6 @@
 // The channels module's public surface. Other modules may import only this file.
 import type { FastifyInstance } from 'fastify';
-import type { Database } from '../../db/client';
+import type { Database, Queryable } from '../../db/client';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
 import type { MembershipEndedHook, SessionHook, SessionOf } from '../servers';
 import { createChannelRepo } from './adapters/channel-repo';
@@ -8,9 +8,20 @@ import { createTransactionRunner } from './adapters/transaction';
 import { registerChannelMemberRoutes } from './http/channel-members';
 import { registerChannelRoutes } from './http/channels';
 import type { ChannelRouteDependencies } from './http/route-support';
+import type { ChannelScopeReader } from './domain/ports';
 
 export { channel, channelMember } from './adapters/schema';
 export { loadChannelScope, type ChannelScope } from './domain/scope';
+export type { ChannelScopeReader } from './domain/ports';
+
+/** The read-only channel facts other modules need for permission checks. */
+export function createChannelScopeReader(handle: Queryable): ChannelScopeReader {
+  const repo = createChannelRepo(handle);
+  return {
+    findChannel: (channelId) => repo.findChannel(channelId),
+    isChannelMember: (channelId, userId) => repo.isChannelMember(channelId, userId),
+  };
+}
 
 export interface ChannelsOptions {
   requireSession: SessionHook;

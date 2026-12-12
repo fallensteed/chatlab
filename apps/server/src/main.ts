@@ -1,14 +1,36 @@
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app';
-import { loadConfig } from './config';
-import { connectDatabase } from './db/client';
+import { loadConfig, type Config } from './config';
+import { connectDatabase, type Database } from './db/client';
 import { applyMigrations } from './db/migrate';
-import { createIdentity } from './modules/identity';
+import { createIdentity, type Identity } from './modules/identity';
 import { createChannels } from './modules/channels';
+import { createMessaging } from './modules/messaging';
+import { createPgBus } from './modules/realtime';
 import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
 const CALLBACK_PATH = '/api/auth/callback';
+
+/** Wires the modules that build on a signed-in session; servers need channels' membership hook. */
+function createFeatureModules(config: Config, db: Database, identity: Identity) {
+  const session = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
+  const channels = createChannels(db, {
+    ...session,
+    channelWriteRateLimitPerMinute: config.channelWriteRateLimitPerMinute,
+  });
+  const servers = createServers(db, {
+    ...session,
+    creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
+    membershipEndedHook: channels.membershipEndedHook,
+    inviteAcceptRateLimitPerMinute: config.inviteAcceptRateLimitPerMinute,
+  });
+  const bus = createPgBus({
+    connectionString: config.databaseUrl,
+    onError: (error) => process.stderr.write(`realtime bus: ${String(error)}\n`),
+  });
+  return { channels, servers, messaging: createMessaging(db, { ...session, bus }) };
+}
 
 /**
  * Starts the server from an environment: pending migrations run before anything listens.
@@ -25,18 +47,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   await applyMigrations(config.databaseUrl);
   const database = connectDatabase(config.databaseUrl);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
-  const channels = createChannels(database.db, {
-    channelWriteRateLimitPerMinute: config.channelWriteRateLimitPerMinute,
-    requireSession: identity.requireSession,
-    sessionOf: identity.sessionOf,
-  });
-  const servers = createServers(database.db, {
-    creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
-    membershipEndedHook: channels.membershipEndedHook,
-    inviteAcceptRateLimitPerMinute: config.inviteAcceptRateLimitPerMinute,
-    requireSession: identity.requireSession,
-    sessionOf: identity.sessionOf,
-  });
+  const modules = createFeatureModules(config, database.db, identity);
   const app = await buildApp({
     config,
     ping: async () => {
@@ -44,8 +55,9 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     },
     routes: (instance) => {
       identity.registerRoutes(instance);
-      servers.registerRoutes(instance);
-      channels.registerRoutes(instance);
+      modules.servers.registerRoutes(instance);
+      modules.channels.registerRoutes(instance);
+      modules.messaging.registerRoutes(instance);
     },
   });
   app.addHook('onClose', () => database.close());
