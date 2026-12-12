@@ -92,6 +92,8 @@ start_keycloak() {
   fi
   mkdir -p "$KEYCLOAK_VOLUME_DIR"
   render_realm "$KEYCLOAK_VOLUME_DIR/chatlab-realm.json"
+  # The Keycloak user inside the container maps to a sub-uid and cannot read a 0600 file.
+  chmod 0644 "$KEYCLOAK_VOLUME_DIR/chatlab-realm.json"
   podman run -d --name "$KEYCLOAK_NAME" --network "$NETWORK" \
     -p "127.0.0.1:$KEYCLOAK_PORT:8080" \
     -v "$KEYCLOAK_VOLUME_DIR:/opt/keycloak/data/import:z" \

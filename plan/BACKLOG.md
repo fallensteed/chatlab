@@ -93,20 +93,20 @@ Gate: full.
 - [ ] P2-1 Add Keycloak to `scripts/dev.sh` on the ADR-007 port with an imported realm:
       client for Chatlab, users alice (app admin), bob, carol. Add an in-process mock issuer
       for automated tests.
-- [ ] P2-2 Server: OIDC Authorization Code with PKCE by discovery (ADR-005). Callback,
+- [x] P2-2 Server: OIDC Authorization Code with PKCE by discovery (ADR-005). Callback,
       sign-out, state and nonce checks. Config accepts any compliant issuer.
-- [ ] P2-3 Server: sessions in PostgreSQL. Opaque id cookie (HttpOnly, Secure, SameSite=Lax),
+- [x] P2-3 Server: sessions in PostgreSQL. Opaque id cookie (HttpOnly, Secure, SameSite=Lax),
       idle and absolute timeout, rotation on sign-in, revoke. CSRF defence on state-changing routes.
-- [ ] P2-4 Server: user record created on first sign-in (unique on issuer plus subject).
+- [x] P2-4 Server: user record created on first sign-in (unique on issuer plus subject).
       App admin assigned from a configured claim or subject list. `GET /api/me`.
-- [ ] P2-5 Server foundations: error envelope, request ids, structured logs without personal
+- [x] P2-5 Server foundations: error envelope, request ids, structured logs without personal
       data, `/healthz`, `/readyz`, rate limit on auth routes, security headers.
-- [ ] P2-6 Audit log table and writer; sign-in, sign-out and failures recorded.
-- [ ] P2-7 Web: app shell from the UI system, sign-in redirect, signed-in header, sign-out,
+- [x] P2-6 Audit log table and writer; sign-in, sign-out and failures recorded.
+- [x] P2-7 Web: app shell from the UI system, sign-in redirect, signed-in header, sign-out,
       route guard. Lint rule banning browser storage APIs (ADR-006).
-- [ ] P2-8 `docs/sso.md`: setup steps for Keycloak and for Authentik (redirect URIs, claims).
-- [ ] P2-9 Redirect safety: exact redirect URI from config; post-sign-in return path accepted only if relative (from threat model).
-- [ ] P2-10 Log redaction tests: tokens, cookies, message bodies and personal data never logged; CR/LF in values escaped (from threat model).
+- [x] P2-8 `docs/sso.md`: setup steps for Keycloak and for Authentik (redirect URIs, claims).
+- [x] P2-9 Redirect safety: exact redirect URI from config; post-sign-in return path accepted only if relative (from threat model).
+- [x] P2-10 Log redaction tests: tokens, cookies, message bodies and personal data never logged; CR/LF in values escaped (from threat model).
 
 Accept: an integration test walks the whole code flow against the mock issuer; tests cover
 session fixation, expired session, CSRF rejection and a tampered state value.

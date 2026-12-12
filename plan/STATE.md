@@ -4,9 +4,15 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 1 (Design pass) complete
+- Phase: 2 (Identity) built, one manual step left (see Phase 2 section); not yet marked done
 - Branch: overnight
 - Last gate: `./scripts/gate.sh --full` GATE PASS; coverage contracts, tooling, server, web all 100/100/100; Sonar gate OK, 0 open issues
+
+## Phase 2 Identity: built, smoke open
+- Done: P2-2..P2-10 ticked. Server: OIDC code+PKCE (openid-client, jose for ID token signature), sessions in Postgres, CSRF Origin check, audit, /api/me, health, rate limit. Web: app shell, sign-in, storage lint. Docs: docs/sso.md, data-model-servers.md. ADR-017.
+- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p2.txt); coverage contracts/tooling/web 100/100/100, server 99.71/96.59/99.24; Sonar OK 0 issues. Gatekeeper: accept tests and P2-2..10 PASS.
+- OPEN (P2-1, gatekeeper MUST FIX): `./scripts/dev.sh up keycloak` now starts and serves realm `chatlab` discovery on 127.0.0.1:19080 (fixed realm file mode). Still to do by hand: sign in as alice (app admin) and bob via Vite 127.0.0.1:15173 with APP_ADMIN_SUBJECTS set, and record whether the Secure cookie works on http://127.0.0.1. Then rerun gate, tick P2-1, create plan/state/phase-2.done.
+- Owner notes: sign-out ends only the Chatlab session (Keycloak session stays); expired sessions/login attempts are not swept until a job runner exists (Phase 5); docs/sso.md steps unverified against vendor docs.
 
 ## Phase 1 Design pass: complete
 - Done: reference notes, docs/ (architecture, data-model, workflows, events, permissions, api, threat-model, ui-system, screens), `packages/contracts` (zod, 100% coverage), `apps/web/src/styles/tokens.css`. Private channels (P1-8) ruled in ADR-015 items 1-13; all 3 advisor consultations used.
