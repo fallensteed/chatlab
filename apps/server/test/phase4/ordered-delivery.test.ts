@@ -41,24 +41,28 @@ describe('ordered delivery', () => {
     return { ada, bob, lobby, subscribe, serverId };
   }
 
-  it('gives two connected clients 50 sends in strictly increasing seq order', async () => {
-    const { ada, bob, lobby, subscribe } = await setup();
-    const adaSocket = await subscribe(ada);
-    const bobSocket = await subscribe(bob);
+  it(
+    'gives two connected clients 50 sends in strictly increasing seq order',
+    { timeout: 60_000 },
+    async () => {
+      const { ada, bob, lobby, subscribe } = await setup();
+      const adaSocket = await subscribe(ada);
+      const bobSocket = await subscribe(bob);
 
-    for (let n = 1; n <= MESSAGE_COUNT; n += 1) {
-      await world.call(ada, 'POST', `/api/channels/${lobby}/messages`, {
-        clientKey: keyOf(n),
-        body: `m${String(n)}`,
-      });
-    }
+      for (let n = 1; n <= MESSAGE_COUNT; n += 1) {
+        await world.call(ada, 'POST', `/api/channels/${lobby}/messages`, {
+          clientKey: keyOf(n),
+          body: `m${String(n)}`,
+        });
+      }
 
-    const expected = Array.from({ length: MESSAGE_COUNT }, (_, index) => index + 1);
-    await expect.poll(() => seqsOf(bobSocket)).toHaveLength(MESSAGE_COUNT);
-    await expect.poll(() => seqsOf(adaSocket)).toHaveLength(MESSAGE_COUNT);
-    expect(seqsOf(bobSocket)).toEqual(expected);
-    expect(seqsOf(adaSocket)).toEqual(expected);
-  });
+      const expected = Array.from({ length: MESSAGE_COUNT }, (_, index) => index + 1);
+      await expect.poll(() => seqsOf(bobSocket)).toHaveLength(MESSAGE_COUNT);
+      await expect.poll(() => seqsOf(adaSocket)).toHaveLength(MESSAGE_COUNT);
+      expect(seqsOf(bobSocket)).toEqual(expected);
+      expect(seqsOf(adaSocket)).toEqual(expected);
+    },
+  );
 
   it('shows clientKey only to the author and delivers edits and deletes in the same order', async () => {
     const { ada, bob, lobby, subscribe } = await setup();

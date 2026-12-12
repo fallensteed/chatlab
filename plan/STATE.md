@@ -4,17 +4,14 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 4 in progress (see below); Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
+- Phase: 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
 - Branch: overnight
 - Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 3 (logs/gate-full-p3.txt)
 
-## Phase 4 Messaging and realtime: IN PROGRESS (not done)
-- Done and committed: P4-C1 schema, C2 RealtimeBus (memory + pg), C3 messages, C4 read state/rate limit/query filtering, C5 WebSocket gateway (ticked in plan/cards/phase-4.md). Cards: plan/cards/phase-4.md; ADR-019.
-- P4-C6 done (tests 781 pass; a few timing-flaky tests under load; no HTTP route yet for member remove/ban).
-- P4-C7 web mostly done (socket backoff, timeline store/screen, read state after 1 s visible, token CSS, badge clears via readStateUpdated; web 95 tests, cov 98.9/95.5/97.9). STILL TO DO in C7: one shell-level socket subscribed to all channels (so badges rise on new messages elsewhere), refetch servers/channels after ready and on server events, redirect to / on access loss, scroll-to-top older pages, docs/ui-system.md entry.
-- Fast gate on 7e3d7a7: GATE PASS (server 99.33/95.32/99.12, web 98.94/95.54/97.93). --full not yet run.
-- Then: optional C8 (skip if no budget), simplifier pass, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG Phase 4 and cards C7, create plan/state/phase-4.done.
-- Notes: gateway silent-socket close can take up to 90 s (card says 75 s); main.ts has uncovered lambdas to check; docs/data-model-servers.md message state check is weaker than the migration (amend); callerOf/answering duplicated in 3 modules (simplifier pass). Gate not run this session.
+## Phase 4 Messaging and realtime: done (C8 typing/presence skipped, optional)
+- Done: P4-C1..C7 (schema, RealtimeBus memory+pg, messages, read state/rate limits, WebSocket gateway with resume, access loss, web timeline/composer/badges, shell-level socket). Cards: plan/cards/phase-4.md; ADR-019.
+- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p4.txt); coverage server 99.32/95.3/99.11, web 99.71/96.15/99.02, contracts/tooling 100; Sonar OK 0 issues.
+- Notes: gateway silent-socket close can take up to 90 s (card says 75 s); replay test takes ~16 s alone (timeout 90 s); no HTTP route yet for member remove/ban; docs/data-model-servers.md message state check is weaker than the migration (amend); main.ts has uncovered lambdas to check.
 
 ## Phase 3 Servers, rooms, roles: done
 - Done: P3-C1..C8 (resolver, schema, servers, membership+invites, channels, private channel members, web, isolation tests). Server migrates at start. Web: rail, create/join/invite accept, channel list, General settings. ADR-018 scope cuts: no Tabs/other settings tabs, no members step after private create, no reorder UI, no events.

@@ -31,9 +31,11 @@ export function createMemoryBus(): MemoryBus {
       pending.set(unit, []);
       return unit;
     },
-    // eslint-disable-next-line @typescript-eslint/require-await -- port is async; a bad ref must reject, not throw
-    async publish(unit, notification) {
-      pending.get(unit)?.push(notificationSchema.parse(notification));
+    publish(unit, notification) {
+      const parsed = notificationSchema.safeParse(notification);
+      if (!parsed.success) return Promise.reject(parsed.error);
+      pending.get(unit)?.push(parsed.data);
+      return Promise.resolve();
     },
     subscribe(handler) {
       handlers.add(handler);

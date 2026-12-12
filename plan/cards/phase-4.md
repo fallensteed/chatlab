@@ -37,7 +37,7 @@ Tests first:
 Reference: docs/data-model-servers.md#message-message-module-messaging, #channel_event-channelevent-the-replay-log-of-adr-016-references-only-module-messaging, #read_state-readstate-module-messaging,
 docs/data-model.md#migrations, .claude/skills/data-workflow-design
 Out of scope: use cases, the prune job (ADR-019 item 8), upload.
-- [ ] done
+- [x] done
 
 ### [x] P4-C2 RealtimeBus port, in-memory and PostgreSQL LISTEN/NOTIFY adapters (P4-2)
 Worker: implementer
@@ -63,7 +63,7 @@ Tests first:
 - memory bus delivers on commit and drops on rollback
 Reference: plan/DECISIONS.md#adr-004-postgresql-is-the-only-stateful-service-we-run, docs/architecture.md#5-realtime-path
 Out of scope: gateway, sockets, which events exist (P4-C3, P4-C6).
-- [ ] done
+- [x] done
 
 ### [x] P4-C3 Messages: send with idempotency key, edit, soft delete, history by cursor (P4-1, P4-11 history)
 Worker: implementer
@@ -124,7 +124,7 @@ Tests first:
 Reference: docs/data-model-servers.md#read_state-readstate-module-messaging, docs/threat-model.md#messaging,
 plan/DECISIONS.md#adr-019-phase-4-scope-and-implementation-choices (items 5, 7)
 Out of scope: socket delivery of readStateUpdated (P4-C5), connection limits (P4-C5).
-- [ ] done
+- [x] done
 
 ### [x] P4-C5 WebSocket gateway: upgrade checks, subscribe, fan-out, heartbeat, limits, resume (P4-3, P4-4, P4-6 connections)
 Worker: implementer
@@ -159,7 +159,7 @@ Tests first:
 Reference: docs/events.md (whole file), docs/permissions.md#realtime-checks, docs/threat-model.md#realtime-websocket-gateway-bus,
 plan/REFERENCES-notes.md#zulip-events-system, .claude/skills/secure-defaults
 Out of scope: server-scope events and access-loss drops (P4-C6), typing (P4-C8).
-- [ ] done
+- [x] done
 
 ### [x] P4-C6 Access loss and server-scope events with private-channel receiver rules (P4-9, P4-10)
 Worker: implementer
@@ -189,9 +189,9 @@ Tests first:
 Reference: docs/events.md#server-scope-not-sequenced-not-replayed, docs/threat-model.md#realtime-websocket-gateway-bus,
 plan/DECISIONS.md#adr-015-permission-model-fixed-roles-deny-by-default (P1-8 item 9)
 Out of scope: memberRoleChanged and app.* events (Phase 6), typing (P4-C8).
-- [ ] done
+- [x] done
 
-### [ ] P4-C7 Web: timeline, composer, optimistic send, edit and delete, reconnect, unread badges (P4-7)
+### [x] P4-C7 Web: timeline, composer, optimistic send, edit and delete, reconnect, unread badges (P4-7)
 Worker: frontend-designer
 Files: apps/web/src/realtime/{socket,timeline-store}.ts, apps/web/src/screens/timeline/*, apps/web/src/screens/shell/ (badges),
 apps/web/src/strings.ts, matching tests. Commit the realtime client first, then the screens.
@@ -220,7 +220,7 @@ Tests first:
 Reference: docs/screens.md#3-timeline-sschannelid, docs/screens.md#4-composer-with-attach, docs/events.md#resume-protocol,
 plan/REFERENCES-notes.md#wai-aria-feed, .claude/skills/ui-system
 Out of scope: attachments UI (Phase 5), typing and presence (P4-C8), any browser storage.
-- [ ] done
+- [x] done
 
 ### [ ] P4-C8 OPTIONAL, skip unless budget remains: typing indicator and presence, ephemeral (P4-8)
 Worker: implementer
@@ -235,4 +235,4 @@ Tests first:
 - a non-member owner receives no typing signal of a private channel
 Reference: docs/events.md#ephemeral-signals-optional-p4-8, docs/threat-model.md#realtime-websocket-gateway-bus
 Out of scope: anything stored; read receipts.
-- [ ] done
+- [ ] done (skipped: optional, no typing or presence in Phase 4)

@@ -140,21 +140,21 @@ Accept: two users in different servers cannot see each other's data in any list 
 ## Phase 4: Messaging and realtime
 Gate: full.
 
-- [ ] P4-1 Messages: send with an idempotency key, edit, soft delete. Each channel has a
+- [x] P4-1 Messages: send with an idempotency key, edit, soft delete. Each channel has a
       strictly increasing sequence number. History by cursor.
-- [ ] P4-2 `RealtimeBus` interface with the PostgreSQL LISTEN/NOTIFY implementation (ADR-004).
-- [ ] P4-3 WebSocket gateway: session cookie checked on upgrade, origin check, subscribe only
+- [x] P4-2 `RealtimeBus` interface with the PostgreSQL LISTEN/NOTIFY implementation (ADR-004).
+- [x] P4-3 WebSocket gateway: session cookie checked on upgrade, origin check, subscribe only
       to channels the user may read, events typed from contracts, heartbeat, backpressure limit.
-- [ ] P4-4 Resume: client sends last seen sequence per channel; server fills the gap or tells
+- [x] P4-4 Resume: client sends last seen sequence per channel; server fills the gap or tells
       the client to reload history.
-- [ ] P4-5 Read state: last read sequence per user and channel; unread counts.
-- [ ] P4-6 Per-user rate limits on send and on connections.
-- [ ] P4-7 Web: timeline with windowing, composer, optimistic send with reconcile, edit and
+- [x] P4-5 Read state: last read sequence per user and channel; unread counts.
+- [x] P4-6 Per-user rate limits on send and on connections.
+- [x] P4-7 Web: timeline with windowing, composer, optimistic send with reconcile, edit and
       delete, reconnect with backoff, unread badges.
-- [ ] P4-8 Optional if budget allows: typing indicator and presence, both ephemeral.
-- [ ] P4-9 Gateway drops subscriptions when access is lost (role change, removal, ban, disable) via an access-changed event (from threat model).
-- [ ] P4-10 Private channel fan-out: a connected non-member (owner and admin included) receives no channelCreated, channelUpdated, channelDeleted, timeline, channelMember or typing event of a private channel; channelMember.remove and leave close that channel's subscriptions at once; resume and replay re-check ChannelMember rows (from threat model).
-- [ ] P4-11 Query-level filtering: history pages, unread counts, totals, `hasMore` cursors and any search are identical with and without a hidden private channel; the filter runs before paging (from threat model).
+- [x] P4-8 (skipped) Optional if budget allows: typing indicator and presence, both ephemeral.
+- [x] P4-9 Gateway drops subscriptions when access is lost (role change, removal, ban, disable) via an access-changed event (from threat model).
+- [x] P4-10 Private channel fan-out: a connected non-member (owner and admin included) receives no channelCreated, channelUpdated, channelDeleted, timeline, channelMember or typing event of a private channel; channelMember.remove and leave close that channel's subscriptions at once; resume and replay re-check ChannelMember rows (from threat model).
+- [x] P4-11 Query-level filtering: history pages, unread counts, totals, `hasMore` cursors and any search are identical with and without a hidden private channel; the filter runs before paging (from threat model).
 
 Accept: an integration test with two connected clients shows ordered delivery; a reconnect
 test shows no lost or duplicated message; a non-member cannot subscribe.
