@@ -7,6 +7,7 @@ import {
   type Files,
   type ObjectStore,
 } from '../../src/modules/files';
+import { createAdmin } from '../../src/modules/admin';
 import { createChannels } from '../../src/modules/channels';
 import { appUser, createIdentity, type Identity } from '../../src/modules/identity';
 import type { OidcClient } from '../../src/modules/identity/domain/ports';
@@ -58,6 +59,8 @@ export interface MessagingWorld {
   /** Starts listening and opens a WebSocket as the signed-in user behind `token`. */
   connect(token: string, options?: SocketOptions): Promise<OpenedSocket>;
   setRole(serverId: string, name: string, role: string): Promise<void>;
+  /** Marks the named user an app admin; their sessions see it at the next request. */
+  makeAppAdmin(name: string): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -102,9 +105,10 @@ function wireModules(
     channelWriteRateLimitPerMinute: 50,
     readState: createReadStateReader(database.db),
   });
+  const admin = createAdmin(database.db, options);
   const servers = createServers(database.db, {
     ...options,
-    creationPolicy: { current: () => Promise.resolve('everyone') },
+    creationPolicy: admin.creationPolicy,
     membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: 10,
   });
@@ -123,7 +127,7 @@ function wireModules(
     limits: realtimeLimits,
   });
   const files = objectStore && filesOver(database, identity, objectStore);
-  return { identity, servers, channels, messaging, realtime, files };
+  return { identity, servers, channels, messaging, realtime, files, admin };
 }
 
 function filesOver(database: TestDatabase, identity: Identity, objectStore: ObjectStore) {
@@ -160,6 +164,10 @@ async function setRoleOf(db: Database, serverId: string, name: string, role: str
     .where(and(eq(membership.serverId, serverId), eq(membership.userId, userId)));
 }
 
+async function makeAppAdminOf(db: Database, name: string): Promise<void> {
+  await db.update(appUser).set({ isAppAdmin: true }).where(eq(appUser.displayName, name));
+}
+
 async function callApp(
   app: FastifyInstance,
   token: string,
@@ -186,6 +194,14 @@ function socketConnector(app: FastifyInstance): MessagingWorld['connect'] {
   };
 }
 
+function registerAll(wired: ReturnType<typeof wireModules>, instance: FastifyInstance): void {
+  wired.identity.registerRoutes(instance);
+  const { servers, admin, channels, messaging, files, realtime } = wired;
+  for (const module of [servers, admin, channels, messaging, files, realtime]) {
+    module?.registerRoutes(instance);
+  }
+}
+
 /** Builds the app with identity, servers, channels and messaging over the test database. */
 export async function messagingWorld(
   database: TestDatabase,
@@ -202,10 +218,7 @@ export async function messagingWorld(
   const stopRealtime = await realtime.start();
   const app = await testApp({
     routes: (instance) => {
-      identity.registerRoutes(instance);
-      for (const module of [wired.servers, wired.channels, messaging, wired.files, realtime]) {
-        module?.registerRoutes(instance);
-      }
+      registerAll(wired, instance);
     },
   });
   return {
@@ -219,6 +232,7 @@ export async function messagingWorld(
     userId: (name) => userIdOf(database.db, name),
     connect: socketConnector(app),
     setRole: (serverId, name, role) => setRoleOf(database.db, serverId, name, role),
+    makeAppAdmin: (name) => makeAppAdminOf(database.db, name),
     stop: async () => {
       await stopRealtime();
       await stop();

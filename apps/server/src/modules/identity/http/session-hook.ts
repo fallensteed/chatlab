@@ -3,6 +3,7 @@ import { ApiError } from '../../../http/errors';
 import type { StoredSession } from '../domain/ports';
 import {
   resolveSession,
+  type ResolvedSession,
   type ResolveSessionDependencies,
 } from '../domain/use-cases/resolve-session';
 import { readSessionCookie } from './session-cookie';
@@ -14,12 +15,17 @@ declare module 'fastify' {
   }
 }
 
+const NO_SESSION: ResolvedSession = { ok: false };
+
 /** Route preHandler: answers UNAUTHENTICATED unless the cookie names a usable session. */
 export function createSessionHook(deps: ResolveSessionDependencies) {
   return async (request: FastifyRequest): Promise<void> => {
     const token = readSessionCookie(request);
-    const resolved =
-      token === undefined ? { ok: false as const } : await resolveSession(deps, token);
+    const resolved: ResolvedSession =
+      token === undefined ? NO_SESSION : await resolveSession(deps, token);
+    if (!resolved.ok && resolved.reason === 'user_disabled') {
+      throw new ApiError('USER_DISABLED', 'This account is disabled');
+    }
     if (!resolved.ok) throw new ApiError('UNAUTHENTICATED', 'Sign in required');
     request.session = resolved.session;
   };

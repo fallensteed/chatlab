@@ -21,6 +21,14 @@ import { readSessionCookie, setSessionCookie } from './http/session-cookie';
 import { createSessionHook, sessionOf, type RequireSession } from './http/session-hook';
 
 export type { AppAdminConfig } from './domain/app-admin';
+export {
+  findUser,
+  listUsers,
+  revokeAllSessionsOf,
+  setUserStatus,
+  type UserAdminRow,
+  type UserListKey,
+} from './adapters/user-admin';
 
 /**
  * Exported so other modules' schemas can declare foreign keys to users. Reading or

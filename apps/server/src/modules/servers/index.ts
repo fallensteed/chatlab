@@ -45,6 +45,12 @@ export {
   subjectOf,
   type ServerScope,
 } from './domain/scope';
+export {
+  createServerAdmin,
+  type ServerAdmin,
+  type ServerAdminKey,
+  type ServerAdminRow,
+} from './adapters/server-admin';
 export { ServerRuleError } from './domain/errors';
 export { decodeCursor, toPage, type Page } from './domain/paging';
 export type {

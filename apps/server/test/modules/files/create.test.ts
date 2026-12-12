@@ -49,6 +49,20 @@ describe('POST /api/channels/:channelId/uploads', () => {
     expect(JSON.stringify(entry?.after)).toContain(`channels/${fixture.lobby}/${body.uploadId}`);
   });
 
+  it('writes an audit entry for a private channel that holds its id but no channel name or filename', async () => {
+    const reply = await create(fixture.ada, fixture.vault);
+
+    const [entry] = await database.db
+      .select()
+      .from(auditEntry)
+      .where(eq(auditEntry.action, 'upload.create'));
+    expect(reply.status).toBe(201);
+    expect(entry?.channelId).toBe(fixture.vault);
+    const text = JSON.stringify(entry);
+    expect(text).not.toContain(PNG.filename);
+    expect(text).not.toContain('vault');
+  });
+
   it.each([
     ['over the size limit', { ...PNG, sizeBytes: 26_214_401 }, 413],
     ['of a type outside the allow list', { ...PNG, contentType: 'text/html' }, 415],

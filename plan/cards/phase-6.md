@@ -96,7 +96,7 @@ Reference: docs/permissions.md#audit-row-filter, plan/DECISIONS.md#adr-021 (item
 Out of scope: app routes other than audit (P6-C4).
 - [ ] done
 
-### P6-C4 Admin module: settings, users, servers (P6-2, P6-6 disable)
+### P6-C4 Admin module: settings, users, servers (P6-2, P6-6 disable) [x]
 Worker: implementer
 Files: apps/server/src/modules/admin/domain/*.ts, admin/adapters/*.ts, admin/http/admin.ts,
 apps/server/src/modules/identity/index.ts (export `revokeAllSessionsOf`), apps/server/src/main.ts, apps/server/test/admin/*.test.ts
@@ -123,7 +123,7 @@ Tests first:
 - each app action writes one entry with actor, target, before and after (table test)
 Reference: docs/api.md#app-administration, docs/workflows.md#session-module-identity, docs/events.md, docs/screens.md#6-app-admin-admin
 Out of scope: web (P6-C7), the purge job.
-- [ ] done
+- [x] done
 
 ### P6-C5 Web server settings: tabs, Members and Bans (P6-5)
 Worker: frontend-designer

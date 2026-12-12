@@ -45,6 +45,7 @@ describe('audit reads', () => {
       oidc: unusedOidc,
     });
     const admin = createAdmin(database.db, {
+      bus: silentBus,
       requireSession: identity.requireSession,
       sessionOf: identity.sessionOf,
     });

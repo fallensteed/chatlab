@@ -7,10 +7,15 @@ const EVENT_VERSION = 1;
 
 type Payload = Record<string, unknown>;
 
+/** A deleted server and a disabled one reach members as the same event with a different reason. */
+function deletionReason(reason: Notification['reason']): 'deleted' | 'disabled' {
+  return reason === 'disabled' ? 'disabled' : 'deleted';
+}
+
 /** What the frame says, as far as it can be read from the notification alone. */
 function simplePayload(notification: Notification): Payload | null {
-  const { type, userId, channelId } = notification;
-  if (type === 'serverDeleted') return { reason: 'deleted' };
+  const { type, userId, channelId, reason } = notification;
+  if (type === 'serverDeleted') return { reason: deletionReason(reason) };
   if (type === 'channelOrderChanged') return {};
   if (type === 'channelDeleted') return channelId === undefined ? null : { channelId };
   if (type === 'channelMemberRemoved') {

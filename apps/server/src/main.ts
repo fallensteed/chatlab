@@ -43,10 +43,11 @@ function createFeatureModules(
     channelWriteRateLimitPerMinute: config.channelWriteRateLimitPerMinute,
     readState: createReadStateReader(db),
   });
+  const admin = createAdmin(db, { ...session, bus });
   const servers = createServers(db, {
     ...session,
     bus,
-    creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
+    creationPolicy: admin.creationPolicy,
     membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: config.inviteAcceptRateLimitPerMinute,
   });
@@ -57,7 +58,6 @@ function createFeatureModules(
     sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
     eventRetentionHours: config.eventRetentionHours,
   });
-  const admin = createAdmin(db, session);
   const realtime = createRealtime(db, {
     ...session,
     bus,
