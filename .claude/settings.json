@@ -2,7 +2,17 @@
   "model": "sonnet",
   "env": {
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
-    "BASH_DEFAULT_TIMEOUT_MS": "600000"
+    "BASH_DEFAULT_TIMEOUT_MS": "600000",
+    "CHATLAB_DATA": "/srv/local/chatlab-data",
+    "CONTAINERS_STORAGE_CONF": "/srv/local/chatlab/config/podman/storage.conf",
+    "CONTAINERS_CONF_OVERRIDE": "/srv/local/chatlab/config/podman/containers.conf",
+    "PNPM_HOME": "/srv/local/chatlab-data/tools/pnpm",
+    "COREPACK_HOME": "/srv/local/chatlab-data/cache/corepack",
+    "npm_config_cache": "/srv/local/chatlab-data/cache/npm",
+    "npm_config_store_dir": "/srv/local/chatlab-data/cache/pnpm-store",
+    "PLAYWRIGHT_BROWSERS_PATH": "/srv/local/chatlab-data/cache/ms-playwright",
+    "TRIVY_CACHE_DIR": "/srv/local/chatlab-data/cache/trivy",
+    "TMPDIR": "/srv/local/chatlab-data/tmp"
   },
   "permissions": {
     "allow": [

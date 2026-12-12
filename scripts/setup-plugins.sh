@@ -4,6 +4,7 @@
 # project skills in .claude/skills/.
 
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"   # puts ~/.local/bin (claude) on PATH
 
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 MARKETPLACE="claude-plugins-official"

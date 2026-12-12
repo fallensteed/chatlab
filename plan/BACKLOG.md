@@ -11,8 +11,11 @@ Phases 2 to 6 are vertical slices: each one ends with something a person can cli
 ## Phase 0: Bootstrap
 Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tasks below are the cards.
 
-- [ ] P0-1 Toolchain in user space: Node LTS (22 or newer) and pnpm through corepack. No sudo.
-      Accept: versions recorded in `plan/STATE.md`.
+- [ ] P0-1 Toolchain in user space under `$CHATLAB_DATA/tools` (ADR-012): Node LTS (22 or
+      newer) from the official tarball, linked into `$CHATLAB_DATA/tools/bin`, and pnpm through
+      corepack. No sudo, nothing under `~/.local`, `~/.nvm` or `~/.cache`.
+      Accept: versions recorded in `plan/STATE.md`; `command -v node pnpm` print paths under
+      `/srv/local/chatlab-data`; `pnpm store path` is under `/srv/local/chatlab-data/cache`.
 - [ ] P0-2 Git: confirm branch `overnight` exists (the preflight script creates it). Add
       `.gitignore` (node_modules, dist, coverage, logs, `.env.local`), `.editorconfig`, `NOTICE`.
 - [ ] P0-3 Monorepo scaffold per ADR-002 and ADR-003: `apps/server`, `apps/web`,
@@ -21,9 +24,13 @@ Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tas
       branches, functions, statements in every package.
       Accept: each package has at least one real, tested unit (for example id and pagination
       schemas in contracts, a health route in server, an app shell component in web).
-- [ ] P0-4 `scripts/dev.sh up|down|status`: rootless podman, network `chatlab`, PostgreSQL on
-      the ADR-007 port with a named volume. Later phases add services to this script.
-      Accept: `./scripts/dev.sh up` twice in a row is harmless; `status` lists only `chatlab-*`.
+- [ ] P0-4 `scripts/dev.sh up|down|status`: sources `scripts/env.sh` and stops unless
+      `chatlab_store_active` (ADR-012); rootless podman, network `chatlab` with subnet
+      `10.89.250.0/24` (ADR-007), PostgreSQL on the ADR-007 port with a named volume. Later
+      phases add services to this script. `scripts/gate.sh` and `scripts/sonar.sh` source
+      `env.sh` the same way.
+      Accept: `./scripts/dev.sh up` twice in a row is harmless; `status` lists only `chatlab-*`;
+      `podman volume inspect` shows the volume under `/srv/local/chatlab-data/podman/storage`.
 - [ ] P0-5 `scripts/gate.sh` exactly per the quality-gate skill (steps, log files, summary
       lines, final `GATE PASS` or `GATE FAIL`, exit code).
 - [ ] P0-6 `scripts/sonar.sh up|down|scan|report`: SonarQube Community Build on the ADR-007

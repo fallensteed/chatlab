@@ -163,7 +163,15 @@ design: everything finished before that point has passed the gate and is committ
   script pushes, and only the `overnight` branch, when `PUSH_BRANCH=1`.
 - Everything binds to 127.0.0.1 on high ports (ADR-007). If one is already taken, Phase 0 reports it and picks the next free one.
 - 16 GB of RAM is shared: test workers are limited and SonarQube is stopped when memory is tight.
-- The repository stays on the internal drive (the NTFS data drive breaks package installs).
+- Storage (ADR-012, changed 2026-12-12): the application and all its data live on the 1TB
+  drive, because the system drive had 11 GB free. The repository is `/srv/local/chatlab`
+  (`~/chatlab` links to it); images, containers, volumes, toolchain, caches and temp files
+  go to `/srv/local/chatlab-data`. Podman runs in a chatlab-only store there
+  (`config/podman/`, selected by `scripts/env.sh`), so build sessions do not even see the
+  live services' containers, and the live store keeps its images and volumes. The `chatlab`
+  network has a fixed subnet that avoids the live ones. `/srv/local` is an older disk meant
+  for data that can be rebuilt; the code's safe copy is the `overnight` branch on GitHub,
+  which is why `PUSH_BRANCH=1` needs a working push credential.
 
 ## 9. What was checked and what was not
 

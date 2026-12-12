@@ -4,12 +4,14 @@
 
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT" || exit 1
+source scripts/env.sh   # 1TB-drive paths, chatlab podman store, ~/.local/bin on PATH
 
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 MIN_DISK_GB="${MIN_DISK_GB:-15}"
 MIN_MEM_GB="${MIN_MEM_GB:-5}"
+MIN_ROOT_GB="${MIN_ROOT_GB:-5}"
 failures=0
 
 ok()   { printf 'ok    %s\n' "$*"; }
@@ -39,11 +41,24 @@ case "$fs_type" in
   *) ok "file system: $fs_type" ;;
 esac
 
-free_gb="$(df -BG --output=avail . 2>/dev/null | tail -n 1 | tr -dc '0-9')"
+# Application and data live on the 1TB drive (ADR-012).
+case "$ROOT" in
+  /srv/local/*) ok "repository on the 1TB drive: $ROOT" ;;
+  *) bad "repository is at $ROOT; it belongs at /srv/local/chatlab (ADR-012)" ;;
+esac
+[[ "$(id -u)" -eq 1000 ]] || bad "uid is $(id -u); config/podman/*.conf assume uid 1000"
+
+free_gb="$(df -BG --output=avail "$CHATLAB_DATA" 2>/dev/null | tail -n 1 | tr -dc '0-9')"
 if [[ -n "$free_gb" ]] && (( free_gb < MIN_DISK_GB )); then
-  bad "only ${free_gb} GB free here; at least ${MIN_DISK_GB} GB is needed for images and dependencies"
+  bad "only ${free_gb} GB free in $CHATLAB_DATA; at least ${MIN_DISK_GB} GB is needed for images and dependencies"
 else
-  ok "free disk: ${free_gb:-?} GB"
+  ok "free disk in $CHATLAB_DATA: ${free_gb:-?} GB"
+fi
+root_gb="$(df -BG --output=avail / 2>/dev/null | tail -n 1 | tr -dc '0-9')"
+if [[ -n "$root_gb" ]] && (( root_gb < MIN_ROOT_GB )); then
+  bad "only ${root_gb} GB free on / (session logs, live services); at least ${MIN_ROOT_GB} GB is needed"
+else
+  ok "free disk on /: ${root_gb:-?} GB"
 fi
 
 mem_gb="$(awk '/MemAvailable/ { printf "%d", $2 / 1048576 }' /proc/meminfo 2>/dev/null)"
@@ -69,6 +84,11 @@ if command -v podman >/dev/null 2>&1; then
     ok "podman is rootless"
   else
     warn "could not confirm rootless podman; check 'podman info'"
+  fi
+  if chatlab_store_active; then
+    ok "podman uses the chatlab store: $CHATLAB_DATA/podman/storage"
+  else
+    bad "podman is not using the chatlab store; check config/podman/ and scripts/env.sh"
   fi
 fi
 

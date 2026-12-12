@@ -16,6 +16,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
+source scripts/env.sh   # 1TB-drive paths and the chatlab podman store; sessions inherit it
 
 # ---- settings (override with environment variables) --------------------------------
 TOTAL_BUDGET_USD="${TOTAL_BUDGET_USD:-60}"      # cap for the whole run

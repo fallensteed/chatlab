@@ -13,8 +13,8 @@ not named `chatlab-*`.
 Send this to the Claude Code session on the homelab:
 
 ```
-Clone https://github.com/fallensteed/chatlab.git into ~/chatlab on the internal drive
-(not /data). In that folder run ./scripts/setup-plugins.sh, then ./scripts/preflight.sh.
+Clone https://github.com/fallensteed/chatlab.git into /srv/local/chatlab (the 1TB drive,
+ADR-012) and link ~/chatlab to it. In that folder run ./scripts/setup-plugins.sh, then ./scripts/preflight.sh.
 Do not use sudo. If preflight fails, stop and tell me exactly which lines failed.
 If it passes, start the driver detached and tell me it started:
   tmux new -d -s chatlab 'PUSH_BRANCH=1 TOTAL_BUDGET_USD=60 nice -n 10 ./scripts/run-overnight.sh'
@@ -30,7 +30,8 @@ phone. Only the driver pushes; the build sessions are denied `git push`.
 ## Launch from a terminal
 
 ```bash
-git clone https://github.com/fallensteed/chatlab.git ~/chatlab && cd ~/chatlab
+git clone https://github.com/fallensteed/chatlab.git /srv/local/chatlab
+ln -s /srv/local/chatlab ~/chatlab && cd /srv/local/chatlab
 ./scripts/setup-plugins.sh
 ./scripts/preflight.sh
 tmux new -d -s chatlab 'PUSH_BRANCH=1 TOTAL_BUDGET_USD=60 nice -n 10 ./scripts/run-overnight.sh'
@@ -38,8 +39,9 @@ tmux new -d -s chatlab 'PUSH_BRANCH=1 TOTAL_BUDGET_USD=60 nice -n 10 ./scripts/r
 
 ## What preflight checks
 
-Claude Code present and signed in, `git`, `jq`, `podman`, rootless mode, at least 15 GB
-free, the folder is not on the NTFS data drive, and the two kernel settings SonarQube
+Claude Code present and signed in, `git`, `jq`, `podman`, rootless mode, the repository is
+under `/srv/local`, podman is using the chatlab-only store, at least 15 GB free in
+`/srv/local/chatlab-data` and 5 GB on `/`, and the two kernel settings SonarQube
 needs (`vm.max_map_count` at 524288 or more, `fs.file-max` at 131072 or more). Fedora 39
 and later ship a higher `vm.max_map_count` by default, so this normally passes without
 sudo. If something is missing, installing it is the one step that needs a terminal:
@@ -57,6 +59,17 @@ printf 'vm.max_map_count=524288\nfs.file-max=131072\n' | sudo tee /etc/sysctl.d/
   what a ledger dollar costs on your plan, compare `logs/overnight/ledger.tsv` with the
   `/usage` weekly bar after Phase 0. To run Phase 0 alone first:
   `PHASES="0" DEADLINE=none ./scripts/run-overnight.sh`
+
+## Storage
+
+Everything chatlab writes is on the 1TB drive (ADR-012): the repository at
+`/srv/local/chatlab`, and images, volumes, toolchain and caches at `/srv/local/chatlab-data`.
+Podman uses a chatlab-only store, so a plain `podman ps` shows only the live services. To
+see chatlab's containers:
+
+```bash
+./scripts/podman.sh ps -a            # or: source scripts/env.sh && podman ps -a
+```
 
 ## Watch or stop it
 

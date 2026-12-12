@@ -14,8 +14,12 @@ Login is OIDC only (Keycloak and Authentik). Internal testing only for now.
 
 ## Hard rules
 1. Work only inside this repository. Never touch other users' files, other containers,
-   the reverse proxy, `/data`, system services or firewall rules. Never use `sudo`.
-2. Containers: rootless podman only, names prefixed `chatlab-`, network `chatlab`,
+   the reverse proxy, `/data`, `/srv/storage`, `/srv/files`, system services or firewall
+   rules. Never use `sudo`. Everything chatlab writes goes under `/srv/local/chatlab` (this
+   repository) or `/srv/local/chatlab-data` (ADR-012); never install into `~/.local`,
+   `~/.cache`, `~/.npm` or `~/.nvm`.
+2. Containers: rootless podman only, in the chatlab-only store set by `scripts/env.sh`
+   (ADR-012; never `--root`, never edit `~/.config/containers/`), names prefixed `chatlab-`, network `chatlab`,
    volumes prefixed `chatlab-`, ports bound to `127.0.0.1` only, from the port list in ADR-007.
    This user also runs the owner's live services in podman. Never stop, restart, remove,
    exec into or reconfigure a container, pod, volume, network or systemd unit whose name
@@ -62,4 +66,6 @@ Login is OIDC only (Keycloak and Authentik). Internal testing only for now.
 - Host is Fedora Server with SELinux. Bind mounts into containers need `:z`.
 - Machine has 16 GB RAM shared with other services. Keep test workers at 3 or fewer.
   Stop SonarQube after a full gate if available memory is under 4 GB.
-- The repository must stay on the internal Linux filesystem, never on `/data` (NTFS).
+- Storage (ADR-012): repository at `/srv/local/chatlab`, all data at `/srv/local/chatlab-data`.
+  The system drive is nearly full. Scripts source `scripts/env.sh`; if a command runs
+  outside a script, source it first. Check where something will write before installing it.

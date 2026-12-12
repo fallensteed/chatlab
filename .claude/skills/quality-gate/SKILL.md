@@ -36,6 +36,10 @@ GATE FAIL (sonar)
 - Whole fast gate under 5 minutes. Coverage summary is also written to
   `logs/gate/coverage-summary.txt`.
 
+`gate.sh` starts by sourcing `scripts/env.sh` and, before any podman step, stops with
+GATE FAIL unless `chatlab_store_active` (ADR-012). Scanner caches (Trivy DB, gitleaks
+image) stay under `/srv/local/chatlab-data`.
+
 Steps: format, lint, typecheck, test (with coverage thresholds), secrets (gitleaks, full
 history), audit (`pnpm audit`, high and above), licences (ADR-010). Full adds: sonar
 (scan, wait for the quality gate, short issue list), trivy-fs, and from Phase 7

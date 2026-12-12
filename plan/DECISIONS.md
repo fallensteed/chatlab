@@ -44,8 +44,9 @@ Cache API or service worker. A lint rule enforces this. The server serves the bu
 assets, so there is one image to deploy.
 
 ## ADR-007 Development environment
-Rootless podman under a dedicated Linux user. Containers are named `chatlab-*` on the
-`chatlab` network. Ports bind to 127.0.0.1 only:
+Rootless podman, in a chatlab-only store (ADR-012). Containers are named `chatlab-*` on the
+`chatlab` network, created with the fixed subnet `10.89.250.0/24` (the live services use
+10.88.0.0/16 and 10.89.2-13.0/24). Ports bind to 127.0.0.1 only:
 
 | Service | Port |
 | --- | --- |
@@ -86,7 +87,39 @@ React Native with Expo, sharing `packages/client-core` with the web client. Sign
 the system browser with PKCE (RFC 8252). Storage is a bounded, encrypted, remotely
 wipeable cache; the exact limits are decided in `docs/mobile-design.md`.
 
+## ADR-012 Storage: application and data on the 1TB drive
+The system drive is nearly full, so nothing chatlab writes may land on it.
+
+| What | Where |
+| --- | --- |
+| This repository (source, `node_modules`, `logs/`, build output) | `/srv/local/chatlab` |
+| Podman images, containers, volumes, networks | `/srv/local/chatlab-data/podman/storage` (chatlab-only store) |
+| Bind-mounted service data, if a named volume will not do | `/srv/local/chatlab-data/volumes/<service>` with `:z` |
+| Node, pnpm, language server and other user-space tools | `/srv/local/chatlab-data/tools` (binaries linked into `tools/bin`) |
+| pnpm store, npm, corepack, Playwright browsers, Trivy DB | `/srv/local/chatlab-data/cache/...` |
+| Temporary files | `/srv/local/chatlab-data/tmp` |
+
+`scripts/env.sh` sets all of this (`CONTAINERS_STORAGE_CONF`, `CONTAINERS_CONF_OVERRIDE`,
+`PNPM_HOME`, `npm_config_store_dir`, `PLAYWRIGHT_BROWSERS_PATH`, `TRIVY_CACHE_DIR`, `TMPDIR`,
+`PATH`). The driver sources it, so sessions inherit it. Every script under `scripts/` that
+runs podman, pnpm or a scanner sources it first, and every script that runs podman calls
+`chatlab_store_active` and stops with an error if it returns false. Never install into
+`~/.local`, `~/.cache`, `~/.npm` or `~/.nvm`, never pass `--root`/`--storage-opt` to podman,
+and never edit `~/.config/containers/`.
+
+The chatlab store is separate from the owner's live services: with `env.sh` sourced,
+`podman ps` shows only chatlab objects. The `chatlab-` naming rules in `CLAUDE.md` still apply.
+
+`/srv/local` is an older disk (high load-cycle count) meant for data that can be rebuilt.
+Images and caches can be pulled again; the source code is kept safe by commits on the
+`overnight` branch, which the driver pushes to GitHub after each phase.
+
 ---
 
 ## Amendments and advisor outcomes
 (Add dated entries below: what changed, why, who decided.)
+
+- 2026-12-12, owner: application and data moved to the 1TB drive (`/srv/local`) because
+  the system drive had 11 GB free. ADR-012 added; ADR-007 now names the chatlab-only podman
+  store and a fixed network subnet. Store smoke-tested before launch (container, named
+  volume, `:z` bind mount, network, port on 127.0.0.1; live store untouched).
