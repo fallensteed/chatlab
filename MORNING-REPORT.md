@@ -1,8 +1,7 @@
 # Morning report: overnight run, 2026-12-12
 
-Sources: plan/STATE.md, DECISIONS.md amendments, BACKLOG.md ticks, git log, logs/overnight/ledger.tsv,
-logs/overnight/gate-phase-*.log, driver.log. No tests were run and no code was read to write this.
-`docs/reviews/` does not exist.
+Built from STATE, DECISIONS, BACKLOG ticks, git log, ledger and gate logs only. Nothing was run. No `docs/reviews/`.
+
 
 **Short version:** Phases 0 to 5 are done and each ended with GATE PASS. Phase 6 (Administration)
 is partly done. The driver stopped after its 2 sessions ("phase 6 is not finished"). Phases 7 and 8
@@ -45,7 +44,7 @@ alice and bob are in the Keycloak dev realm (STATE phase 2).
 Notes on the numbers: contracts and tooling are 100/100/100 in every log. The `gate-phase-N.log`
 files show the fast gate (no Sonar line). Sonar results come from STATE, which says full gates
 passed for phases 2 to 5; I did not open Sonar. Phase 3 web branches are 98.17 in the log and
-97.81 in STATE; I used the log. Phase 4 and 5 branch coverage is only just above the 95% bar.
+97.81 in STATE; I used the log. Phase 4 session 1 hit the time limit (exit 124); a later session finished it. Branch coverage in phases 4 and 5 is only just above the 95% bar.
 
 Phase 6 detail (from `git log`, backlog ticks are all still empty):
 - Committed: cards and ADR-021 (d974d90); C1 schema, `app_setting`, audit `channel_id`, `chatlab_app`
@@ -83,7 +82,6 @@ Phase 6 detail (from `git log`, backlog ticks are all still empty):
 - Advisor consultations: 3 of 3 used in Phase 1; Phase 6 used 1 of 2 (architect session, per ADR-021).
 
 ## 4. Problems, risks, rule bends
-- Phase 4 session 1 hit the time limit (ledger exit=124). A later session finished it.
 - Phase 6 was never gated: migrations 0005/0006, config, `dev.sh` and test support changed after the last
   full gate. The first thing to learn is whether `./scripts/gate.sh` still prints GATE PASS.
 - Working tree is dirty (uncommitted C6 work, see above). `MORNING-REPORT.md` from an earlier run was
@@ -99,7 +97,6 @@ Phase 6 detail (from `git log`, backlog ticks are all still empty):
   session alive; ban list sorts by `membership.updated_at` while `docs/api.md` says by id; the writer test
   for "no name/topic/filename in private-channel audit entries" was missing at C3.
 - Rule bends: none recorded in my sources. I did not check the working tree against hard rules 1 to 8.
-- Ledger shows two `report` sessions early in the run ($0.38 total); a report existed before this one.
 
 ## 5. Spend per phase (ledger.tsv, USD)
 | Phase | Sessions | Cost |
@@ -113,9 +110,6 @@ Phase 6 detail (from `git log`, backlog ticks are all still empty):
 | 6 | 3 | 8.14 |
 | report sessions | 2 | 0.38 |
 | **Total** | 16 | **60.65** |
-
-The driver cap was $8.00 per session. Phase 1 is the most expensive; Phase 6 session 1 cost $5.23 and
-session 2 only $0.85 (2 turns).
 
 ## 6. Next three steps
 1. Look at the uncommitted C6 work. Run `./scripts/gate.sh`. Fix or commit it, then tick the cards.
