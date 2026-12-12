@@ -7,7 +7,7 @@ export const MAX_COGNITIVE_COMPLEXITY = 10;
 export const MAX_FUNCTION_LINES = 40;
 
 /** Server modules; the boundary rule lets each import the others only through `index`. */
-export const SERVER_MODULES = ['identity', 'audit'];
+export const SERVER_MODULES = ['identity', 'audit', 'servers', 'channels'];
 const DOMAIN_FORBIDDEN_PACKAGES = ['fastify', 'drizzle-orm', 'pg', 'openid-client'];
 
 const DOMAIN_FORBIDDEN_MESSAGE =
@@ -37,11 +37,11 @@ const importRule = ({ paths = [], patterns = [] }) => ({
 /** Architecture rules of docs/architecture.md section 3, as lint config for apps/server. */
 export const moduleBoundaryConfig = SERVER_MODULES.flatMap((module) => [
   {
-    files: [`**/modules/${module}/**/*.ts`],
+    files: [`**/src/modules/${module}/**/*.ts`],
     rules: importRule({ patterns: [otherModuleInternals(module)] }),
   },
   {
-    files: [`**/modules/${module}/domain/**/*.ts`],
+    files: [`**/src/modules/${module}/domain/**/*.ts`],
     rules: importRule({
       paths: domainRestrictions.paths,
       patterns: [...domainRestrictions.patterns, otherModuleInternals(module)],

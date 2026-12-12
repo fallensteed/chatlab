@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactElement, RefObject } from 'react';
+import type { ReactElement, RefObject } from 'react';
 
 export type MenuItem = Readonly<{ label: string; onSelect: () => void }>;
 
@@ -14,23 +14,31 @@ type MenuProps = Readonly<{
 const ITEM = '[role="menuitem"]';
 const KEY_STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 
-/** Focuses the first item on open and closes the menu when the pointer goes down outside it. */
-function useOpenMenu(
-  isOpen: boolean,
-  root: RefObject<HTMLElement | null>,
-  close: () => void,
-): void {
+type MenuParts = Readonly<{
+  root: RefObject<HTMLElement | null>;
+  trigger: RefObject<HTMLElement | null>;
+  close: () => void;
+}>;
+
+/** Focuses the first item on open; Escape, arrows and an outside pointer-down are handled while open. */
+function useOpenMenu(isOpen: boolean, parts: MenuParts): void {
+  const { root, trigger, close } = parts;
   useEffect(() => {
     if (!isOpen) return;
     root.current?.querySelector<HTMLElement>(ITEM)?.focus();
+    const onKey = (event: globalThis.KeyboardEvent): void => {
+      handleMenuKey(event, root.current, trigger.current, close);
+    };
+    document.addEventListener('keydown', onKey);
     const closeOnOutside = (event: MouseEvent): void => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) close();
     };
     document.addEventListener('mousedown', closeOnOutside);
     return () => {
+      document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', closeOnOutside);
     };
-  }, [isOpen, root, close]);
+  }, [isOpen, root, trigger, close]);
 }
 
 function moveFocus(root: HTMLElement | null, step: number): void {
@@ -64,7 +72,7 @@ function MenuTrigger({ ref, label, glyph, isOpen, onToggle }: MenuTriggerProps):
 }
 
 function handleMenuKey(
-  event: KeyboardEvent,
+  event: Pick<globalThis.KeyboardEvent, 'key' | 'preventDefault'>,
   root: HTMLElement | null,
   trigger: HTMLElement | null,
   close: () => void,
@@ -87,16 +95,10 @@ export function Menu({ label, glyph, items }: MenuProps): ReactElement {
   const close = useCallback(() => {
     setIsOpen(false);
   }, []);
-  useOpenMenu(isOpen, root, close);
+  useOpenMenu(isOpen, { root, trigger, close });
 
   return (
-    <div
-      className="menu"
-      ref={root}
-      onKeyDown={(event) => {
-        handleMenuKey(event, root.current, trigger.current, close);
-      }}
-    >
+    <div className="menu" ref={root}>
       <MenuTrigger
         ref={trigger}
         label={label}
