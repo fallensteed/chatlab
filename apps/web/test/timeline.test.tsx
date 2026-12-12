@@ -70,6 +70,7 @@ beforeEach(() => {
   vi.stubGlobal('WebSocket', FakeSocket);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   sockets.length = 0;
   cleanup();
   vi.unstubAllGlobals();
@@ -217,6 +218,41 @@ describe('timeline screen', () => {
     expect(screen.queryByText('before')).toBeNull();
     await waitFor(() => {
       expect(lastSocket().sent.some((s) => s.includes('"lastSeq":null'))).toBe(true);
+    });
+  });
+});
+
+describe('read state', () => {
+  it('sends the newest seq after 1 s in a focused tab, once', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    const { calls } = installApi({
+      [listKey]: () => page([message(4, OTHER, 'hello')]),
+      [`PUT /api/channels/${CHANNEL}/read-state`]: () =>
+        json(200, { lastReadSeq: 4, unreadCount: 0 }),
+    });
+    renderTimeline();
+    await screen.findByText('hello');
+    expect(calls.some((c) => c.key.startsWith('PUT'))).toBe(false);
+    await waitFor(
+      () => {
+        expect(calls.find((c) => c.key.startsWith('PUT'))?.body).toEqual({ lastReadSeq: 4 });
+      },
+      { timeout: 2500 },
+    );
+  });
+
+  it('does not send while the tab is not focused, and announces server read state', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const { calls } = installApi({ [listKey]: () => page([message(4, OTHER, 'hello')]) });
+    renderTimeline();
+    await screen.findByText('hello');
+    lastSocket().emit(
+      frame('readStateUpdated', 'user', { payload: { channelId: CHANNEL, lastReadSeq: 4 } }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(calls.some((c) => c.key.startsWith('PUT'))).toBe(false);
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
     });
   });
 });

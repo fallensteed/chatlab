@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { deleteMessage, editMessage, fetchMessages, sendMessage } from '../../api';
+import { useReadState } from './use-read-state';
+import { announceReadStateChanged } from '../../realtime/read-state-signal';
 import { startRealtimeClient } from '../../realtime/socket';
 import type { ConnectionStatus, RealtimeClient } from '../../realtime/socket';
 import {
@@ -72,6 +74,7 @@ function useLiveChannel(
       onEvent: (event) => {
         const live = stateRef.current;
         if (event.type === 'ready') subscribe(live.latest.current.lastSeq);
+        else if (event.type === 'readStateUpdated') announceReadStateChanged();
         else if (event.type === 'subscribeDenied') live.setView('cannotSee');
         else if (event.type === 'resyncRequired') {
           live.setTimeline(resetForResync);
@@ -114,6 +117,7 @@ export function useTimeline(channelId: string): TimelineHandle {
   const [attempt, setAttempt] = useState(0);
   const latest = useRef(timeline);
   latest.current = timeline;
+  useReadState(channelId, timeline.lastSeq, view === 'ready');
   useLiveChannel(channelId, { timeline, setTimeline, latest, setView }, setConnection, attempt);
 
   const send = useSender(channelId, setTimeline);

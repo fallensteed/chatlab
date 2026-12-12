@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { announceReadStateChanged } from '../src/realtime/read-state-signal';
 import { AppShell } from '../src/app-shell';
 import {
   defer,
@@ -511,5 +512,26 @@ describe('losing access', () => {
     installApi(base);
     await renderApp();
     expect(await screen.findByText('Choose a server to see its channels.')).toBeTruthy();
+  });
+});
+
+describe('live unread badges', () => {
+  it('refetches the channel list when read state changes elsewhere', async () => {
+    let unread = 3;
+    installApi({
+      ...base,
+      [`GET /api/servers/${SA}/channels`]: () =>
+        json(200, { items: [channel(cid(1), 'general', { unreadCount: unread })] }),
+    });
+    openAt(`/s/${SA}/c/${cid(1)}`);
+    await renderApp();
+    await screen.findByRole('link', { name: /3 unread/ });
+    unread = 0;
+    act(() => {
+      announceReadStateChanged();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: /3 unread/ })).toBeNull();
+    });
   });
 });

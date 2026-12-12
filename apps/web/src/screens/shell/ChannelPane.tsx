@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { Menu } from '../../components/Menu';
 import type { MenuItem } from '../../components/Menu';
 import { Skeleton } from '../../components/Skeleton';
+import { onReadStateChanged } from '../../realtime/read-state-signal';
 import { navigate, redirect } from '../../router';
 import { strings } from '../../strings';
 import { useLoad } from '../../use-load';
@@ -178,6 +179,7 @@ export function ChannelPane({
 }: ChannelPaneProps): ReactElement {
   const { state, reload } = useLoad(() => fetchChannels(server.id), `channels:${server.id}`);
   const [dialog, setDialog] = useState<PaneDialog>(null);
+  useEffect(() => onReadStateChanged(reload), [reload]);
   useOpenFirstChannel(server.id, state, shouldOpenFirstChannel && channelId === undefined);
   const close = (): void => {
     setDialog(null);
