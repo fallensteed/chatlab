@@ -33,7 +33,7 @@ Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tas
       `podman volume inspect` shows the volume under `/srv/local/chatlab-data/podman/storage`.
 - [x] P0-5 `scripts/gate.sh` exactly per the quality-gate skill (steps, log files, summary
       lines, final `GATE PASS` or `GATE FAIL`, exit code).
-- [ ] P0-6 `scripts/sonar.sh up|down|scan|report`: SonarQube Community Build on the ADR-007
+- [x] P0-6 `scripts/sonar.sh up|down|scan|report`: SonarQube Community Build on the ADR-007
       port. First start: replace the default admin password, create a token, store both in
       `.env.local`. Create project `chatlab`. Create a quality gate on overall code: coverage
       at least 95, duplicated lines at most 3%, reliability, security and maintainability

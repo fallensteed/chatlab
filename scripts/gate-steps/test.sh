@@ -6,12 +6,12 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 source scripts/env.sh
 LOG_DIR="${GATE_LOG_DIR:-logs/gate}"
 
-rm -f packages/*/coverage/coverage-summary.json  # never report stale numbers
+rm -f packages/*/coverage/coverage-summary.json apps/*/coverage/coverage-summary.json  # never report stale numbers
 status=0
 pnpm run test || status=$?
 
 summary=""
-for file in packages/*/coverage/coverage-summary.json; do
+for file in packages/*/coverage/coverage-summary.json apps/*/coverage/coverage-summary.json; do
   [[ -f "$file" ]] || continue
   name="$(basename "$(dirname "$(dirname "$file")")")"
   summary+="$(jq -r --arg name "$name" \
