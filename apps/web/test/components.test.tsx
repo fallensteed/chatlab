@@ -1,8 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../src/components/Button';
 import { ErrorState } from '../src/components/ErrorState';
 import { Skeleton } from '../src/components/Skeleton';
+import { useToast } from '../src/components/Toast';
 
 afterEach(cleanup);
 
@@ -29,5 +31,39 @@ describe('ErrorState', () => {
     expect(screen.getByRole('alert').textContent).toContain('Request id: req-9');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Toast', () => {
+  it('announces the message politely and disappears after six seconds', () => {
+    vi.useFakeTimers();
+    function Host(): ReactElement {
+      const { toast, showToast } = useToast();
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              showToast('Saved it');
+            }}
+          >
+            Go
+          </button>
+          {toast}
+        </>
+      );
+    }
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+    expect(screen.getByRole('status').textContent).toBe('Saved it');
+    act(() => {
+      vi.advanceTimersByTime(5900);
+    });
+    expect(screen.getByRole('status')).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+    vi.useRealTimers();
   });
 });

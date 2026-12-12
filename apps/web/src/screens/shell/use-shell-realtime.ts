@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { announceListsStale } from '../../realtime/lists-stale-signal';
+import { announceListsStale, announceMembersStale } from '../../realtime/lists-stale-signal';
 import { startRealtimeClient } from '../../realtime/socket';
 import type { RealtimeClient } from '../../realtime/socket';
-import { reactionTo } from '../../realtime/shell-events';
+import { isMemberEvent, reactionTo } from '../../realtime/shell-events';
 import { navigate } from '../../router';
 
 type ShellRealtimeInput = Readonly<{
@@ -35,6 +35,7 @@ export function useShellRealtime(input: ShellRealtimeInput): void {
       },
       onEvent: (event) => {
         if (event.type === 'ready') subscribeAll();
+        if (isMemberEvent(event, latest.current)) announceMembersStale();
         const reaction = reactionTo(event, latest.current);
         if (reaction === 'leave') navigate('/');
         else if (reaction === 'refresh') announceListsStale();

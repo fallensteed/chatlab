@@ -47,3 +47,16 @@ export function reactionTo(event: RealtimeEvent, context: ShellContext): ShellRe
   if (isOtherServerEvent) return 'ignore';
   return REFRESHING_TYPES.has(event.type) || event.scope === 'server' ? 'refresh' : 'ignore';
 }
+
+const MEMBER_TYPES: ReadonlySet<string> = new Set([
+  'memberJoined',
+  'memberLeft',
+  'memberRemoved',
+  'memberBanned',
+  'memberRoleChanged',
+]);
+
+/** True for events that change who is in a server or who is banned. */
+export function isMemberEvent(event: RealtimeEvent, context: ShellContext): boolean {
+  return MEMBER_TYPES.has(event.type) && event.serverId === context.serverId;
+}

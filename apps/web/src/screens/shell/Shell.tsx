@@ -56,6 +56,7 @@ function ServerMain({ userId, route, server, onServersChanged }: ServerMainProps
   if (route.kind === 'settings') {
     return (
       <SettingsScreen
+        userId={userId}
         server={server}
         onChanged={onServersChanged}
         onDeleted={() => {

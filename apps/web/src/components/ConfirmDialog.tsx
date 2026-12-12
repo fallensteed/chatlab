@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SyntheticEvent, ReactElement } from 'react';
+import type { SyntheticEvent, ReactElement, ReactNode } from 'react';
 import { FormActions } from './FormActions';
 import { Dialog } from './Dialog';
 import { TextField } from './TextField';
@@ -14,6 +14,8 @@ type ConfirmDialogProps = Readonly<{
   errorText: string | null;
   onConfirm: () => void;
   onClose: () => void;
+  /** Extra fields shown under the message, such as a ban reason. */
+  children?: ReactNode;
 }>;
 
 /** Destructive confirmation naming the object; the danger button sits on the right. */
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   errorText,
   onConfirm,
   onClose,
+  children,
 }: ConfirmDialogProps): ReactElement {
   const [typed, setTyped] = useState('');
   const isConfirmed = typedConfirmation === undefined || typed === typedConfirmation.text;
@@ -39,6 +42,7 @@ export function ConfirmDialog({
     <Dialog title={title} onClose={onClose}>
       <form className="form" onSubmit={submit}>
         <p>{message}</p>
+        {children}
         {typedConfirmation === undefined ? null : (
           <TextField label={typedConfirmation.label} value={typed} onChange={setTyped} />
         )}

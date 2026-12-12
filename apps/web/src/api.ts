@@ -5,6 +5,9 @@ import {
   inviteAcceptResponseSchema,
   inviteCreateResponseSchema,
   meReadResponseSchema,
+  memberListBannedResponseSchema,
+  memberListResponseSchema,
+  memberUpdateRoleResponseSchema,
   messageEditResponseSchema,
   messageListResponseSchema,
   messageSendResponseSchema,
@@ -25,6 +28,9 @@ import type {
   InviteAcceptResponse,
   InviteCreateResponse,
   MeReadResponse,
+  MemberListBannedResponse,
+  MemberListResponse,
+  MemberRole,
   MessageListResponse,
   MessageSendRequest,
   ServerCreateRequest,
@@ -110,6 +116,8 @@ async function callApi<Data>(
 }
 
 const serverPath = (serverId: string): string => `/api/servers/${encodeURIComponent(serverId)}`;
+const cursorQuery = (cursor: string | null): string =>
+  cursor === null ? '' : `?cursor=${encodeURIComponent(cursor)}`;
 
 /** Every server the caller belongs to, following the page cursors to the end. */
 export async function fetchServers(): Promise<ApiResult<ServerListResponse['items']>> {
@@ -164,6 +172,59 @@ export function deleteServer(serverId: string): Promise<ApiResult<undefined>> {
   return callApi('DELETE', serverPath(serverId), noContent);
 }
 
+const memberPath = (serverId: string, userId: string): string =>
+  `${serverPath(serverId)}/members/${encodeURIComponent(userId)}`;
+const banPath = (serverId: string, userId: string): string =>
+  `${serverPath(serverId)}/bans/${encodeURIComponent(userId)}`;
+
+/** One page of a server's members; `cursor` continues an earlier page. */
+export function fetchMembers(
+  serverId: string,
+  cursor: string | null,
+): Promise<ApiResult<MemberListResponse>> {
+  return callApi(
+    'GET',
+    `${serverPath(serverId)}/members${cursorQuery(cursor)}`,
+    memberListResponseSchema,
+  );
+}
+
+/** One page of a server's banned people; `cursor` continues an earlier page. */
+export function fetchBans(
+  serverId: string,
+  cursor: string | null,
+): Promise<ApiResult<MemberListBannedResponse>> {
+  return callApi(
+    'GET',
+    `${serverPath(serverId)}/bans${cursorQuery(cursor)}`,
+    memberListBannedResponseSchema,
+  );
+}
+
+/** Gives a member another role. */
+export function changeMemberRole(serverId: string, userId: string, role: MemberRole) {
+  return callApi('PATCH', memberPath(serverId, userId), memberUpdateRoleResponseSchema, { role });
+}
+
+/** Removes a member; they may join again. */
+export function removeMember(serverId: string, userId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', memberPath(serverId, userId), noContent);
+}
+
+/** Bans a member; an empty reason is left out. */
+export function banMember(
+  serverId: string,
+  userId: string,
+  reason: string,
+): Promise<ApiResult<undefined>> {
+  return callApi('PUT', banPath(serverId, userId), noContent, reason === '' ? {} : { reason });
+}
+
+/** Lifts a ban; the person may join again. */
+export function unbanMember(serverId: string, userId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', banPath(serverId, userId), noContent);
+}
+
 /** The channels the caller can see, in the server's order. */
 export function fetchChannels(serverId: string): Promise<ApiResult<ChannelListResponse>> {
   return callApi('GET', `${serverPath(serverId)}/channels`, channelListResponseSchema);
@@ -184,8 +245,11 @@ export function fetchMessages(
   channelId: string,
   cursor: string | null,
 ): Promise<ApiResult<MessageListResponse>> {
-  const query = cursor === null ? '' : `?cursor=${encodeURIComponent(cursor)}`;
-  return callApi('GET', `${channelPath(channelId)}/messages${query}`, messageListResponseSchema);
+  return callApi(
+    'GET',
+    `${channelPath(channelId)}/messages${cursorQuery(cursor)}`,
+    messageListResponseSchema,
+  );
 }
 
 /** Sends a message; repeating a `clientKey` is safe. */

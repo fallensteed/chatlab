@@ -125,7 +125,7 @@ Reference: docs/api.md#app-administration, docs/workflows.md#session-module-iden
 Out of scope: web (P6-C7), the purge job.
 - [x] done
 
-### P6-C5 Web server settings: tabs, Members and Bans (P6-5)
+### P6-C5 Web server settings: tabs, Members and Bans (P6-5) [x]
 Worker: frontend-designer
 Files: apps/web/src/components/Tabs.tsx, components/DataTable.tsx (paged table with skeleton, empty, error),
 apps/web/src/screens/settings/*.tsx, apps/web/src/api.ts, strings.ts, their tests
@@ -144,7 +144,7 @@ Tests first:
 - loading, empty and error states render for Members and Bans; Retry refetches
 Reference: .claude/skills/ui-system, docs/ui-system.md, docs/screens.md#5
 Out of scope: Channels, Invites, Activity (P6-C6).
-- [ ] done
+- [x] done
 
 ### P6-C6 Web server settings: Channels, Invites and Activity (P6-5)
 Worker: frontend-designer

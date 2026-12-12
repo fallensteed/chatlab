@@ -3,6 +3,7 @@ import type { SyntheticEvent, ReactElement } from 'react';
 import { deleteServer, updateServer } from '../../api';
 import type { ServerSummary } from '../../api';
 import { Button } from '../../components/Button';
+import { Tabs } from '../../components/Tabs';
 import { FormActions } from '../../components/FormActions';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { NoPermission } from '../../components/NoPermission';
@@ -12,9 +13,12 @@ import { useSubmit } from '../../use-submit';
 import { canManageServer } from '../shell/roles';
 import { serverVisibilityOptions } from '../servers/visibility';
 import { serverStrings } from '../servers/strings';
-import { settingsStrings } from './strings';
+import { BansTab } from './BansTab';
+import { MembersTab } from './MembersTab';
+import { memberStrings, settingsStrings } from './strings';
 
 type SettingsScreenProps = Readonly<{
+  userId: string;
   server: ServerSummary;
   onChanged: () => void;
   onDeleted: () => void;
@@ -99,21 +103,50 @@ function DeleteSection({
   );
 }
 
-/** General settings for owners and admins; anyone else sees NoPermission. */
-export function SettingsScreen({
+type TabId = 'general' | 'members' | 'bans';
+
+const TABS: readonly Readonly<{ id: TabId; label: string }>[] = [
+  { id: 'general', label: settingsStrings.general },
+  { id: 'members', label: memberStrings.members },
+  { id: 'bans', label: memberStrings.bans },
+];
+
+function GeneralTab({
   server,
   onChanged,
   onDeleted,
-}: SettingsScreenProps): ReactElement {
-  if (!canManageServer(server.myRole)) {
+}: Omit<SettingsScreenProps, 'userId'>): ReactElement {
+  return (
+    <>
+      <GeneralForm key={server.id} server={server} onChanged={onChanged} />
+      {server.myRole === 'owner' ? <DeleteSection server={server} onDeleted={onDeleted} /> : null}
+    </>
+  );
+}
+
+function TabContent({
+  tab,
+  ...props
+}: SettingsScreenProps & Readonly<{ tab: TabId }>): ReactElement {
+  if (tab === 'members') {
+    return <MembersTab server={props.server} userId={props.userId} onLeft={props.onDeleted} />;
+  }
+  if (tab === 'bans') return <BansTab serverId={props.server.id} />;
+  return <GeneralTab {...props} />;
+}
+
+/** Server settings in tabs for owners and admins; anyone else sees NoPermission. */
+export function SettingsScreen(props: SettingsScreenProps): ReactElement {
+  const [tab, setTab] = useState<TabId>('general');
+  if (!canManageServer(props.server.myRole)) {
     return <NoPermission message={settingsStrings.noPermission} />;
   }
   return (
     <section aria-labelledby="settings-heading">
       <h2 id="settings-heading">{settingsStrings.title}</h2>
-      <h3>{settingsStrings.general}</h3>
-      <GeneralForm key={server.id} server={server} onChanged={onChanged} />
-      {server.myRole === 'owner' ? <DeleteSection server={server} onDeleted={onDeleted} /> : null}
+      <Tabs label={memberStrings.tabsLabel} tabs={TABS} selectedId={tab} onSelect={setTab}>
+        <TabContent {...props} tab={tab} />
+      </Tabs>
     </section>
   );
 }

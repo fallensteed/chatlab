@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RealtimeEvent } from '@chatlab/contracts';
 import { AppShell } from '../src/app-shell';
-import { reactionTo } from '../src/realtime/shell-events';
+import { isMemberEvent, reactionTo } from '../src/realtime/shell-events';
 import { TimelineScreen } from '../src/screens/timeline/TimelineScreen';
 import {
   channel,
@@ -36,6 +36,14 @@ const event = (type: string, scope: string, serverId: string | null, extra: obje
     ...extra,
   }) as unknown as RealtimeEvent;
 const context = { userId: ME.id, serverId: SA, channelId: cid(1) };
+
+describe('isMemberEvent', () => {
+  it('is true for member events of the open server only', () => {
+    expect(isMemberEvent(event('memberBanned', 'server', SA), context)).toBe(true);
+    expect(isMemberEvent(event('memberBanned', 'server', SB), context)).toBe(false);
+    expect(isMemberEvent(event('channelCreated', 'server', SA), context)).toBe(false);
+  });
+});
 
 describe('reactionTo', () => {
   it('refreshes on lists events, ignores other servers and unrelated frames', () => {

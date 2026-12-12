@@ -15,6 +15,8 @@ export const strings = {
   close: 'Close',
   privateChannel: 'Private channel',
   noPermissionTitle: 'No permission',
+  loadMore: 'Load more',
+  loadMoreFailed: 'Could not load more. Try again.',
 } as const;
 
 const errorMessages: Record<ErrorCode, string> = {
