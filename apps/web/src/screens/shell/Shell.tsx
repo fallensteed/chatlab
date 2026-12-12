@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { fetchServers } from '../../api';
 import type { ServerSummary } from '../../api';
@@ -8,11 +8,13 @@ import { navigate, useRoute } from '../../router';
 import type { Route } from '../../router';
 import { strings } from '../../strings';
 import { useLoad } from '../../use-load';
+import type { Loaded } from '../../use-load';
 import { CreateServerDialog } from '../servers/CreateServerDialog';
 import { DirectoryDialog } from '../servers/DirectoryDialog';
 import { JoinInviteDialog } from '../servers/JoinInviteDialog';
 import { serverStrings } from '../servers/strings';
 import { SettingsScreen } from '../settings/SettingsScreen';
+import { onListsStale } from '../../realtime/lists-stale-signal';
 import { TimelineScreen } from '../timeline/TimelineScreen';
 import { ChannelPane } from './ChannelPane';
 import { ServerRail } from './ServerRail';
@@ -176,12 +178,18 @@ function LostAccess(): ReactElement {
 }
 
 type ChannelColumnProps = Readonly<{
+  userId: string;
   route: Route;
   server: ServerSummary | undefined;
   onServersChanged: () => void;
 }>;
 
-function ChannelColumn({ route, server, onServersChanged }: ChannelColumnProps): ReactElement {
+function ChannelColumn({
+  userId,
+  route,
+  server,
+  onServersChanged,
+}: ChannelColumnProps): ReactElement {
   if (server === undefined) {
     return (
       <nav aria-label={strings.channelsNav} className="shell-channels">
@@ -192,6 +200,7 @@ function ChannelColumn({ route, server, onServersChanged }: ChannelColumnProps):
   return (
     <ChannelPane
       key={server.id}
+      userId={userId}
       server={server}
       channelId={route.kind === 'server' ? route.channelId : undefined}
       shouldOpenFirstChannel={route.kind === 'server'}
@@ -203,10 +212,18 @@ function ChannelColumn({ route, server, onServersChanged }: ChannelColumnProps):
   );
 }
 
+/** The caller's servers, reloaded whenever the realtime socket says lists are stale. */
+function useServers(): { state: Loaded<readonly ServerSummary[]>; reload: () => void } {
+  const servers = useLoad(fetchServers, 'servers');
+  useEffect(() => onListsStale(servers.reload), [servers.reload]);
+  return servers;
+}
+
 /** The signed-in frame: header, server rail, channel list and the main region. */
 export function Shell(props: ShellProps): ReactElement {
   const route = useRoute();
-  const servers = useLoad(fetchServers, 'servers');
+  const servers = useServers();
+  const reload = servers.reload;
   const [addAction, setAddAction] = useState<AddServerAction | null>(null);
   const serverId = selectedServerId(route);
   const list = servers.state.status === 'ready' ? servers.state.data : undefined;
@@ -221,7 +238,12 @@ export function Shell(props: ShellProps): ReactElement {
         onAdd={setAddAction}
         onRetry={servers.reload}
       />
-      <ChannelColumn route={route} server={server} onServersChanged={servers.reload} />
+      <ChannelColumn
+        userId={props.userId}
+        route={route}
+        server={server}
+        onServersChanged={reload}
+      />
       <main className="shell-main">
         <MainContent
           userId={props.userId}

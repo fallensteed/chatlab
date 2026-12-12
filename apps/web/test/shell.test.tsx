@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announceReadStateChanged } from '../src/realtime/read-state-signal';
+import { announceListsStale } from '../src/realtime/lists-stale-signal';
 import { AppShell } from '../src/app-shell';
 import {
   defer,
@@ -528,7 +528,7 @@ describe('live unread badges', () => {
     await screen.findByRole('link', { name: /3 unread/ });
     unread = 0;
     act(() => {
-      announceReadStateChanged();
+      announceListsStale();
     });
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: /3 unread/ })).toBeNull();

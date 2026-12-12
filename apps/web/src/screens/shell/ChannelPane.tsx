@@ -7,7 +7,8 @@ import { ErrorState } from '../../components/ErrorState';
 import { Menu } from '../../components/Menu';
 import type { MenuItem } from '../../components/Menu';
 import { Skeleton } from '../../components/Skeleton';
-import { onReadStateChanged } from '../../realtime/read-state-signal';
+import { onListsStale } from '../../realtime/lists-stale-signal';
+import { useShellRealtime } from './use-shell-realtime';
 import { navigate, redirect } from '../../router';
 import { strings } from '../../strings';
 import { useLoad } from '../../use-load';
@@ -25,6 +26,7 @@ type PaneDialog = 'addChannel' | 'invite' | 'leave' | null;
 
 type ChannelPaneProps = Readonly<{
   server: ServerSummary;
+  userId: string;
   channelId: string | undefined;
   /** True on the server route, where no channel in the address means "open the first one". */
   shouldOpenFirstChannel: boolean;
@@ -173,13 +175,16 @@ function ChannelHeader({ server, onOpen }: ChannelHeaderProps): ReactElement {
 /** The channel list of one server with its header menu, loading, empty and error states. */
 export function ChannelPane({
   server,
+  userId,
   channelId,
   shouldOpenFirstChannel,
   onLeft,
 }: ChannelPaneProps): ReactElement {
   const { state, reload } = useLoad(() => fetchChannels(server.id), `channels:${server.id}`);
   const [dialog, setDialog] = useState<PaneDialog>(null);
-  useEffect(() => onReadStateChanged(reload), [reload]);
+  useEffect(() => onListsStale(reload), [reload]);
+  const channelIds = state.status === 'ready' ? state.data.items.map((item) => item.id) : [];
+  useShellRealtime({ userId, serverId: server.id, channelId, channelIds });
   useOpenFirstChannel(server.id, state, shouldOpenFirstChannel && channelId === undefined);
   const close = (): void => {
     setDialog(null);

@@ -348,6 +348,8 @@ body {
 }
 .timeline ul {
   display: grid;
+  max-height: 60vh;
+  overflow-y: auto;
   gap: var(--space-2);
   margin: 0;
   padding: 0;

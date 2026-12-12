@@ -138,5 +138,8 @@ reveal which. Offline: `ConnectionBanner` and a disabled composer with a reason.
 - The timeline is `role="log"` with `aria-live="polite"`; new messages never move focus.
   Scroll sticks to the bottom only when the reader is already there; otherwise a "New
   messages" button appears.
+- One shell-level socket subscribes to every readable channel so unread badges rise
+  everywhere; server events refetch the server and channel lists, and losing the open
+  server or channel navigates to `/`.
 - Text for each screen lives in one `strings.ts` beside it, ready for translation.
 - No third-party fonts, scripts or analytics.

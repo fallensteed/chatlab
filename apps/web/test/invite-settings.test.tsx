@@ -43,7 +43,9 @@ describe('invite page', () => {
     openAt('/invite#code=abc-123');
     render(<AppShell />);
     await screen.findByRole('heading', { name: 'Join this server?' });
-    expect(window.location.hash).toBe('');
+    await waitFor(() => {
+      expect(window.location.hash).toBe('');
+    });
     expect(window.location.pathname).toBe('/invite');
     fireEvent.click(screen.getByRole('button', { name: 'Join server' }));
     await waitFor(() => {

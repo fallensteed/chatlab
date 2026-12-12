@@ -176,6 +176,42 @@ function Composer({ handle }: Readonly<{ handle: TimelineHandle }>): ReactElemen
   );
 }
 
+type MessageListProps = Readonly<{
+  handle: TimelineHandle;
+  userId: string;
+  isModerator: boolean;
+}>;
+
+function MessageList({ handle, userId, isModerator }: MessageListProps): ReactElement {
+  return (
+    <ul
+      aria-live="polite"
+      aria-label={text.region}
+      onScroll={(event) => {
+        if (event.currentTarget.scrollTop === 0) handle.loadOlder();
+      }}
+    >
+      {visibleMessages(handle.timeline).map((message) => (
+        <MessageRow
+          key={message.id}
+          message={message}
+          isAuthor={message.author.id === userId}
+          canDelete={message.author.id === userId || isModerator}
+          onEdit={(body) => {
+            handle.edit(message.id, body);
+          }}
+          onDelete={() => {
+            handle.remove(message.id);
+          }}
+        />
+      ))}
+      {handle.timeline.pending.map((entry) => (
+        <PendingRow key={entry.clientKey} entry={entry} handle={handle} />
+      ))}
+    </ul>
+  );
+}
+
 /** The message list and composer of one open channel. */
 export function TimelineScreen({ channelId, userId, role }: TimelineScreenProps): ReactElement {
   const handle = useTimeline(channelId);
@@ -184,8 +220,8 @@ export function TimelineScreen({ channelId, userId, role }: TimelineScreenProps)
   if (handle.view === 'error') {
     return <ErrorState message={text.loadFailed} onRetry={handle.reload} />;
   }
-  const messages = visibleMessages(handle.timeline);
-  const isEmpty = messages.length === 0 && handle.timeline.pending.length === 0;
+  const isEmpty =
+    visibleMessages(handle.timeline).length === 0 && handle.timeline.pending.length === 0;
   const isModerator = MODERATOR_ROLES.includes(role);
   return (
     <section className="timeline" aria-label={text.region}>
@@ -194,25 +230,7 @@ export function TimelineScreen({ channelId, userId, role }: TimelineScreenProps)
         <Button onClick={handle.loadOlder}>{text.loadOlder}</Button>
       )}
       {isEmpty ? <p>{text.empty}</p> : null}
-      <ul aria-live="polite" aria-label={text.region}>
-        {messages.map((message) => (
-          <MessageRow
-            key={message.id}
-            message={message}
-            isAuthor={message.author.id === userId}
-            canDelete={message.author.id === userId || isModerator}
-            onEdit={(body) => {
-              handle.edit(message.id, body);
-            }}
-            onDelete={() => {
-              handle.remove(message.id);
-            }}
-          />
-        ))}
-        {handle.timeline.pending.map((entry) => (
-          <PendingRow key={entry.clientKey} entry={entry} handle={handle} />
-        ))}
-      </ul>
+      <MessageList handle={handle} userId={userId} isModerator={isModerator} />
       <Composer handle={handle} />
     </section>
   );
