@@ -22,9 +22,9 @@ export interface Answer {
 
 export type MemberRole = 'owner' | 'admin' | 'moderator' | 'member';
 
-/** The wired app (servers, channels, identity) on the test database, with sign-in helpers. */
-export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
-  const identity = createIdentity(db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+type Identity = ReturnType<typeof createIdentity>;
+
+async function wiredApp(db: Database, identity: Identity, hook?: MembershipEndedHook) {
   const options = { requireSession: identity.requireSession, sessionOf: identity.sessionOf };
   const channels = createChannels(db, { ...options, channelWriteRateLimitPerMinute: 500 });
   const servers = createServers(db, {
@@ -39,8 +39,12 @@ export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
       channels.registerRoutes(instance);
     },
   });
+  return app;
+}
+
+function signInAs(identity: Identity) {
   const tokens = new Map<string, string>();
-  async function signIn(name: string): Promise<string> {
+  return async (name: string): Promise<string> => {
     const known = tokens.get(name);
     if (known) return known;
     const result = await identity.signInUser({
@@ -53,8 +57,11 @@ export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
     if (!result.ok) throw new Error('sign-in failed');
     tokens.set(name, result.token);
     return result.token;
-  }
-  async function call(who: string, method: string, url: string, payload?: object): Promise<Answer> {
+  };
+}
+
+function caller(app: FastifyInstance, signIn: (name: string) => Promise<string>) {
+  return async (who: string, method: string, url: string, payload?: object): Promise<Answer> => {
     const response = await app.inject({
       method: method as 'GET',
       url,
@@ -65,7 +72,17 @@ export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
       status: response.statusCode,
       body: response.body ? (JSON.parse(response.body) as Record<string, unknown>) : null,
     };
-  }
+  };
+}
+
+const idOf = (answer: Answer): string => String(answer.body?.['id']);
+
+/** The wired app (servers, channels, identity) on the test database, with sign-in helpers. */
+export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
+  const identity = createIdentity(db, { appAdmin: { subjects: [] }, oidc: unusedOidc });
+  const app = await wiredApp(db, identity, hook);
+  const signIn = signInAs(identity);
+  const call = caller(app, signIn);
   async function userId(name: string): Promise<string> {
     await signIn(name);
     const [user] = await db.select().from(appUser).where(eq(appUser.displayName, name));
@@ -77,8 +94,6 @@ export async function wiredWorld(db: Database, hook?: MembershipEndedHook) {
       .set({ role })
       .where(and(eq(membership.serverId, serverId), eq(membership.userId, await userId(name))));
   }
-  const idOf = (answer: Answer): string => String(answer.body?.['id']);
-
   /** A server owned by `owner`; one member per role (named `<role>-<server>`), all joined. */
   async function serverWithFourRoles(name: string, visibility: 'public' | 'invite_only') {
     const owner = `owner-${name}`;

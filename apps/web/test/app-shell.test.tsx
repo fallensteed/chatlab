@@ -7,6 +7,7 @@ const ME = {
   displayName: 'Alice Example',
   isAppAdmin: false,
 };
+const NO_SERVERS = { items: [], nextCursor: null };
 const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const errorBody = (code: string) => ({ error: { code, message: 'x', requestId: 'req-1' } });
@@ -53,7 +54,7 @@ describe('AppShell signed in', () => {
   });
 
   it('signs out through the logout route and shows the sign-in screen with the reason', async () => {
-    answer(json(200, ME), new Response(null, { status: 204 }));
+    answer(json(200, ME), json(200, NO_SERVERS), new Response(null, { status: 204 }));
     render(<AppShell />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     await screen.findByText('Your session ended');
@@ -66,7 +67,7 @@ describe('AppShell signed in', () => {
     ['a failed answer', json(500, errorBody('INTERNAL'))],
     ['a network failure', new Error('offline')],
   ])('stays signed in and says so after %s on sign out', async (_name, failure) => {
-    answer(json(200, ME), failure);
+    answer(json(200, ME), json(200, NO_SERVERS), failure);
     render(<AppShell />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     await screen.findByText('Sign-out did not complete. Try again.');

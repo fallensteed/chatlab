@@ -217,7 +217,7 @@ docs/permissions.md#guards
 Out of scope: channelMemberAdded/Removed events and closing subscriptions (Phase 4); web panel (P6-5).
 - [ ] done
 
-### [ ] P3-C7 Web: server rail, create and join, invite accept, channel list, basic settings (P3-7)
+### [x] P3-C7 Web: server rail, create and join, invite accept, channel list, basic settings (P3-7)
 Worker: frontend-designer
 Files: apps/web/src/screens/{shell,servers,invite,settings}/*, apps/web/src/components/*, apps/web/src/api.ts,
 apps/web/src/router.ts, apps/web/src/app-shell.tsx, matching tests

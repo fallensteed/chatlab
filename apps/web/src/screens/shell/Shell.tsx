@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import type { ReactElement } from 'react';
+import { fetchServers } from '../../api';
+import type { ServerSummary } from '../../api';
+import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import { navigate, useRoute } from '../../router';
+import type { Route } from '../../router';
+import { strings } from '../../strings';
+import { useLoad } from '../../use-load';
+import { CreateServerDialog } from '../servers/CreateServerDialog';
+import { DirectoryDialog } from '../servers/DirectoryDialog';
+import { JoinInviteDialog } from '../servers/JoinInviteDialog';
+import { serverStrings } from '../servers/strings';
+import { SettingsScreen } from '../settings/SettingsScreen';
+import { ChannelPane } from './ChannelPane';
+import { ServerRail } from './ServerRail';
+import type { AddServerAction } from './ServerRail';
+import { shellStrings } from './strings';
+
+type ShellProps = Readonly<{
+  displayName: string;
+  signOutFailed: boolean;
+  onSignOut: () => void;
+}>;
+
+const serverPath = (serverId: string): string => `/s/${encodeURIComponent(serverId)}`;
+
+function selectedServerId(route: Route): string | undefined {
+  return route.kind === 'server' || route.kind === 'settings' ? route.serverId : undefined;
+}
+
+type ServerRoute = Extract<Route, { kind: 'server' | 'settings' }>;
+
+type ServerMainProps = Readonly<{
+  route: ServerRoute;
+  server: ServerSummary;
+  onServersChanged: () => void;
+}>;
+
+type MainProps = Readonly<{
+  route: Route;
+  server: ServerSummary | undefined;
+  list: readonly ServerSummary[] | undefined;
+  onAdd: (action: AddServerAction) => void;
+  onServersChanged: () => void;
+}>;
+
+function ServerMain({ route, server, onServersChanged }: ServerMainProps): ReactElement {
+  if (route.kind === 'settings') {
+    return (
+      <SettingsScreen
+        server={server}
+        onChanged={onServersChanged}
+        onDeleted={() => {
+          onServersChanged();
+          navigate('/');
+        }}
+      />
+    );
+  }
+  const isChannelOpen = route.channelId !== undefined;
+  return <p>{isChannelOpen ? strings.timelineSoon : strings.noChannelSelected}</p>;
+}
+
+function MainContent({ route, server, list, onAdd, onServersChanged }: MainProps): ReactElement {
+  if (server !== undefined && (route.kind === 'server' || route.kind === 'settings')) {
+    return <ServerMain route={route} server={server} onServersChanged={onServersChanged} />;
+  }
+  if (list !== undefined && selectedServerId(route) !== undefined) return <LostAccess />;
+  if (list?.length !== 0) return <p>{strings.noChannelSelected}</p>;
+  return (
+    <EmptyState
+      message={serverStrings.noServers}
+      actions={[
+        {
+          label: serverStrings.createServer,
+          onClick: () => {
+            onAdd('create');
+          },
+        },
+        {
+          label: serverStrings.browseDirectory,
+          onClick: () => {
+            onAdd('directory');
+          },
+        },
+      ]}
+    />
+  );
+}
+
+type DialogsProps = Readonly<{
+  action: AddServerAction | null;
+  onServersChanged: () => void;
+  onClose: () => void;
+}>;
+
+function AddServerDialogs({
+  action,
+  onServersChanged,
+  onClose,
+}: DialogsProps): ReactElement | null {
+  const onJoined = (serverId: string): void => {
+    onClose();
+    onServersChanged();
+    navigate(serverPath(serverId));
+  };
+  if (action === 'create') {
+    return (
+      <CreateServerDialog
+        onCreated={(server) => {
+          onJoined(server.id);
+        }}
+        onClose={onClose}
+      />
+    );
+  }
+  if (action === 'directory') return <DirectoryDialog onJoined={onJoined} onClose={onClose} />;
+  if (action === 'join') return <JoinInviteDialog onJoined={onJoined} onClose={onClose} />;
+  return null;
+}
+
+function ShellHeader({ displayName, signOutFailed, onSignOut }: ShellProps): ReactElement {
+  return (
+    <header className="shell-header">
+      <h1>{strings.productName}</h1>
+      <span>{displayName}</span>
+      <Button variant="quiet" onClick={onSignOut}>
+        {strings.signOut}
+      </Button>
+      {signOutFailed ? <p role="alert">{strings.signOutFailed}</p> : null}
+    </header>
+  );
+}
+
+function LostAccess(): ReactElement {
+  return (
+    <EmptyState
+      message={shellStrings.noAccess}
+      actions={[
+        {
+          label: shellStrings.backToServers,
+          onClick: () => {
+            navigate('/');
+          },
+        },
+      ]}
+    />
+  );
+}
+
+type ChannelColumnProps = Readonly<{
+  route: Route;
+  server: ServerSummary | undefined;
+  onServersChanged: () => void;
+}>;
+
+function ChannelColumn({ route, server, onServersChanged }: ChannelColumnProps): ReactElement {
+  if (server === undefined) {
+    return (
+      <nav aria-label={strings.channelsNav} className="shell-channels">
+        <p>{shellStrings.chooseServer}</p>
+      </nav>
+    );
+  }
+  return (
+    <ChannelPane
+      key={server.id}
+      server={server}
+      channelId={route.kind === 'server' ? route.channelId : undefined}
+      shouldOpenFirstChannel={route.kind === 'server'}
+      onLeft={() => {
+        onServersChanged();
+        navigate('/');
+      }}
+    />
+  );
+}
+
+/** The signed-in frame: header, server rail, channel list and the main region. */
+export function Shell(props: ShellProps): ReactElement {
+  const route = useRoute();
+  const servers = useLoad(fetchServers, 'servers');
+  const [addAction, setAddAction] = useState<AddServerAction | null>(null);
+  const serverId = selectedServerId(route);
+  const list = servers.state.status === 'ready' ? servers.state.data : undefined;
+  const server = list?.find((candidate) => candidate.id === serverId);
+
+  return (
+    <div className="shell">
+      <ShellHeader {...props} />
+      <ServerRail
+        servers={servers.state}
+        selectedId={serverId}
+        onAdd={setAddAction}
+        onRetry={servers.reload}
+      />
+      <ChannelColumn route={route} server={server} onServersChanged={servers.reload} />
+      <main className="shell-main">
+        <MainContent
+          route={route}
+          server={server}
+          list={list}
+          onAdd={setAddAction}
+          onServersChanged={servers.reload}
+        />
+      </main>
+      <AddServerDialogs
+        action={addAction}
+        onServersChanged={servers.reload}
+        onClose={() => {
+          setAddAction(null);
+        }}
+      />
+    </div>
+  );
+}

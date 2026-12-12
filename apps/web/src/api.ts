@@ -1,5 +1,28 @@
-import { errorResponseSchema, meReadResponseSchema } from '@chatlab/contracts';
-import type { MeReadResponse } from '@chatlab/contracts';
+import {
+  channelCreateResponseSchema,
+  channelListResponseSchema,
+  errorResponseSchema,
+  inviteAcceptResponseSchema,
+  inviteCreateResponseSchema,
+  meReadResponseSchema,
+  serverCreateResponseSchema,
+  serverDirectoryResponseSchema,
+  serverJoinResponseSchema,
+  serverListResponseSchema,
+  serverUpdateResponseSchema,
+} from '@chatlab/contracts';
+import type {
+  ChannelCreateRequest,
+  ChannelListResponse,
+  ErrorCode,
+  InviteAcceptResponse,
+  InviteCreateResponse,
+  MeReadResponse,
+  ServerCreateRequest,
+  ServerDirectoryResponse,
+  ServerListResponse,
+  ServerUpdateRequest,
+} from '@chatlab/contracts';
 
 export type MeResult =
   | { kind: 'signedIn'; me: MeReadResponse }
@@ -38,3 +61,108 @@ export async function signOut(): Promise<boolean> {
     return false;
   }
 }
+
+export type ApiResult<Data> =
+  { ok: true; data: Data } | { ok: false; code: ErrorCode; requestId?: string | undefined };
+
+type Parser<Data> = Readonly<{ parse: (input: unknown) => Data }>;
+
+const HTTP_NO_CONTENT = 204;
+const noContent: Parser<undefined> = { parse: () => undefined };
+
+async function failureOf(response: Response): Promise<ApiResult<never>> {
+  const parsed = errorResponseSchema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) return { ok: false, code: 'UNAVAILABLE' };
+  return { ok: false, code: parsed.data.error.code, requestId: parsed.data.error.requestId };
+}
+
+/** Calls a JSON route and validates the answer; never throws, a network failure is `UNAVAILABLE`. */
+async function callApi<Data>(
+  method: string,
+  path: string,
+  parser: Parser<Data>,
+  body?: unknown,
+): Promise<ApiResult<Data>> {
+  try {
+    const response = await fetch(path, {
+      method,
+      ...(body === undefined
+        ? {}
+        : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+    if (!response.ok) return await failureOf(response);
+    const payload: unknown =
+      response.status === HTTP_NO_CONTENT ? undefined : await response.json();
+    return { ok: true, data: parser.parse(payload) };
+  } catch {
+    return { ok: false, code: 'UNAVAILABLE' };
+  }
+}
+
+const serverPath = (serverId: string): string => `/api/servers/${encodeURIComponent(serverId)}`;
+
+/** Every server the caller belongs to, following the page cursors to the end. */
+export async function fetchServers(): Promise<ApiResult<ServerListResponse['items']>> {
+  const items: ServerListResponse['items'] = [];
+  let query = '';
+  for (;;) {
+    const page = await callApi('GET', `/api/servers${query}`, serverListResponseSchema);
+    if (!page.ok) return page;
+    items.push(...page.data.items);
+    if (page.data.nextCursor === null) return { ok: true, data: items };
+    query = `?cursor=${encodeURIComponent(page.data.nextCursor)}`;
+  }
+}
+
+/** The first page of the public directory. */
+export function fetchDirectory(): Promise<ApiResult<ServerDirectoryResponse>> {
+  return callApi('GET', '/api/directory', serverDirectoryResponseSchema);
+}
+
+/** Creates a server; the caller becomes its owner. */
+export function createServer(request: ServerCreateRequest) {
+  return callApi('POST', '/api/servers', serverCreateResponseSchema, request);
+}
+
+/** Joins a public server from the directory. */
+export function joinServer(serverId: string) {
+  return callApi('POST', `${serverPath(serverId)}/join`, serverJoinResponseSchema);
+}
+
+/** Accepts an invite code. */
+export function acceptInvite(code: string): Promise<ApiResult<InviteAcceptResponse>> {
+  return callApi('POST', '/api/invites/accept', inviteAcceptResponseSchema, { code });
+}
+
+/** Creates an invite; the answer carries the only copy of the code. */
+export function createInvite(serverId: string): Promise<ApiResult<InviteCreateResponse>> {
+  return callApi('POST', `${serverPath(serverId)}/invites`, inviteCreateResponseSchema, {});
+}
+
+/** Leaves a server; `LAST_OWNER` when the caller is its only owner. */
+export function leaveServer(serverId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', `${serverPath(serverId)}/members/me`, noContent);
+}
+
+/** Renames a server or changes its visibility. */
+export function updateServer(serverId: string, request: ServerUpdateRequest) {
+  return callApi('PATCH', serverPath(serverId), serverUpdateResponseSchema, request);
+}
+
+/** Deletes a server for everyone. */
+export function deleteServer(serverId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', serverPath(serverId), noContent);
+}
+
+/** The channels the caller can see, in the server's order. */
+export function fetchChannels(serverId: string): Promise<ApiResult<ChannelListResponse>> {
+  return callApi('GET', `${serverPath(serverId)}/channels`, channelListResponseSchema);
+}
+
+/** Creates a channel in a server. */
+export function createChannel(serverId: string, request: ChannelCreateRequest) {
+  return callApi('POST', `${serverPath(serverId)}/channels`, channelCreateResponseSchema, request);
+}
+
+/** A server in the caller's list, with the caller's role in it. */
+export type ServerSummary = ServerListResponse['items'][number];

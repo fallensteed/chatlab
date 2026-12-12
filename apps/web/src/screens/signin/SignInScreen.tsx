@@ -4,7 +4,7 @@ import { loginUrl } from '../../router';
 import { strings } from '../../strings';
 import { signInStrings } from './strings';
 
-export type SignInNotice = 'none' | 'ended' | 'failed' | 'disabled' | 'unavailable';
+export type SignInNotice = 'none' | 'ended' | 'failed' | 'disabled' | 'unavailable' | 'invite';
 
 type SignInScreenProps = Readonly<{
   notice: SignInNotice;
@@ -17,10 +17,15 @@ const NOTICE_LINES = {
   ended: signInStrings.ended,
   failed: signInStrings.failed,
   disabled: signInStrings.disabled,
+  invite: signInStrings.invite,
 } as const;
 
 function Notice({ notice }: Readonly<{ notice: keyof typeof NOTICE_LINES }>): ReactElement {
-  return <p role={notice === 'ended' ? 'status' : 'alert'}>{NOTICE_LINES[notice]}</p>;
+  return (
+    <p role={notice === 'ended' || notice === 'invite' ? 'status' : 'alert'}>
+      {NOTICE_LINES[notice]}
+    </p>
+  );
 }
 
 /** Product name, a reason line when there is one, and the Sign in link (hidden when disabled). */

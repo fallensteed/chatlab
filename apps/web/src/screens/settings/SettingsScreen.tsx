@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import type { SyntheticEvent, ReactElement } from 'react';
+import { deleteServer, updateServer } from '../../api';
+import type { ServerSummary } from '../../api';
+import { Button } from '../../components/Button';
+import { FormActions } from '../../components/FormActions';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { NoPermission } from '../../components/NoPermission';
+import { RadioGroup } from '../../components/RadioGroup';
+import { TextField } from '../../components/TextField';
+import { useSubmit } from '../../use-submit';
+import { canManageServer } from '../shell/roles';
+import { serverVisibilityOptions } from '../servers/visibility';
+import { serverStrings } from '../servers/strings';
+import { settingsStrings } from './strings';
+
+type SettingsScreenProps = Readonly<{
+  server: ServerSummary;
+  onChanged: () => void;
+  onDeleted: () => void;
+}>;
+
+function GeneralForm({
+  server,
+  onChanged,
+}: Pick<SettingsScreenProps, 'server' | 'onChanged'>): ReactElement {
+  const [name, setName] = useState(server.name);
+  const [visibility, setVisibility] = useState(server.visibility);
+  const [isSaved, setIsSaved] = useState(false);
+  const { isBusy, errorText, run } = useSubmit();
+
+  const submit = (event: SyntheticEvent): void => {
+    event.preventDefault();
+    setIsSaved(false);
+    run(
+      () => updateServer(server.id, { name: name.trim(), visibility }),
+      () => {
+        setIsSaved(true);
+        onChanged();
+      },
+    );
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <TextField label={settingsStrings.name} value={name} onChange={setName} maxLength={100} />
+      <RadioGroup
+        legend={serverStrings.visibilityLegend}
+        options={serverVisibilityOptions}
+        value={visibility}
+        onChange={setVisibility}
+      />
+      {isSaved ? <p role="status">{settingsStrings.saved}</p> : null}
+      <FormActions
+        submitLabel={settingsStrings.save}
+        isSubmitDisabled={name.trim() === ''}
+        isBusy={isBusy}
+        errorText={errorText}
+      />
+    </form>
+  );
+}
+
+function DeleteSection({
+  server,
+  onDeleted,
+}: Pick<SettingsScreenProps, 'server' | 'onDeleted'>): ReactElement {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const { isBusy, errorText, run } = useSubmit();
+  return (
+    <section className="form" aria-labelledby="delete-heading">
+      <h3 id="delete-heading">{settingsStrings.deleteSection}</h3>
+      <p>{settingsStrings.deleteWarning}</p>
+      <Button
+        variant="danger"
+        onClick={() => {
+          setIsConfirming(true);
+        }}
+      >
+        {settingsStrings.deleteConfirm}
+      </Button>
+      {isConfirming ? (
+        <ConfirmDialog
+          title={settingsStrings.deleteTitle(server.name)}
+          message={settingsStrings.deleteMessage}
+          confirmLabel={settingsStrings.deleteConfirm}
+          typedConfirmation={{ text: server.name, label: settingsStrings.typeName }}
+          isBusy={isBusy}
+          errorText={errorText}
+          onConfirm={() => {
+            run(() => deleteServer(server.id), onDeleted);
+          }}
+          onClose={() => {
+            setIsConfirming(false);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** General settings for owners and admins; anyone else sees NoPermission. */
+export function SettingsScreen({
+  server,
+  onChanged,
+  onDeleted,
+}: SettingsScreenProps): ReactElement {
+  if (!canManageServer(server.myRole)) {
+    return <NoPermission message={settingsStrings.noPermission} />;
+  }
+  return (
+    <section aria-labelledby="settings-heading">
+      <h2 id="settings-heading">{settingsStrings.title}</h2>
+      <h3>{settingsStrings.general}</h3>
+      <GeneralForm key={server.id} server={server} onChanged={onChanged} />
+      {server.myRole === 'owner' ? <DeleteSection server={server} onDeleted={onDeleted} /> : null}
+    </section>
+  );
+}
