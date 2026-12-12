@@ -10,7 +10,9 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 
 ## Phase 4 Messaging and realtime: IN PROGRESS (not done)
 - Done and committed: P4-C1 schema, C2 RealtimeBus (memory + pg), C3 messages, C4 read state/rate limit/query filtering, C5 WebSocket gateway (ticked in plan/cards/phase-4.md). Cards: plan/cards/phase-4.md; ADR-019.
-- P4-C6 done (access loss, private fan-out; tests 781 pass; some timing-flaky tests under load; no HTTP route yet for member remove/ban). Next session: C7 web, optional C8 (skip if no budget), `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG Phase 4, create plan/state/phase-4.done.
+- P4-C6 done (tests 781 pass; a few timing-flaky tests under load; no HTTP route yet for member remove/ban).
+- P4-C7 web core committed (socket reconnect, timeline store, timeline screen; web 92 tests, cov 98.7/95.9/97.5). STILL TO DO in C7: live unread badges (readStateUpdated), sending read state (1 s visible timer), one shell-level socket with refetch of servers/channels after ready and on server events, redirect to / on access loss, scroll-to-top older pages, token CSS for .timeline/.message/.composer, docs/ui-system.md entry.
+- Then: optional C8 (skip if no budget), simplifier pass, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG Phase 4 and cards C7, create plan/state/phase-4.done.
 - Notes: gateway silent-socket close can take up to 90 s (card says 75 s); main.ts has uncovered lambdas to check; docs/data-model-servers.md message state check is weaker than the migration (amend); callerOf/answering duplicated in 3 modules (simplifier pass). Gate not run this session.
 
 ## Phase 3 Servers, rooms, roles: done
