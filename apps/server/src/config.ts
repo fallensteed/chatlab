@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+const DEFAULT_PORT = 13000; // ADR-007
+const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 20;
+const MAX_PORT = 65535;
+
+const booleanText = z.enum(['true', 'false']).transform((text) => text === 'true');
+const positiveInteger = z.coerce.number().int().positive();
+const portNumber = z.coerce.number().int().min(0).max(MAX_PORT); // 0 lets the OS pick a free port
+
+const environmentSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+  OIDC_ISSUER: z.url(),
+  OIDC_CLIENT_ID: z.string().min(1),
+  OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+  PUBLIC_ORIGIN: z.url(),
+  PORT: portNumber.default(DEFAULT_PORT),
+  TRUST_PROXY: booleanText.default(false),
+  AUTH_RATE_LIMIT_PER_MINUTE: positiveInteger.default(DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+});
+
+export interface Config {
+  databaseUrl: string;
+  oidcIssuer: string;
+  oidcClientId: string;
+  oidcClientSecret: string | undefined;
+  /** Origin without a trailing slash, as browsers send it in `Origin`. */
+  publicOrigin: string;
+  port: number;
+  trustProxy: boolean;
+  authRateLimitPerMinute: number;
+  logLevel: 'debug' | 'info' | 'warn' | 'error';
+}
+
+/** Raised at start-up; the message names variables, never their values. */
+export class ConfigError extends Error {
+  constructor(variables: string[]) {
+    super(`Invalid or missing environment variables: ${variables.join(', ')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Parses the environment once; throws ConfigError naming each bad variable. */
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  const parsed = environmentSchema.safeParse(env);
+  if (!parsed.success) {
+    const names = parsed.error.issues.map((issue) => String(issue.path[0]));
+    throw new ConfigError([...new Set(names)]);
+  }
+  const values = parsed.data;
+  return {
+    databaseUrl: values.DATABASE_URL,
+    oidcIssuer: values.OIDC_ISSUER,
+    oidcClientId: values.OIDC_CLIENT_ID,
+    oidcClientSecret: values.OIDC_CLIENT_SECRET,
+    publicOrigin: new URL(values.PUBLIC_ORIGIN).origin,
+    port: values.PORT,
+    trustProxy: values.TRUST_PROXY,
+    authRateLimitPerMinute: values.AUTH_RATE_LIMIT_PER_MINUTE,
+    logLevel: values.LOG_LEVEL,
+  };
+}

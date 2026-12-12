@@ -1,4 +1,4 @@
 {
   "extends": "@chatlab/tooling/tsconfig.base.json",
-  "include": ["src", "test", "*.config.ts"]
+  "include": ["src", "test", "bin", "bin", "*.config.ts"]
 }
