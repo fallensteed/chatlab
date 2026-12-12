@@ -4,6 +4,7 @@ import { loadConfig } from './config';
 import { connectDatabase } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createIdentity } from './modules/identity';
+import { createChannels } from './modules/channels';
 import { createServers } from './modules/servers';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
@@ -24,10 +25,14 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   await applyMigrations(config.databaseUrl);
   const database = connectDatabase(config.databaseUrl);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
+  const channels = createChannels(database.db, {
+    channelWriteRateLimitPerMinute: config.channelWriteRateLimitPerMinute,
+    requireSession: identity.requireSession,
+    sessionOf: identity.sessionOf,
+  });
   const servers = createServers(database.db, {
     creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
-    // Placeholder until channels implements the hook in P3-C5; then main.ts wires channels here.
-    membershipEndedHook: { membershipEnded: () => Promise.resolve() },
+    membershipEndedHook: channels.membershipEndedHook,
     inviteAcceptRateLimitPerMinute: config.inviteAcceptRateLimitPerMinute,
     requireSession: identity.requireSession,
     sessionOf: identity.sessionOf,
@@ -40,6 +45,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     routes: (instance) => {
       identity.registerRoutes(instance);
       servers.registerRoutes(instance);
+      channels.registerRoutes(instance);
     },
   });
   app.addHook('onClose', () => database.close());

@@ -1,11 +1,13 @@
 // The servers module's public surface. Other modules may import only this file.
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
-import type { Database } from '../../db/client';
+import type { Database, Queryable } from '../../db/client';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
+import { createServerRepo } from './adapters/server-repo';
 import { createTransactionRunner } from './adapters/transaction';
 import type {
   MembershipEndedHook,
+  ScopeReader,
   ServerCreationPolicy,
   ServersDependencies,
 } from './domain/ports';
@@ -32,8 +34,31 @@ export {
  */
 export { server } from './adapters/schema';
 
-export { loadServerScope, type ServerScope } from './domain/scope';
-export type { MembershipEndedHook, ServerCreationPolicy } from './domain/ports';
+export {
+  auditOf,
+  loadServerScope,
+  present,
+  requireAllowed,
+  type ServerScope,
+} from './domain/scope';
+export { ServerRuleError } from './domain/errors';
+export type {
+  AuditWrite,
+  Caller,
+  MembershipEndedHook,
+  ScopeReader,
+  ServerCreationPolicy,
+} from './domain/ports';
+export type { SessionHook, SessionOf } from './http/servers';
+
+/** The read-only view of servers and Memberships that channels need for permission facts. */
+export function createScopeReader(handle: Queryable): ScopeReader {
+  const repo = createServerRepo(handle);
+  return {
+    findServer: (serverId) => repo.findServer(serverId),
+    findMembership: (serverId, userId) => repo.findMembership(serverId, userId),
+  };
+}
 
 export interface ServersOptions extends Pick<
   ServerRouteDependencies,

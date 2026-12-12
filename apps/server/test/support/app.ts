@@ -16,6 +16,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     trustProxy: false,
     authRateLimitPerMinute: 20,
     inviteAcceptRateLimitPerMinute: 10,
+    channelWriteRateLimitPerMinute: 20,
     appAdmin: { subjects: [] },
     logLevel: 'error',
     ...overrides,

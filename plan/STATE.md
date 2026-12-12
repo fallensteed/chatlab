@@ -8,6 +8,11 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 - Branch: overnight
 - Last gate: `./scripts/gate.sh --full` printed GATE PASS (run on the code of c35bada, docs-only changes since); coverage contracts, tooling, web 100/100/100, server 99.71/96.59/99.24; Sonar gate OK, 0 open issues
 
+## Phase 3 Servers, rooms, roles: IN PROGRESS (budget ran out, not blocked)
+- Cards in plan/cards/phase-3.md (ADR-018 scope cuts). Done and committed: P3-C1..C5 (resolver, schema+migrate at start, servers, membership+invites, channels). Server tests 629 pass, cov 99.6/95.66/99.
+- Remaining: P3-C6 channel members + owner oversight, P3-C7 web, P3-C8 isolation/leak tests; then simplifier, `./scripts/gate.sh --full`, gatekeeper, tick BACKLOG, create plan/state/phase-3.done.
+- Notes: main.ts hook now wired to channels (C5); no test that start() fails without hook (card P3-C4 only tested createServers). SERVER_MODULES in packages/tooling eslint-config lacks servers/channels. Gate not yet run for C3-C5; simplifier not yet run.
+
 ## Phase 2 Identity: done
 - Done: P2-2..P2-10 ticked. Server: OIDC code+PKCE (openid-client, jose for ID token signature), sessions in Postgres, CSRF Origin check, audit, /api/me, health, rate limit. Web: app shell, sign-in, storage lint. Docs: docs/sso.md, data-model-servers.md. ADR-017.
 - Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p2.txt); coverage contracts/tooling/web 100/100/100, server 99.71/96.59/99.24; Sonar OK 0 issues. Gatekeeper: accept tests and P2-2..10 PASS.

@@ -146,7 +146,7 @@ plan/DECISIONS.md#adr-018-phase-3-scope-and-implementation-choices (items 4, 6, 
 Out of scope: the hook implementation (P3-C5); invite-expiry job (Phase 5 job runner); remove/ban routes, role change, unban (P6-1).
 - [ ] done
 
-### [ ] P3-C5 Channels module: list, create, rename, topic, reorder, delete, scope loader, hook (P3-4, P3-9 rate limit)
+### [x] P3-C5 Channels module: list, create, rename, topic, reorder, delete, scope loader, hook (P3-4, P3-9 rate limit)
 Worker: implementer
 Files: apps/server/src/modules/channels/{domain/order.ts,domain/ports.ts,domain/use-cases/*,adapters/*-repo.ts,http/channels.ts,index.ts},
 apps/server/src/config.ts, apps/server/src/main.ts, matching tests
