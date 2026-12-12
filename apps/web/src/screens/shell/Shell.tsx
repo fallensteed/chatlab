@@ -219,6 +219,17 @@ function useServers(): { state: Loaded<readonly ServerSummary[]>; reload: () => 
   return servers;
 }
 
+type MainContentProps = Parameters<typeof MainContent>[0];
+
+/** The `main` landmark around the routed content. */
+function MainRegion(props: MainContentProps): ReactElement {
+  return (
+    <main className="shell-main">
+      <MainContent {...props} />
+    </main>
+  );
+}
+
 /** The signed-in frame: header, server rail, channel list and the main region. */
 export function Shell(props: ShellProps): ReactElement {
   const route = useRoute();
@@ -228,6 +239,9 @@ export function Shell(props: ShellProps): ReactElement {
   const serverId = selectedServerId(route);
   const list = servers.state.status === 'ready' ? servers.state.data : undefined;
   const server = list?.find((candidate) => candidate.id === serverId);
+  const closeDialog = () => {
+    setAddAction(null);
+  };
 
   return (
     <div className="shell">
@@ -244,23 +258,15 @@ export function Shell(props: ShellProps): ReactElement {
         server={server}
         onServersChanged={reload}
       />
-      <main className="shell-main">
-        <MainContent
-          userId={props.userId}
-          route={route}
-          server={server}
-          list={list}
-          onAdd={setAddAction}
-          onServersChanged={servers.reload}
-        />
-      </main>
-      <AddServerDialogs
-        action={addAction}
-        onServersChanged={servers.reload}
-        onClose={() => {
-          setAddAction(null);
-        }}
+      <MainRegion
+        userId={props.userId}
+        route={route}
+        server={server}
+        list={list}
+        onAdd={setAddAction}
+        onServersChanged={reload}
       />
+      <AddServerDialogs action={addAction} onServersChanged={reload} onClose={closeDialog} />
     </div>
   );
 }

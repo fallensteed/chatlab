@@ -65,7 +65,7 @@ export function applyPage(
   items: readonly MessageView[],
   nextCursor: string | null,
 ): Timeline {
-  const merged = items.reduce(upsert, [...timeline.messages]);
+  const merged = items.reduce((acc, item) => upsert(acc, item), [...timeline.messages]);
   const newest = merged.at(-1)?.seq ?? null;
   const lastSeq = Math.max(timeline.lastSeq ?? 0, newest ?? 0) || null;
   return { ...timeline, messages: merged, lastSeq, nextCursor };

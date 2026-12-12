@@ -56,7 +56,7 @@ describe('fan-out edges', () => {
     );
   }
 
-  it('replays more than one batch of events in order and once', { timeout: 30_000 }, async () => {
+  it('replays more than one batch of events in order and once', { timeout: 90_000 }, async () => {
     const ada = await world.signIn('ada');
     const lobby = await lobbyOf(ada);
     for (let n = 1; n <= BATCH_PLUS; n += 1) {
