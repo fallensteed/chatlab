@@ -6,6 +6,48 @@ import tseslint from 'typescript-eslint';
 export const MAX_COGNITIVE_COMPLEXITY = 10;
 export const MAX_FUNCTION_LINES = 40;
 
+/** Server modules; the boundary rule lets each import the others only through `index`. */
+export const SERVER_MODULES = ['identity', 'audit'];
+const DOMAIN_FORBIDDEN_PACKAGES = ['fastify', 'drizzle-orm', 'pg', 'openid-client'];
+
+const DOMAIN_FORBIDDEN_MESSAGE = 'domain/ is pure: no framework, database or identity-provider imports';
+
+const domainRestrictions = {
+  paths: DOMAIN_FORBIDDEN_PACKAGES.map((name) => ({ name, message: DOMAIN_FORBIDDEN_MESSAGE })),
+  patterns: [
+    {
+      group: DOMAIN_FORBIDDEN_PACKAGES.map((name) => `${name}/*`),
+      message: DOMAIN_FORBIDDEN_MESSAGE,
+    },
+    { regex: '(^|/)(adapters|http)(/|$)', message: 'domain/ never imports adapters/ or http/' },
+  ],
+};
+
+/** Matches an import of another module's file other than its index. */
+const otherModuleInternals = (module) => ({
+  regex: `(^|/)(${SERVER_MODULES.filter((name) => name !== module).join('|')})/(?!index(\\.[cm]?[jt]s)?$)`,
+  message: 'import another module only through its index.ts',
+});
+
+const importRule = ({ paths = [], patterns = [] }) => ({
+  'no-restricted-imports': ['error', { paths, patterns }],
+});
+
+/** Architecture rules of docs/architecture.md section 3, as lint config for apps/server. */
+export const moduleBoundaryConfig = SERVER_MODULES.flatMap((module) => [
+  {
+    files: [`**/modules/${module}/**/*.ts`],
+    rules: importRule({ patterns: [otherModuleInternals(module)] }),
+  },
+  {
+    files: [`**/modules/${module}/domain/**/*.ts`],
+    rules: importRule({
+      paths: domainRestrictions.paths,
+      patterns: [...domainRestrictions.patterns, otherModuleInternals(module)],
+    }),
+  },
+]);
+
 /** Shared flat ESLint config: type-aware strict TypeScript plus sonarjs. */
 export const chatlabEslintConfig = tseslint.config(
   {
@@ -34,5 +76,6 @@ export const chatlabEslintConfig = tseslint.config(
   },
   { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
   { files: ['**/*.config.*'], rules: { 'no-restricted-exports': 'off' } }, // tools require a default export
+  ...moduleBoundaryConfig,
   { files: ['**/*.test.*'], rules: { 'max-lines-per-function': 'off' } },
 );

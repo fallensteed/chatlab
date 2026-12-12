@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { ESLint } from 'eslint';
 import {
   chatlabEslintConfig as config,
   MAX_COGNITIVE_COMPLEXITY,
   MAX_FUNCTION_LINES,
+  moduleBoundaryConfig,
 } from '../src/eslint-config.mjs';
 
 const ruleValue = (name) =>
@@ -25,5 +27,53 @@ describe('shared ESLint config', () => {
   it('forbids any and non-null assertions', () => {
     expect(ruleValue('@typescript-eslint/no-explicit-any')).toBe('error');
     expect(ruleValue('@typescript-eslint/no-non-null-assertion')).toBe('error');
+  });
+});
+
+describe('module boundary rules', () => {
+  const lint = async (filePath, code) => {
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      overrideConfig: moduleBoundaryConfig,
+      cwd: '/repo',
+    });
+    const [result] = await eslint.lintText(code, { filePath: `/repo/${filePath}` });
+    return result.messages.map((message) => message.message);
+  };
+  const modules = 'apps/server/src/modules';
+
+  it.each([
+    ['an adapter', "import { x } from '../adapters/user-repo';"],
+    ['http', "import { x } from '../http/me';"],
+    ['fastify', "import Fastify from 'fastify';"],
+    ['drizzle-orm', "import { eq } from 'drizzle-orm';"],
+    ['drizzle-orm subpath', "import { x } from 'drizzle-orm/pg-core';"],
+    ['pg', "import pg from 'pg';"],
+    ['openid-client', "import * as client from 'openid-client';"],
+  ])('reports a domain file importing %s', async (_name, code) => {
+    const messages = await lint(`${modules}/identity/domain/rule.ts`, code);
+    expect(messages).toHaveLength(1);
+  });
+
+  it('reports a module importing another module domain file', async () => {
+    const code = "import { record } from '../../audit/domain/entry';";
+    const messages = await lint(`${modules}/identity/adapters/user-repo.ts`, code);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('only through its index.ts');
+  });
+
+  it('reports a domain file importing another module domain file', async () => {
+    const code = "import { record } from '../../audit/domain/entry';";
+    expect(await lint(`${modules}/identity/domain/rule.ts`, code)).toHaveLength(1);
+  });
+
+  it.each([
+    [`${modules}/identity/domain/rule.ts`, "import { y } from './other';"],
+    [`${modules}/identity/domain/rule.ts`, "import { z } from '@chatlab/contracts';"],
+    [`${modules}/identity/domain/rule.ts`, "import { record } from '../../audit/index';"],
+    [`${modules}/identity/http/me.ts`, "import { record } from '../../audit';"],
+    [`${modules}/identity/http/me.ts`, "import { read } from '../adapters/user-repo';"],
+  ])('allows %s with %s', async (filePath, code) => {
+    expect(await lint(filePath, code)).toEqual([]);
   });
 });

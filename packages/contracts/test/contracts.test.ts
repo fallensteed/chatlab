@@ -60,7 +60,6 @@ type Case = [string, z.ZodType, Record<string, unknown>, string];
 
 /** Each request schema with a minimal valid payload and one required key. */
 const requestCases: Case[] = [
-  ['authCallbackRequest', authCallbackRequestSchema, { code: 'c', state: 's' }, 'code'],
   ['serverCreateRequest', serverCreateRequestSchema, { name: 'Lab', visibility: 'public' }, 'name'],
   ['inviteAcceptRequest', inviteAcceptRequestSchema, { code: 'abc' }, 'code'],
   ['memberUpdateRoleRequest', memberUpdateRoleRequestSchema, { role: 'admin' }, 'role'],
@@ -196,12 +195,31 @@ describe('text and size limits', () => {
     expect(readStateUpdateRequestSchema.safeParse({ lastReadSeq: -1 }).success).toBe(false);
   });
 
-  it('accepts only a relative returnTo', () => {
-    expect(authLoginRequestSchema.safeParse({ returnTo: 'https://evil.example' }).success).toBe(
-      false,
-    );
-    expect(authLoginRequestSchema.safeParse({ returnTo: '//evil.example' }).success).toBe(false);
-    expect(authLoginRequestSchema.safeParse({}).success).toBe(true);
+  it.each([
+    ['/', '/'],
+    ['/s/x/c/y?a=1', '/s/x/c/y?a=1'],
+    ['//evil', '/'],
+    ['/\\evil', '/'],
+    ['https://x', '/'],
+    ['/a\r\nb', '/'],
+    [`/${'a'.repeat(512)}`, '/'],
+    ['', '/'],
+  ])('resolves returnTo %j to %j', (input, expected) => {
+    expect(authLoginRequestSchema.parse({ returnTo: input }).returnTo).toBe(expected);
+  });
+
+  it('resolves an absent returnTo to the root', () => {
+    expect(authLoginRequestSchema.parse({}).returnTo).toBe('/');
+  });
+
+  it('strips unknown callback keys and accepts an error-only query', () => {
+    expect(authCallbackRequestSchema.parse({ code: 'c', state: 's', session_state: 'x' })).toEqual({
+      code: 'c',
+      state: 's',
+    });
+    expect(authCallbackRequestSchema.parse({ error: 'access_denied' })).toEqual({
+      error: 'access_denied',
+    });
   });
 });
 
