@@ -39,7 +39,7 @@ Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tas
       at least 95, duplicated lines at most 3%, reliability, security and maintainability
       rating A, hotspots reviewed 100%; make it the project's gate. Look the endpoints up in
       the instance's own `/web_api` page; do not guess them. `report` prints at most 30 lines.
-- [ ] P0-7 Secret scan (gitleaks), dependency audit (`pnpm audit`), licence check and Trivy
+- [x] P0-7 Secret scan (gitleaks), dependency audit (`pnpm audit`), licence check and Trivy
       file system scan wired into the gate as pinned containers or local binaries.
 - [ ] P0-8 Install `typescript-language-server` in user space so the typescript-lsp plugin
       works. If that fails, note it in STATE and move on.

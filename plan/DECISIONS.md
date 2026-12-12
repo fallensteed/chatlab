@@ -82,6 +82,12 @@ licences. Dev-only containers (identity provider, object store, scanners) may ca
 licences because they are not shipped. Sources consulted are logged in
 `plan/REFERENCES-notes.md` with their licence.
 
+Named exceptions (package and licence both fixed; anything else still fails the gate):
+
+| Package | Licence | Pulled in by | Why accepted |
+| --- | --- | --- | --- |
+| `argparse` | Python-2.0 | eslint -> js-yaml (dev only) | PSF-style permissive licence, OSI-approved; no copyleft; never shipped |
+
 ## ADR-011 Mobile (deferred to Phase 8)
 React Native with Expo, sharing `packages/client-core` with the web client. Sign-in uses
 the system browser with PKCE (RFC 8252). Storage is a bounded, encrypted, remotely
@@ -123,3 +129,8 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   the system drive had 11 GB free. ADR-012 added; ADR-007 now names the chatlab-only podman
   store and a fixed network subnet. Store smoke-tested before launch (container, named
   volume, `:z` bind mount, network, port on 127.0.0.1; live store untouched).
+- 2026-12-12, architect (for human review): ADR-010 gains a named-exception table with one
+  entry, `argparse` (Python-2.0), a transitive dev-only dependency of eslint via js-yaml.
+  Reason: Python-2.0 is a permissive PSF-style licence (attribution only, no copyleft), and
+  replacing it means replacing eslint, which ADR-008 requires. Scoped to this package, not
+  to the licence, so a new Python-2.0 package still fails the gate and needs its own entry.
