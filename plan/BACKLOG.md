@@ -62,6 +62,15 @@ Gate: fast. Mostly documents plus the contracts package. Keep every document und
       `docs/workflows.md` (state machines: session, invite, membership, message, upload),
       `docs/events.md` (realtime event contract, ordering, resume protocol),
       `docs/permissions.md` (role by action matrix and the resolution rule).
+- [ ] P1-8 architect, then data-workflow-designer, then security-advisor (do this before P1-4):
+      private channels per the 2026-12-12 amendment of ADR-015. Architect rules on the open
+      points and records them in ADR-015. Then update `docs/permissions.md` (channel-member
+      scope and actions), `docs/data-model.md` (channel visibility, channel membership),
+      `docs/workflows.md`, `docs/events.md` (who receives channel events), `docs/api.md`,
+      `docs/architecture.md` where it repeats the old rule, and `docs/threat-model.md`.
+      Also settle the four open data-workflow-designer rulings listed in `plan/STATE.md`.
+      Accept: no document still says every member reads every channel; P1-4 and P1-7 work
+      from the updated documents.
 - [ ] P1-4 implementer: `packages/contracts` with zod schemas and inferred types for every
       REST payload and realtime event named in the documents. Tested to the coverage bar.
 - [x] P1-5 security-advisor: `docs/threat-model.md` (STRIDE per module, top 15 threats, each
@@ -111,7 +120,9 @@ Gate: full.
 - [ ] P3-2 Membership: join public server, leave, list members.
 - [ ] P3-3 Invites: create with expiry and maximum uses, revoke, accept; state machine per
       `docs/workflows.md`.
-- [ ] P3-4 Channels: create, rename, reorder, set topic, delete (soft).
+- [ ] P3-4 Channels: create, rename, reorder, set topic, delete (soft). Public or private
+      (ADR-015); add and remove members of a private channel. Accept: a server member who is
+      not in a private channel cannot list it, read it, receive its events or replay it.
 - [ ] P3-5 Roles: owner, admin, moderator, member. Permission resolution is one pure
       function with table-driven tests covering every cell of `docs/permissions.md`.
 - [ ] P3-6 Authorisation is deny by default. A test fails if any route lacks a declared

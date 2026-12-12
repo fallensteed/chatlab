@@ -89,7 +89,7 @@ Named exceptions (package and licence both fixed; anything else still fails the 
 | `argparse` | Python-2.0 | eslint -> js-yaml (dev only) | PSF-style permissive licence, OSI-approved; no copyleft; never shipped |
 | `@csstools/color-helpers` | MIT-0 | web dev tooling | MIT without attribution clause; more permissive than MIT |
 | `minimatch`, `@isaacs/nonrecursive-glob-match` | BlueOak-1.0.0 | glob matching in tooling | permissive, OSI-approved, no copyleft |
-| `eslint-plugin-sonarjs`, `@sonarsource/analyzer-commons-configurations` | LGPL-3.0-only | ESLint plugin required by ADR-008 | **owner to confirm**: dev-only lint plugin, not linked into or shipped with any product bundle, so LGPL obligations are not triggered; replacing it means dropping ADR-008's Sonar-aligned rules |
+| `eslint-plugin-sonarjs`, `@sonarsource/analyzer-commons-configurations` | LGPL-3.0-only | ESLint plugin required by ADR-008 | **owner confirmed 2026-12-12** (ESLint is needed for the codebase anyway): dev-only lint plugin, not linked into or shipped with any product bundle, so LGPL obligations are not triggered; replacing it means dropping ADR-008's Sonar-aligned rules |
 
 ## ADR-011 Mobile (deferred to Phase 8)
 React Native with Expo, sharing `packages/client-core` with the web client. Sign-in uses
@@ -132,6 +132,11 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   the system drive had 11 GB free. ADR-012 added; ADR-007 now names the chatlab-only podman
   store and a fixed network subnet. Store smoke-tested before launch (container, named
   volume, `:z` bind mount, network, port on 127.0.0.1; live store untouched).
+- 2026-12-12, owner: ADR-010 exception for `eslint-plugin-sonarjs` and
+  `@sonarsource/analyzer-commons-configurations` (LGPL-3.0, dev-only) confirmed, and
+  `argparse` (Python-2.0, dev-only via eslint) accepted.
+- 2026-12-12, owner: private channels are required. ADR-015 amended; the Phase 1 documents
+  that assumed "every member reads every channel" are updated in P1-8 before P1-4 and P1-7.
 - 2026-12-12, architect (for human review): ADR-010 gains a named-exception table with one
   entry, `argparse` (Python-2.0), a transitive dev-only dependency of eslint via js-yaml.
   Reason: Python-2.0 is a permissive PSF-style licence (attribution only, no copyleft), and
@@ -187,8 +192,14 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   owner, admin, moderator, member (P3-5). Outside roles: non-member, and app admin (from a
   configured claim or subject list, P2-4). One pure function decides every check from
   (user, action id, scope); anything not granted by `docs/permissions.md` is denied.
-- No channel-level overrides and no private channels: every member can read every live
-  channel of the server. A later ADR may add overrides in a fixed order
+- **Private channels are required (owner, 2026-12-12; replaces the earlier "no private
+  channels" line).** A channel is public (every server member may read it) or private
+  (only its explicit channel members may read it). Private channels must stay invisible to
+  non-members in every list, detail route, search, event and replay (ADR-016 already
+  re-checks `channel.read` per channel). The architect decides, in P1-8, who may create a
+  private channel, add and remove its members, and whether server owners and admins can
+  see or join private channels they are not in; record the ruling here. Fixed roles still
+  apply: no per-channel role overrides unless a new ADR adds them in a fixed order
   (`plan/REFERENCES-notes.md#discord-permissions`).
 - App admin has no implicit access to server content. It acts on servers and users only
   through `app.*` actions, each audited (P6-3).
