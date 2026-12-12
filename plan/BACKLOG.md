@@ -64,7 +64,7 @@ Gate: fast. Mostly documents plus the contracts package. Keep every document und
       `docs/permissions.md` (role by action matrix and the resolution rule).
 - [ ] P1-4 implementer: `packages/contracts` with zod schemas and inferred types for every
       REST payload and realtime event named in the documents. Tested to the coverage bar.
-- [ ] P1-5 security-advisor: `docs/threat-model.md` (STRIDE per module, top 15 threats, each
+- [x] P1-5 security-advisor: `docs/threat-model.md` (STRIDE per module, top 15 threats, each
       mapped to a backlog task or a new task added to the right phase).
 - [ ] P1-6 frontend-designer: `docs/ui-system.md` (tokens, type scale, spacing, colours with
       contrast ratios, component list) and screen specs with loading, empty and error states
@@ -96,6 +96,8 @@ Gate: full.
 - [ ] P2-7 Web: app shell from the UI system, sign-in redirect, signed-in header, sign-out,
       route guard. Lint rule banning browser storage APIs (ADR-006).
 - [ ] P2-8 `docs/sso.md`: setup steps for Keycloak and for Authentik (redirect URIs, claims).
+- [ ] P2-9 Redirect safety: exact redirect URI from config; post-sign-in return path accepted only if relative (from threat model).
+- [ ] P2-10 Log redaction tests: tokens, cookies, message bodies and personal data never logged; CR/LF in values escaped (from threat model).
 
 Accept: an integration test walks the whole code flow against the mock issuer; tests cover
 session fixation, expired session, CSRF rejection and a tampered state value.
@@ -116,6 +118,7 @@ Gate: full.
       permission. Cross-server access tests (member of A cannot read or change B).
 - [ ] P3-7 Web: server rail, create server, join by directory, accept invite, channel list,
       basic server settings.
+- [ ] P3-8 Invite codes of at least 128 random bits; rate limit on invite acceptance (from threat model).
 
 Accept: two users in different servers cannot see each other's data in any list or detail route.
 
@@ -136,6 +139,7 @@ Gate: full.
 - [ ] P4-7 Web: timeline with windowing, composer, optimistic send with reconcile, edit and
       delete, reconnect with backoff, unread badges.
 - [ ] P4-8 Optional if budget allows: typing indicator and presence, both ephemeral.
+- [ ] P4-9 Gateway drops subscriptions when access is lost (role change, removal, ban, disable) via an access-changed event (from threat model).
 
 Accept: an integration test with two connected clients shows ordered delivery; a reconnect
 test shows no lost or duplicated message; a non-member cannot subscribe.
@@ -152,6 +156,7 @@ Gate: full.
       Size limit and content-type allow list from config. Cleanup job for expired uploads.
 - [ ] P5-4 Attachments on messages. Download link issued only after a permission check.
 - [ ] P5-5 Web: attach from composer, progress, attachment row, image preview held in memory only.
+- [ ] P5-6 Verify object size and content type after upload; downloads use `Content-Disposition: attachment` unless on the inline allow list (from threat model).
 
 Accept: a user who loses channel access can no longer obtain a download link; oversized and
 disallowed uploads are refused before any bytes are stored.
@@ -169,6 +174,8 @@ Gate: full.
 - [ ] P6-4 Privilege tests: server admin cannot call app admin routes; admin of A cannot act
       on B; nobody can raise their own role; the last owner cannot be removed.
 - [ ] P6-5 Web: server settings screens and app admin screens from the UI system.
+- [ ] P6-6 Disabling a user or changing a role revokes their sessions and emits access-changed (from threat model).
+- [ ] P6-7 Audit table append-only: application database role has insert and select only; test proves update and delete fail (from threat model).
 
 Accept: the privilege tests pass and each admin screen has loading, empty and error states.
 
