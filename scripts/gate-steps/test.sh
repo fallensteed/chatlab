@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every package's tests with coverage; writes lines/branches/functions per package
+# Starts PostgreSQL, then runs every package's tests with coverage; writes lines/branches/functions per package
 # to the gate summary and to logs/gate/coverage-summary.txt.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -7,6 +7,7 @@ source scripts/env.sh
 LOG_DIR="${GATE_LOG_DIR:-logs/gate}"
 
 rm -f packages/*/coverage/coverage-summary.json apps/*/coverage/coverage-summary.json  # never report stale numbers
+./scripts/dev.sh up postgres >/dev/null  # server integration tests need it (ADR-017 item 9)
 status=0
 pnpm run test || status=$?
 

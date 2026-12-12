@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isAppAdmin,
-  type AppAdminConfig,
-} from '../../../../src/modules/identity/domain/app-admin';
+import { isAppAdmin, type AppAdminConfig } from '../../../../src/modules/identity/domain/app-admin';
 
 const claimRule = { subjects: [], claim: 'groups', value: 'chatlab-admin' };
 const subjectRule: AppAdminConfig = { subjects: ['sub-1'] };

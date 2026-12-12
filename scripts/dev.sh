@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Development services in the chatlab-only podman store (ADR-007, ADR-012).
-# Usage: ./scripts/dev.sh up|down|status
+# Usage: ./scripts/dev.sh up [postgres]|down|status   (up without a service starts all of them)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -53,11 +53,18 @@ wait_for_postgres() {
   exit 1
 }
 
-up() {
+up_postgres() {
   ensure_network
   start_postgres
   wait_for_postgres
   echo "PostgreSQL ready on 127.0.0.1:$POSTGRES_PORT"
+}
+
+up() {
+  case "${1:-all}" in
+    all | postgres) up_postgres ;;
+    *) echo "Unknown service: $1 (known: postgres)" >&2; exit 2 ;;
+  esac
 }
 
 down() {
@@ -70,8 +77,8 @@ status() {
 }
 
 case "${1:-}" in
-  up) up ;;
+  up) up "${2:-all}" ;;
   down) down ;;
   status) status ;;
-  *) echo "Usage: $0 up|down|status" >&2; exit 2 ;;
+  *) echo "Usage: $0 up [postgres]|down|status" >&2; exit 2 ;;
 esac

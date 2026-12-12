@@ -133,7 +133,7 @@ stateDiagram-v2
 | live | message.delete | matrix (`author` for members; moderator and up for any message) | deleted | messaging | `last_seq + 1`; body NULL, `deleted_at`, `deleted_by`; insert ChannelEvent; its uploads to 'expired'; notify | messageDeleted | message.delete only when the caller is not the author (message id, author id; no text) |
 
 'deleted' is terminal; the tombstone keeps the timeline's seq history whole. Message rows go
-when the channel or server is purged (`data-model.md`).
+when the channel or server is purged (`data-model-servers.md`).
 
 ## Upload (module files)
 

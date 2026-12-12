@@ -10,7 +10,8 @@ export const MAX_FUNCTION_LINES = 40;
 export const SERVER_MODULES = ['identity', 'audit'];
 const DOMAIN_FORBIDDEN_PACKAGES = ['fastify', 'drizzle-orm', 'pg', 'openid-client'];
 
-const DOMAIN_FORBIDDEN_MESSAGE = 'domain/ is pure: no framework, database or identity-provider imports';
+const DOMAIN_FORBIDDEN_MESSAGE =
+  'domain/ is pure: no framework, database or identity-provider imports';
 
 const domainRestrictions = {
   paths: DOMAIN_FORBIDDEN_PACKAGES.map((name) => ({ name, message: DOMAIN_FORBIDDEN_MESSAGE })),
