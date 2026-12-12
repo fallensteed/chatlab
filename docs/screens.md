@@ -41,7 +41,7 @@ directory and invite entries stay.
 
 **Channel list** (`nav` "Channels"): server name header with a menu (Server settings when
 `myRole` is owner or admin, Invite people when owner, admin or moderator, Leave server
-for everyone). Below, a single `ul` ordered by `position`; public and private channels
+for everyone). Below, a single `ul` in `channel.list` order; public and private channels
 are mixed in one list and only the lock distinguishes them.
 - `ChannelItem`: `#` icon or `LockIcon`, name, `Badge` with `unreadCount` (bold name when
   above 0), selected row uses `--color-surface-selected` and `aria-current="page"`.
@@ -52,7 +52,8 @@ are mixed in one list and only the lock distinguishes them.
 - "Add channel" button (hidden unless owner or admin) opens the create dialog.
 - Reorder: a drag handle is a mouse extra; the keyboard path is "Move up" and "Move down"
   in the item menu (owner or admin). The client sends only the channels it can see, in
-  their new order (`channelIds`), and reconciles with `channelUpdated` events; a failure
+  their new order (`channelIds`), and refetches `channel.list` on `channelOrderChanged`
+  (also on `channelMemberAdded` for the user themself; `channelCreated` appends); a failure
   restores the old order with a toast.
 - Moderators and members see no create, reorder or menu entries except "Mark as read" and
   "Leave channel" (private channels, `channelMember.leave`).
@@ -179,6 +180,7 @@ is shown only now". Revoke: moderators only on their own invites (`creator`), ot
 **Bans** (`member.listBanned`, `member.unban`; owner and admin): table with name and
 reason, "Unban" per row.
 **Activity** (`audit.listServer`; owner and admin): paged table `at`, actor, action, target.
+Admins do not see entries about private channels they are not in (`permissions.md#audit-row-filter`).
 
 States for all tabs: skeleton table; empty line with next action ("No bans. People you ban
 appear here"); `ErrorState` with Retry; `FORBIDDEN` row actions show a toast and refetch;

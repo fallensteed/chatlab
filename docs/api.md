@@ -103,12 +103,12 @@ size 1..configured maximum. Strings are trimmed; a name that is empty after trim
 | GET | S/invites | invite.list | pageRequest | inviteListResponse (inviteView: `id`, `codeHint`, `state`, `uses`, `maxUses`, `expiresAt`, `createdBy`; by id desc) | NOT_FOUND, FORBIDDEN |
 | POST | S/invites | invite.create | inviteCreateRequest (`maxUses`?, `expiresInHours`?) | inviteCreateResponse (inviteView + `code`, 201) | NOT_FOUND, FORBIDDEN |
 | DELETE | S/invites/:inviteId | invite.revoke | - | 204 | NOT_FOUND, FORBIDDEN |
-| GET | S/audit | audit.listServer | pageRequest | auditListResponse (auditEntryView; by at desc, id) | NOT_FOUND, FORBIDDEN |
+| GET | S/audit | audit.listServer | pageRequest | auditListResponse (auditEntryView; by at desc, id; entries naming a private channel only for owners and that channel's members, filtered in the query before paging, `permissions.md#audit-row-filter`) | NOT_FOUND, FORBIDDEN |
 
 ### Channels, messages, read state
 | Method | Path | Action id | Request | Response | Errors |
 | --- | --- | --- | --- | --- | --- |
-| GET | S/channels | channel.list | - (at most 500 per server, unpaged) | channelListResponse (channelView + `lastReadSeq`, `unreadCount`; public channels plus private ones the caller is in, filtered in the query; by position, id) | NOT_FOUND |
+| GET | S/channels | channel.list | - (at most 500 per server, unpaged) | channelListResponse (channelView + `lastReadSeq`, `unreadCount`; public channels plus private ones the caller is in, filtered in the query; in the server's order; no position field, so gaps cannot reveal hidden channels) | NOT_FOUND |
 | POST | S/channels | channel.create | channelCreateRequest (`name`, `topic`?, `visibility`?) | channelCreateResponse (201; a private channel's creator is its first ChannelMember) | NOT_FOUND, FORBIDDEN, CONFLICT |
 | PUT | S/channel-order | channel.reorder | channelReorderRequest (`channelIds`: every channel the caller can see, in the new order; they keep the positions they already hold, invisible channels keep theirs) | channelListResponse | NOT_FOUND, FORBIDDEN, CONFLICT |
 | PATCH | /api/channels/:channelId | channel.update | channelUpdateRequest (`name`?, `topic`?; at least one; never `visibility`) | channelUpdateResponse | NOT_FOUND, FORBIDDEN, CONFLICT |

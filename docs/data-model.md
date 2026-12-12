@@ -135,7 +135,7 @@ WHERE state = 'active' serves expiry. Read by: `invite.list` (never the code). H
 | name | text | NOT NULL, 1..80; UNIQUE (server_id, lower(name)) WHERE deleted_at IS NULL, across both visibilities; also serves `privateChannel.list` (by name, id) (a CONFLICT may tell an owner or admin a private name is taken; accepted, ADR-015 P1-8) |
 | topic | text | NOT NULL default '', 0..250 |
 | visibility | text | NOT NULL default 'public', CHECK in ('public','private'); set at creation, never updated |
-| position | integer | NOT NULL, CHECK >= 0 |
+| position | integer | NOT NULL, CHECK >= 0; server-internal, never sent to clients (gaps would reveal hidden private channels) |
 | last_seq | bigint | NOT NULL default 0; raised only by `UPDATE ... RETURNING` (ADR-016) |
 | created_at, updated_at, deleted_at | timestamptz | first two NOT NULL; deleted_at NULL, soft delete |
 
@@ -235,7 +235,9 @@ with the channel; a row for a channel the user cannot read is ignored, not delet
 | request_id | text | NOT NULL |
 
 Indexes: (server_id, at DESC, id) serves `audit.listServer`; (at DESC, id) serves `app.audit.list`. Written
-only through `audit.record` inside the changing transaction. Read by: `audit.listServer`, `app.audit.list`.
+only through `audit.record` inside the changing transaction. Channel-member and `privateChannel.join` entries use
+target_type 'channel' and the channel id; the user id goes in `after`. Read by: `audit.listServer` (with the row
+filter of `permissions.md#audit-row-filter`), `app.audit.list`.
 Retention: 365 days, then hard delete.
 
 ## app_setting (AppSetting), module admin

@@ -75,6 +75,12 @@ export const channelUpdatedEventSchema = eventSchema(
   'server',
   z.object({ channel: channelViewSchema }),
 );
+/** Carries no order: each receiver refetches `channel.list` to learn its own visible order. */
+export const channelOrderChangedEventSchema = eventSchema(
+  'channelOrderChanged',
+  'server',
+  z.strictObject({}),
+);
 export const channelDeletedEventSchema = eventSchema(
   'channelDeleted',
   'server',
@@ -174,6 +180,7 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   serverDeletedEventSchema,
   channelCreatedEventSchema,
   channelUpdatedEventSchema,
+  channelOrderChangedEventSchema,
   channelDeletedEventSchema,
   channelMemberAddedEventSchema,
   channelMemberRemovedEventSchema,

@@ -25,6 +25,7 @@ import {
   messageViewSchema,
   serverEventSchema,
   channelMemberViewSchema,
+  channelViewSchema,
   privateChannelListResponseSchema,
 } from '../src/index';
 
@@ -50,7 +51,6 @@ const channelView = {
   name: 'general',
   topic: '',
   visibility: 'public',
-  position: 0,
   lastSeq: 0,
 };
 const memberView = { userId: id, displayName: 'Ada', role: 'member' };
@@ -284,6 +284,7 @@ const documentedEvents: Array<[string, unknown]> = [
   ['serverDeleted', serverScope('serverDeleted', { reason: 'disabled' })],
   ['channelCreated', serverScope('channelCreated', { channel: channelView }, { channelId: id2 })],
   ['channelUpdated', serverScope('channelUpdated', { channel: channelView }, { channelId: id2 })],
+  ['channelOrderChanged', serverScope('channelOrderChanged', {})],
   ['channelDeleted', serverScope('channelDeleted', { channelId: id2 }, { channelId: id2 })],
   [
     'channelMemberAdded',
@@ -327,6 +328,16 @@ describe('realtime events', () => {
   it.each(documentedEvents)('parses %s', (type, event) => {
     const parsed = realtimeEventSchema.parse(event);
     expect(parsed.type).toBe(type);
+  });
+
+  it('gives a channel no raw position, so gaps cannot reveal hidden private channels', () => {
+    const parsed = channelViewSchema.parse({ ...channelView, position: 3 });
+    expect(parsed).not.toHaveProperty('position');
+  });
+
+  it('sends a channel order change without any order in it', () => {
+    const withOrder = serverScope('channelOrderChanged', { channelIds: [id2] });
+    expect(realtimeEventSchema.safeParse(withOrder).success).toBe(false);
   });
 
   it('rejects an unknown type', () => {

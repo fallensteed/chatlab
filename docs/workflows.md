@@ -170,7 +170,8 @@ channel.delete, app.user.enable, app.server.disable, app.server.enable, app.serv
 app.settings.update. Each writes before and after of the changed fields, except that an
 entry about a private channel holds its id only, never its name or topic. Server and
 channel changes emit serverUpdated, serverDeleted, channelCreated, channelUpdated,
-channelDeleted (for a private channel only to its ChannelMembers, `events.md`);
+channelDeleted (for a private channel only to its ChannelMembers, `events.md`) and, for
+channel.reorder, channelOrderChanged (empty, to every member);
 `app.server.disable` emits serverDeleted to members' sockets (the server vanishes for them
 until enabled). ReadState updates emit readStateUpdated to the user's other sockets.
 

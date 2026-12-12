@@ -184,6 +184,11 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   resolution step returning NOT_FOUND, membership-end cleanup, rulings on name conflict,
   audit and orphans, event receivers, ADR-005 cookie clarification). All are folded into
   ADR-015's P1-8 ruling and the two entries above.
+- 2026-12-12, advisor consultation 3 of 3 (Phase 1), used by the security-advisor on
+  `docs/threat-model.md`. Its two open points were ruled by the architect as ADR-015 P1-8
+  items 12 (no channel positions in views or events, `channelOrderChanged`) and 13
+  (`audit.listServer` row filter), following the security-advisor's proposals. Phase 1 has
+  no advisor consultations left.
 
 ## ADR-013 Gitleaks: two historic false positives ignored
 - 2026-12-12, for human review: gitleaks rule `curl-auth-user` flagged `curl -u "$(...)"` in
@@ -264,6 +269,20 @@ Images and caches can be pulled again; the source code is kept safe by commits o
      a CONFLICT on create or rename tells an owner or admin that a name is taken (no id, no
      content). AuditEntry rows about a private channel hold its id only, never its name or
      topic. ReadState of a channel the user cannot read is ignored, not deleted.
+  12. Channel order (added 2026-12-12 after the threat model): channelView carries no
+     position; `channel.position` stays server-internal and clients use `channel.list`
+     order. Reorder emits a new empty server-scope event `channelOrderChanged` to every
+     member, who refetches `channel.list`; channelCreated appends (new channels go last).
+     Reason: raw positions show gaps where hidden private channels sit, and a per-caller
+     rank would need per-receiver event payloads. Accepted residual: a member learns that a
+     reorder happened. Rules out positions in any view or event.
+  13. Server audit row filter (added 2026-12-12): `audit.listServer` returns entries whose
+     target is a channel (including all `channelMember.*` and `privateChannel.join`
+     entries) to an admin only when the channel is public or the admin is its ChannelMember;
+     a purged channel counts as private. Owners see all entries; `app.audit.list` is
+     unfiltered. Filtered in the query, before paging. Reason: without it admins read
+     private rosters, which item 6 denies them; owners already hold the oversight path.
+     Rules out redacting rows in place (an id-only row still reveals existence and timing).
   - Reason: the owner's rule says only explicit members read; making every grant an
     explicit, audited, announced ChannelMember row keeps ADR-015's "no admin bypass" and a
     one-step check, while the owner-only list and join keep moderation possible and prevent

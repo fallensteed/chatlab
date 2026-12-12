@@ -10,12 +10,15 @@ export const channelVisibilitySchema = z.enum(['public', 'private']);
 const channelNameSchema = trimmedText(1, CHANNEL_NAME_MAX);
 const channelTopicSchema = trimmedText(0, CHANNEL_TOPIC_MAX);
 
+/**
+ * No position: a raw position would reveal hidden private channels through its gaps.
+ * Order is the order of `channel.list` items.
+ */
 export const channelViewSchema = z.object({
   id: idSchema,
   name: z.string(),
   topic: z.string(),
   visibility: channelVisibilitySchema,
-  position: z.number().int(),
   lastSeq: z.number().int().min(0),
 });
 export type ChannelView = z.infer<typeof channelViewSchema>;
@@ -24,7 +27,7 @@ const channelListItemSchema = channelViewSchema.extend({
   lastReadSeq: z.number().int().min(0),
   unreadCount: z.number().int().min(0),
 });
-/** Channels are unpaged (at most 500 per server). */
+/** Channels are unpaged (at most 500 per server) and listed in the server's order. */
 export const channelListResponseSchema = z.object({ items: z.array(channelListItemSchema) });
 export type ChannelListResponse = z.infer<typeof channelListResponseSchema>;
 

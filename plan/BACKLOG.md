@@ -130,6 +130,8 @@ Gate: full.
 - [ ] P3-7 Web: server rail, create server, join by directory, accept invite, channel list,
       basic server settings.
 - [ ] P3-8 Invite codes of at least 128 random bits; rate limit on invite acceptance (from threat model).
+- [ ] P3-9 Private channel leak tests: for each role, owner included, without a ChannelMember row, `NOT_FOUND` and `subscribeDenied` are identical to a missing id; `channel.list` and its order data reveal no hidden channel (no raw position gaps, per the architect's ruling); name CONFLICT carries no id; per-user rate limit on channel create and rename (from threat model).
+- [ ] P3-10 `MembershipEndedHook` fails closed: no default no-op, startup fails if it is unwired, deletes run in the Membership transaction (rollback test); leave, remove or ban, then rejoin by directory or invite, restores no private channel (from threat model).
 
 Accept: two users in different servers cannot see each other's data in any list or detail route.
 
@@ -151,6 +153,8 @@ Gate: full.
       delete, reconnect with backoff, unread badges.
 - [ ] P4-8 Optional if budget allows: typing indicator and presence, both ephemeral.
 - [ ] P4-9 Gateway drops subscriptions when access is lost (role change, removal, ban, disable) via an access-changed event (from threat model).
+- [ ] P4-10 Private channel fan-out: a connected non-member (owner and admin included) receives no channelCreated, channelUpdated, channelDeleted, timeline, channelMember or typing event of a private channel; channelMember.remove and leave close that channel's subscriptions at once; resume and replay re-check ChannelMember rows (from threat model).
+- [ ] P4-11 Query-level filtering: history pages, unread counts, totals, `hasMore` cursors and any search are identical with and without a hidden private channel; the filter runs before paging (from threat model).
 
 Accept: an integration test with two connected clients shows ordered delivery; a reconnect
 test shows no lost or duplicated message; a non-member cannot subscribe.
@@ -187,6 +191,7 @@ Gate: full.
 - [ ] P6-5 Web: server settings screens and app admin screens from the UI system.
 - [ ] P6-6 Disabling a user or changing a role revokes their sessions and emits access-changed (from threat model).
 - [ ] P6-7 Audit table append-only: application database role has insert and select only; test proves update and delete fail (from threat model).
+- [ ] P6-8 Private channels in the server audit: entries about a private channel hold its id only (writer test), and `audit.listServer` filters them per the architect's ruling (proposed: owners and that channel's members only; `app.audit.list` keeps all) (from threat model).
 
 Accept: the privilege tests pass and each admin screen has loading, empty and error states.
 

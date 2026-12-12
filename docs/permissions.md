@@ -102,7 +102,7 @@ OW owner, AD admin, MO moderator, ME member, NM non-member (signed in).
 | upload.create | channel | - | yes | yes | yes | yes | - | POST /api/channels/:channelId/uploads |
 | upload.complete | channel | - | uploader | uploader | uploader | uploader | - | POST /api/uploads/:uploadId/complete |
 | upload.read | channel | - | yes | yes | yes | yes | - | GET /api/uploads/:uploadId/download |
-| audit.listServer | server | - | yes | yes | - | - | - | GET .../audit |
+| audit.listServer | server | - | yes | yes | - | - | - | GET .../audit (row filter below) |
 | app.user.list | app | yes | - | - | - | - | - | GET /api/admin/users |
 | app.user.disable | app | notSelf | - | - | - | - | - | POST /api/admin/users/:userId/disable |
 | app.user.enable | app | yes | - | - | - | - | - | POST /api/admin/users/:userId/enable |
@@ -126,6 +126,15 @@ audited and announced like any add) are the owner's oversight path, so no privat
 is ever unreachable; admins get neither. `channel.list` and `channel.reorder` are server
 class because they name no single channel; `channel.reorder` permutes the caller's visible
 channels within the positions they already hold, and invisible channels keep theirs.
+Positions never leave the server: clients get channels in list order (ADR-015 P1-8 item 12).
+
+### Audit row filter
+`audit.listServer` returns an entry whose target is a channel (target_type 'channel',
+including every `channelMember.*` and `privateChannel.join` entry) to an admin only if
+that channel is public, or the admin is one of its ChannelMembers; an entry whose channel
+row is gone is treated as private. Owners get every entry of their server (they already
+hold `privateChannel.list` and `privateChannel.join`). The filter runs in the query,
+before paging. `app.audit.list` is unfiltered (ADR-015 P1-8 item 13).
 
 ## Self actions
 | Action id | Guard | Deny code |

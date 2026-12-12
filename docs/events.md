@@ -55,8 +55,9 @@ ChannelMembers, and the two channelMember events go only to the receivers named 
 | --- | --- | --- |
 | serverUpdated | serverUpdatedEvent | `server`: serverView (`id`, `name`, `visibility`) |
 | serverDeleted | serverDeletedEvent | `reason` ('deleted' or 'disabled'); also sent on `app.server.disable` |
-| channelCreated | channelCreatedEvent | `channel`: channelView (`id`, `name`, `topic`, `visibility`, `position`, `lastSeq`) |
-| channelUpdated | channelUpdatedEvent | `channel`: channelView (also sent for each moved channel on reorder) |
+| channelCreated | channelCreatedEvent | `channel`: channelView (`id`, `name`, `topic`, `visibility`, `lastSeq`; no position, a new channel is last in the order) |
+| channelUpdated | channelUpdatedEvent | `channel`: channelView |
+| channelOrderChanged | channelOrderChangedEvent | empty; each receiver refetches `channel.list` for its own visible order |
 | channelDeleted | channelDeletedEvent | `channelId`; subscriptions to it are closed |
 | channelMemberAdded | channelMemberAddedEvent | `channel`: channelView, `userId`; to all ChannelMembers including the added user, whose client adds the channel from it |
 | channelMemberRemoved | channelMemberRemovedEvent | `channelId`, `userId`; to the remaining ChannelMembers and the removed user, whose subscriptions to the channel are closed at once |
@@ -152,7 +153,8 @@ not replayed. Dropping them is always safe.
 | memberJoined | server.join, invite.accept |
 | memberLeft, memberRemoved, memberBanned, memberRoleChanged | member.leave, member.remove, member.ban, member.updateRole |
 | serverUpdated, serverDeleted | server.update, server.delete, app.server.delete, app.server.disable |
-| channelCreated, channelUpdated, channelDeleted | channel.create, channel.update and channel.reorder, channel.delete |
+| channelCreated, channelUpdated, channelDeleted | channel.create, channel.update, channel.delete |
+| channelOrderChanged | channel.reorder |
 | channelMemberAdded | channelMember.add, privateChannel.join |
 | channelMemberRemoved | channelMember.remove, channelMember.leave |
 | sessionRevoked | session.revoke, timeout, app.user.disable |
