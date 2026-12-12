@@ -4,7 +4,14 @@ import pg from 'pg';
 import { ConfigError } from '../src/config';
 import { InsecureIssuerError } from '../src/modules/identity/adapters/oidc-client';
 import { start } from '../src/main';
-import { databaseUrl, dropDatabase, recreateDatabase, workerDatabaseName } from './support/db';
+import {
+  appRoleUrl,
+  databaseUrl,
+  dropDatabase,
+  recreateDatabase,
+  workerAppUrl,
+  workerDatabaseName,
+} from './support/db';
 
 const adminUrl = inject('postgresAdminUrl');
 const scratchName = `chatlab_test_${process.env['VITEST_POOL_ID'] ?? '1'}_start`;
@@ -37,7 +44,11 @@ const DATABASE_HOOK_TIMEOUT_MS = 30_000; // creating and dropping a database wai
 describe('start', () => {
   const env = {
     ...baseEnv,
-    DATABASE_URL: databaseUrl(adminUrl, workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1')),
+    DATABASE_URL: workerAppUrl(),
+    DATABASE_MIGRATION_URL: databaseUrl(
+      adminUrl,
+      workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'),
+    ),
   };
 
   afterAll(async () => {
@@ -48,7 +59,11 @@ describe('start', () => {
     'applies every migration to an empty database before listening, and none on a second start',
     async () => {
       const scratchUrl = await recreateDatabase(adminUrl, scratchName);
-      const scratchEnv = { ...env, DATABASE_URL: scratchUrl };
+      const scratchEnv = {
+        ...env,
+        DATABASE_URL: databaseUrl(appRoleUrl(), scratchName),
+        DATABASE_MIGRATION_URL: scratchUrl,
+      };
 
       const first = await start(scratchEnv);
       expect(await appliedMigrations(scratchUrl)).toBe(migrationCount);

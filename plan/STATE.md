@@ -8,6 +8,10 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 - Branch: overnight
 - Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 5
 
+## Phase 6 Administration: IN PROGRESS (session 1 ran low on budget)
+- Done: cards plan/cards/phase-6.md (8 cards, C1..C8) and ADR-021 (committed). P6-C1 (schema, app_setting, audit_entry.channel_id, chatlab_app role, DATABASE_MIGRATION_URL) is WRITTEN BUT UNVERIFIED and not ticked: migrations 0005/0006, config, dev.sh, test support changed. Next session: run `./scripts/dev.sh up`, `./scripts/gate.sh`, finish/fix C1 tests, tick it, then C2..C8.
+- Owner items: ADR-021 item 4 says a role change does NOT revoke sessions (backlog P6-6 says it does); needs owner confirmation. Create-server button stays visible (docs/screens.md differs).
+
 ## Phase 5 Files: done
 - Done: P5-C1..C8 (SeaweedFS dev store, upload table + migration 0003/0004, ObjectStore port + S3/memory adapters, upload routes + CSP, attachments on messages, job runner with upload-expiry/event-prune/session-cleanup, web composer attach/progress/chips/in-memory preview). Cards: plan/cards/phase-5.md; ADR-020.
 - Gate: `./scripts/gate.sh --full` GATE PASS; coverage server 99.33/95.52/99.13, web 99.51/95.51/98.9, contracts/tooling 100; Sonar OK 0 issues.

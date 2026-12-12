@@ -8,6 +8,7 @@ export const PUBLIC_ORIGIN = 'http://127.0.0.1:15173';
 export function testConfig(overrides: Partial<Config> = {}): Config {
   return {
     databaseUrl: 'postgres://unused',
+    databaseMigrationUrl: 'postgres://unused',
     oidcIssuer: 'https://issuer.example',
     oidcClientId: 'chatlab',
     oidcClientSecret: undefined,

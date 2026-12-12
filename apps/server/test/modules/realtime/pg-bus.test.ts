@@ -1,7 +1,7 @@
 import pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { createPgBus, type BusHandler, type Notification } from '../../../src/modules/realtime';
-import { databaseUrl, workerDatabaseName, useTestDatabase } from '../../support/db';
+import { useTestDatabase, workerAppUrl } from '../../support/db';
 
 const database = useTestDatabase();
 const ref: Notification = {
@@ -11,8 +11,7 @@ const ref: Notification = {
 };
 
 function busUnderTest(onError: (error: unknown) => void = () => undefined) {
-  const name = workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1');
-  const connectionString = databaseUrl(database.adminUrl, name);
+  const connectionString = workerAppUrl();
   return {
     connectionString,
     bus: createPgBus({

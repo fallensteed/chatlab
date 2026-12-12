@@ -25,7 +25,7 @@ import { createServers } from '../../src/modules/servers';
 import { membership } from '../../src/modules/servers/adapters/schema';
 import { PUBLIC_ORIGIN, testApp } from './app';
 import type { Config } from '../../src/config';
-import { databaseUrl, workerDatabaseName } from './db';
+import { workerAppUrl } from './db';
 import { testConfig } from './app';
 import { openSocket, type OpenedSocket, type SocketOptions } from './ws-client';
 
@@ -177,10 +177,6 @@ async function callApp(
   return { status: response.statusCode, body };
 }
 
-function workerUrl(database: TestDatabase): string {
-  return databaseUrl(database.adminUrl, workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'));
-}
-
 /** Opens sockets against the app, which starts listening on a free port at the first call. */
 function socketConnector(app: FastifyInstance): MessagingWorld['connect'] {
   let address: string | undefined;
@@ -198,7 +194,7 @@ export async function messagingWorld(
   realtimeLimits: Partial<Config['realtime']> = {},
   objectStore?: ObjectStore,
 ): Promise<MessagingWorld> {
-  const pgBus = createPgBus({ connectionString: workerUrl(database), onError: () => undefined });
+  const pgBus = createPgBus({ connectionString: workerAppUrl(), onError: () => undefined });
   const { heard, stop } = await listenOn(pgBus);
   const limits = { ...testConfig().realtime, ...realtimeLimits };
   const wired = wireModules(database, wrapBus(pgBus), sendRateLimitPerMinute, limits, objectStore);

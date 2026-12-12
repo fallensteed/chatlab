@@ -18,6 +18,8 @@ export const auditEntry = pgTable(
     action: text('action').notNull(),
     targetType: text('target_type').notNull(),
     targetId: uuid('target_id'),
+    // No FK: the entry outlives a purged channel; audit.listServer filters on it (ADR-021 item 1).
+    channelId: uuid('channel_id'),
     before: jsonb('before'),
     after: jsonb('after'),
     requestId: text('request_id').notNull(),

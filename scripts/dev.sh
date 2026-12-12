@@ -84,10 +84,22 @@ wait_for_postgres() {
   exit 1
 }
 
+# Creates the least-privilege login chatlab_app once (docs/data-model.md#database-roles). The
+# password (letters and digits only) goes to psql on stdin, never on a command line.
+ensure_app_role() {
+  local password
+  password=$(env_secret CHATLAB_APP_DB_PASSWORD)
+  podman exec -i "$POSTGRES_NAME" psql -U chatlab -d chatlab -v ON_ERROR_STOP=1 -q >/dev/null <<SQL
+SELECT format('CREATE ROLE chatlab_app LOGIN PASSWORD %L', '$password')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'chatlab_app')\gexec
+SQL
+}
+
 up_postgres() {
   ensure_network
   start_postgres
   wait_for_postgres
+  ensure_app_role
   echo "PostgreSQL ready on 127.0.0.1:$POSTGRES_PORT"
 }
 

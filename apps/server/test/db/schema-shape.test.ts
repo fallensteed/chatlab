@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
+import { appSetting } from '../../src/modules/admin/adapters/schema';
 import { auditEntry } from '../../src/modules/audit/adapters/schema';
 import { channel, channelMember } from '../../src/modules/channels/adapters/schema';
 import { upload } from '../../src/modules/files/adapters/schema';
@@ -353,5 +354,24 @@ describe('Phase 5 schema matches docs/data-model-servers.md', () => {
         'message_id -> message',
       ],
     });
+  });
+});
+
+describe('Phase 6 schema matches docs/data-model.md', () => {
+  it('app_setting: key primary key with the known-key check, updated_by FK', () => {
+    expect(shape(appSetting)).toEqual({
+      indexes: [],
+      checks: ['app_setting_key_check'],
+      references: ['updated_by -> app_user'],
+    });
+  });
+
+  it('audit_entry: channel_id is a nullable uuid without a foreign key', () => {
+    const channelColumn = getTableConfig(auditEntry).columns.find(
+      (column) => column.name === 'channel_id',
+    );
+    expect(channelColumn?.getSQLType()).toBe('uuid');
+    expect(channelColumn?.notNull).toBe(false);
+    expect(shape(auditEntry).references).not.toContainEqual(expect.stringMatching(/^channel_id/));
   });
 });

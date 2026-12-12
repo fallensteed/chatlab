@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, inject, it } from 'vitest';
 import { start } from '../../src/main';
-import { databaseUrl, workerDatabaseName } from '../support/db';
+import { databaseUrl, workerAppUrl, workerDatabaseName } from '../support/db';
 
 describe('route registry of the wired app', () => {
   const closers: (() => Promise<void>)[] = [];
@@ -14,7 +14,8 @@ describe('route registry of the wired app', () => {
       OIDC_CLIENT_ID: 'chatlab',
       PUBLIC_ORIGIN: 'http://127.0.0.1:15173',
       PORT: '0',
-      DATABASE_URL: databaseUrl(
+      DATABASE_URL: workerAppUrl(),
+      DATABASE_MIGRATION_URL: databaseUrl(
         inject('postgresAdminUrl'),
         workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'),
       ),

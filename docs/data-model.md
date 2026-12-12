@@ -95,6 +95,7 @@ serves cleanup. Read by: nobody. Hard delete on use or expiry.
 | action | text | NOT NULL, an action id or `auth.*` outcome from `workflows.md` |
 | target_type | text | NOT NULL, an entity name |
 | target_id | uuid | NULL |
+| channel_id | uuid | NULL, no FK (survives a purge); the channel the entry's scope resolves through (channel, message or upload), set by the writer; filters `audit.listServer` |
 | before, after | jsonb | NULL; changed fields only; never message text, codes, tokens or secrets; for a private channel never its name or topic (id only) |
 | request_id | text | NOT NULL |
 | source_address | inet | NULL; the client address (`request.ip`, ADR-017 item 4); CHECK (source_address IS NULL OR action LIKE 'auth.%') |
@@ -104,7 +105,9 @@ Indexes: (server_id, at DESC, id) serves `audit.listServer`; (at DESC, id) serve
 Channel-member and `privateChannel.join` entries use target_type 'channel' and the channel id; the user id
 goes in `after`. Read by: `audit.listServer` (with the row filter of `permissions.md#audit-row-filter`;
 `source_address` is never shown there, `auth.*` entries carry no server), `app.audit.list`.
-Retention: 365 days, then hard delete.
+Retention: 365 days, then hard delete through a SECURITY DEFINER function owned by the owner role (ADR-021
+item 2). The Phase 6 migration backfilled `channel_id`: target_type 'channel' takes target_id; 'message' and
+'upload' take their row's channel_id (rows already gone stay NULL).
 
 ## app_setting (AppSetting), module admin
 | Column | Type | Rule |
@@ -127,6 +130,16 @@ Phase 6.
   that phase's migration (today: `audit_entry.server_id`).
 - Integration tests use one database per Vitest worker, `chatlab_test_<pool id>`, created and migrated once
   per run and emptied between tests (ADR-017 item 9).
+
+## Database roles
+ADR-021 item 2. The owner role (`DATABASE_MIGRATION_URL`) owns every object and runs only the start-up
+migration, on a connection closed afterwards. The LOGIN role `chatlab_app` (`DATABASE_URL`) serves all
+requests and jobs: SELECT, INSERT, UPDATE, DELETE on every table in schema `public` and USAGE on its
+sequences, but only SELECT and INSERT on `audit_entry`; never TRUNCATE, never the `drizzle` schema. Default
+privileges cover later tables only when the owner role creates them. FK actions (`audit_entry.server_id
+ON DELETE SET NULL`) run as the table owner, so they still work. The grant migration fails if `chatlab_app`
+is missing; `./scripts/dev.sh up` creates it once (password `CHATLAB_APP_DB_PASSWORD` in `.env.local`), and
+the test suite runs as it.
 
 ## Retention jobs
 Schedules and side effects: `workflows.md#periodic-jobs`.

@@ -3,6 +3,7 @@ import { ConfigError, loadConfig } from '../src/config';
 
 const validEnv = {
   DATABASE_URL: 'postgres://user:hunter2@db/chatlab',
+  DATABASE_MIGRATION_URL: 'postgres://owner:owner-secret@db/chatlab',
   OIDC_ISSUER: 'https://issuer.example',
   OIDC_CLIENT_ID: 'chatlab',
   OIDC_CLIENT_SECRET: 'top-secret-value',
@@ -57,6 +58,21 @@ describe('loadConfig', () => {
     expect(message).toContain('OIDC_ISSUER');
     expect(message).not.toContain('top-secret-value');
     expect(message).not.toContain('hunter2');
+  });
+
+  it('refuses a missing DATABASE_MIGRATION_URL without printing the other URL', () => {
+    const env: Record<string, string> = { ...validEnv };
+    delete env['DATABASE_MIGRATION_URL'];
+
+    expect(() => loadConfig(env)).toThrow(/DATABASE_MIGRATION_URL/);
+    expect(() => loadConfig(env)).not.toThrow(/hunter2/);
+  });
+
+  it('keeps the migration URL apart from the application URL', () => {
+    const config = loadConfig(validEnv);
+
+    expect(config.databaseMigrationUrl).toBe(validEnv.DATABASE_MIGRATION_URL);
+    expect(config.databaseUrl).toBe(validEnv.DATABASE_URL);
   });
 
   it('names an invalid variable without echoing its value', () => {

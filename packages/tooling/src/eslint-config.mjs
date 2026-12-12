@@ -15,6 +15,7 @@ export const SERVER_MODULES = [
   'messaging',
   'files',
   'realtime',
+  'admin',
 ];
 const DOMAIN_FORBIDDEN_PACKAGES = ['fastify', 'drizzle-orm', 'pg', 'openid-client'];
 

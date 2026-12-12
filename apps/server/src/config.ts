@@ -52,6 +52,7 @@ const mediaTypeList = (defaults: string) =>
 
 const environmentSchema = z.object({
   DATABASE_URL: z.string().min(1),
+  DATABASE_MIGRATION_URL: z.string().min(1),
   OIDC_ISSUER: z.url(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1).optional(),
@@ -122,7 +123,10 @@ export interface S3Config {
 }
 
 export interface Config {
+  /** The least-privilege application role (docs/data-model.md#database-roles). */
   databaseUrl: string;
+  /** The owner role; used only by the start-up migration. */
+  databaseMigrationUrl: string;
   oidcIssuer: string;
   oidcClientId: string;
   oidcClientSecret: string | undefined;
@@ -220,6 +224,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (invalid.length > 0) throw new ConfigError(invalid);
   return {
     databaseUrl: values.DATABASE_URL,
+    databaseMigrationUrl: values.DATABASE_MIGRATION_URL,
     oidcIssuer: values.OIDC_ISSUER,
     oidcClientId: values.OIDC_CLIENT_ID,
     oidcClientSecret: values.OIDC_CLIENT_SECRET,

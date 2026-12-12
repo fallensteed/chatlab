@@ -104,7 +104,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     clientSecret: config.oidcClientSecret,
     redirectUri: `${config.publicOrigin}${CALLBACK_PATH}`,
   });
-  await applyMigrations(config.databaseUrl);
+  await applyMigrations(config.databaseMigrationUrl); // owner role; its connection closes after
   const database = connectDatabase(config.databaseUrl);
   const bus = createBusFor(config);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc, bus });

@@ -10,6 +10,7 @@ export default defineConfig({
     './src/modules/channels/adapters/schema.ts',
     './src/modules/messaging/adapters/schema.ts',
     './src/modules/files/adapters/schema.ts',
+    './src/modules/admin/adapters/schema.ts',
   ],
   out: './drizzle',
 });

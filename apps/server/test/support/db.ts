@@ -11,23 +11,47 @@ declare module 'vitest' {
 
 const POSTGRES_ADDRESS = '127.0.0.1:15432'; // ADR-007
 const POSTGRES_USER = 'chatlab';
+/** The least-privilege login every test pool uses (docs/data-model.md#database-roles). */
+export const APP_ROLE = 'chatlab_app';
 const ENV_FILE = new URL('../../../../.env.local', import.meta.url);
 
-/** The dev password from the environment, else from `.env.local`; never printed. */
-function postgresPassword(): string {
-  const fromEnv = process.env['CHATLAB_POSTGRES_PASSWORD'];
+/** A dev secret from the environment, else from `.env.local`; never printed. */
+function devSecret(name: string): string {
+  const fromEnv = process.env[name];
   if (fromEnv) return fromEnv;
   const line = readFileSync(ENV_FILE, 'utf8')
     .split('\n')
-    .find((entry) => entry.startsWith('CHATLAB_POSTGRES_PASSWORD='));
-  if (!line)
-    throw new Error('CHATLAB_POSTGRES_PASSWORD is not set; run ./scripts/dev.sh up postgres');
-  return line.slice('CHATLAB_POSTGRES_PASSWORD='.length);
+    .find((entry) => entry.startsWith(`${name}=`));
+  if (!line) throw new Error(`${name} is not set; run ./scripts/dev.sh up postgres`);
+  return line.slice(name.length + 1);
 }
 
 /** URL of the dev cluster's maintenance database, used to create and drop test databases. */
 export function adminDatabaseUrl(): string {
-  return `postgres://${POSTGRES_USER}:${encodeURIComponent(postgresPassword())}@${POSTGRES_ADDRESS}/chatlab`;
+  return `postgres://${POSTGRES_USER}:${encodeURIComponent(devSecret('CHATLAB_POSTGRES_PASSWORD'))}@${POSTGRES_ADDRESS}/chatlab`;
+}
+
+/** URL of the maintenance database as the application role; swap the name with `databaseUrl`. */
+export function appRoleUrl(): string {
+  return `postgres://${APP_ROLE}:${encodeURIComponent(devSecret('CHATLAB_APP_DB_PASSWORD'))}@${POSTGRES_ADDRESS}/chatlab`;
+}
+
+/** This Vitest worker's database, as the application role. */
+export function workerAppUrl(): string {
+  return databaseUrl(appRoleUrl(), workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1'));
+}
+
+/** Creates the cluster-wide application role once, with the password `./scripts/dev.sh` keeps. */
+export async function ensureAppRole(adminUrl: string): Promise<void> {
+  await withAdminClient(adminUrl, async (client) => {
+    const { rowCount } = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [APP_ROLE]);
+    if (rowCount) return;
+    const { rows } = await client.query<{ statement: string }>(
+      'SELECT format($$CREATE ROLE %I LOGIN PASSWORD %L$$, $1::text, $2::text) AS statement',
+      [APP_ROLE, devSecret('CHATLAB_APP_DB_PASSWORD')],
+    );
+    await client.query(rows[0]?.statement ?? '');
+  });
 }
 
 export function databaseUrl(baseUrl: string, name: string): string {
@@ -68,7 +92,7 @@ async function withAdminClient<T>(
   }
 }
 
-/** Empties every application table; the migration journal (schema `drizzle`) is kept. */
+/** Empties every application table as the owner (the app role may not TRUNCATE); the journal is kept. */
 async function emptyTables(handle: DatabaseHandle): Promise<void> {
   const { rows } = await handle.pool.query<{ name: string }>(
     "SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public'",
@@ -78,29 +102,35 @@ async function emptyTables(handle: DatabaseHandle): Promise<void> {
 }
 
 /**
- * Connects the calling test file to this worker's migrated database and empties the
- * tables before each test. Read `db` inside tests or hooks, not at module level.
+ * Connects the calling test file to this worker's migrated database as the application
+ * role and empties the tables (as the owner) before each test. Read `db` inside tests or
+ * hooks, not at module level.
  */
 export function useTestDatabase(): { readonly db: Database; readonly adminUrl: string } {
-  let handle: DatabaseHandle | undefined;
+  let app: DatabaseHandle | undefined;
+  let owner: DatabaseHandle | undefined;
   const adminUrl = inject('postgresAdminUrl');
   beforeAll(() => {
-    const name = workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1');
-    handle = connectDatabase(databaseUrl(adminUrl, name));
+    app = connectDatabase(workerAppUrl());
+    owner = connectDatabase(
+      databaseUrl(adminUrl, workerDatabaseName(process.env['VITEST_POOL_ID'] ?? '1')),
+      { maxConnections: 1 },
+    );
   });
   beforeEach(async () => {
-    await emptyTables(connected());
+    await emptyTables(connected(owner));
   });
   afterAll(async () => {
-    await handle?.close();
+    await app?.close();
+    await owner?.close();
   });
-  function connected(): DatabaseHandle {
+  function connected(handle: DatabaseHandle | undefined): DatabaseHandle {
     if (!handle) throw new Error('useTestDatabase: the database is used before beforeAll ran');
     return handle;
   }
   return {
     get db() {
-      return connected().db;
+      return connected(app).db;
     },
     adminUrl,
   };
