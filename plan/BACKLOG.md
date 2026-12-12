@@ -11,14 +11,14 @@ Phases 2 to 6 are vertical slices: each one ends with something a person can cli
 ## Phase 0: Bootstrap
 Gate: full. Workers: implementer, scan-fixer. No architect cards needed; the tasks below are the cards.
 
-- [ ] P0-1 Toolchain in user space under `$CHATLAB_DATA/tools` (ADR-012): Node LTS (22 or
+- [x] P0-1 Toolchain in user space under `$CHATLAB_DATA/tools` (ADR-012): Node LTS (22 or
       newer) from the official tarball, linked into `$CHATLAB_DATA/tools/bin`, and pnpm through
       corepack. No sudo, nothing under `~/.local`, `~/.nvm` or `~/.cache`.
       Accept: versions recorded in `plan/STATE.md`; `command -v node pnpm` print paths under
       `/srv/local/chatlab-data`; `pnpm store path` is under `/srv/local/chatlab-data/cache`.
-- [ ] P0-2 Git: confirm branch `overnight` exists (the preflight script creates it). Add
+- [x] P0-2 Git: confirm branch `overnight` exists (the preflight script creates it). Add
       `.gitignore` (node_modules, dist, coverage, logs, `.env.local`), `.editorconfig`, `NOTICE`.
-- [ ] P0-3 Monorepo scaffold per ADR-002 and ADR-003: `apps/server`, `apps/web`,
+- [x] P0-3 Monorepo scaffold per ADR-002 and ADR-003: `apps/server`, `apps/web`,
       `packages/contracts`, `packages/tooling` (shared tsconfig, ESLint, Prettier, Vitest presets).
       Strict TypeScript. ESLint per ADR-008. Vitest with v8 coverage, thresholds 95 on lines,
       branches, functions, statements in every package.

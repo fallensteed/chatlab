@@ -26,6 +26,7 @@ export PATH="$CHATLAB_DATA/tools/bin:$PNPM_HOME:$HOME/.local/bin:$PATH"
 export COREPACK_HOME="$CHATLAB_DATA/cache/corepack"
 export npm_config_cache="$CHATLAB_DATA/cache/npm"
 export npm_config_store_dir="$CHATLAB_DATA/cache/pnpm-store"
+export pnpm_config_store_dir="$npm_config_store_dir"  # pnpm 11+ ignores the npm_config_ name
 export PLAYWRIGHT_BROWSERS_PATH="$CHATLAB_DATA/cache/ms-playwright"
 export TRIVY_CACHE_DIR="$CHATLAB_DATA/cache/trivy"
 export TMPDIR="$CHATLAB_DATA/tmp"

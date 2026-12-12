@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+logs
+pnpm-lock.yaml
+plan
+.claude
+*.md
