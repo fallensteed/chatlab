@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { auditEntry } from '../../src/modules/audit/adapters/schema';
 import { channel, channelMember } from '../../src/modules/channels/adapters/schema';
+import { channelEvent, message, readState } from '../../src/modules/messaging/adapters/schema';
 import { appUser, loginAttempt, session } from '../../src/modules/identity/adapters/schema';
 import { invite, membership, server } from '../../src/modules/servers/adapters/schema';
 
@@ -214,6 +215,96 @@ describe('Phase 3 schema matches docs/data-model-servers.md', () => {
         'channel_id -> channel cascade',
         'user_id -> app_user',
         'added_by -> app_user',
+      ],
+    });
+  });
+});
+
+describe('Phase 4 schema matches docs/data-model-servers.md', () => {
+  it('message: columns, channel seq and idempotency keys, state checks, cascades from server and channel', () => {
+    expect(columns(message)).toEqual({
+      columns: [
+        'id uuid not null',
+        'server_id uuid not null',
+        'channel_id uuid not null',
+        'author_id uuid not null',
+        'seq bigint not null',
+        'client_key uuid not null',
+        'body text',
+        'state text not null',
+        'created_at timestamp with time zone not null',
+        'edited_at timestamp with time zone',
+        'deleted_at timestamp with time zone',
+        'deleted_by uuid',
+      ],
+      primaryKey: [],
+    });
+    expect(shape(message)).toEqual({
+      indexes: [
+        'message_author_id_idx',
+        'message_channel_author_client_key_key',
+        'message_channel_seq_key',
+        'message_deleted_by_idx',
+        'message_server_id_idx',
+      ],
+      checks: ['message_body_length', 'message_state_check', 'message_state_fields_check'],
+      references: [
+        'server_id -> server cascade',
+        'channel_id -> channel cascade',
+        'author_id -> app_user',
+        'deleted_by -> app_user',
+      ],
+    });
+  });
+
+  it('channel_event: columns, composite key, prune and FK indexes, type check, cascades', () => {
+    expect(columns(channelEvent)).toEqual({
+      columns: [
+        'server_id uuid not null',
+        'channel_id uuid not null',
+        'seq bigint not null',
+        'type text not null',
+        'message_id uuid not null',
+        'actor_id uuid not null',
+        'at timestamp with time zone not null',
+      ],
+      primaryKey: ['channel_id', 'seq'],
+    });
+    expect(shape(channelEvent)).toEqual({
+      indexes: [
+        'channel_event_actor_id_idx',
+        'channel_event_at_idx',
+        'channel_event_message_id_idx',
+        'channel_event_server_id_idx',
+      ],
+      checks: ['channel_event_type_check'],
+      references: [
+        'server_id -> server cascade',
+        'channel_id -> channel cascade',
+        'message_id -> message cascade',
+        'actor_id -> app_user',
+      ],
+    });
+  });
+
+  it('read_state: columns, composite key, FK indexes, non-negative check, cascades', () => {
+    expect(columns(readState)).toEqual({
+      columns: [
+        'server_id uuid not null',
+        'channel_id uuid not null',
+        'user_id uuid not null',
+        'last_read_seq bigint not null',
+        'updated_at timestamp with time zone not null',
+      ],
+      primaryKey: ['user_id', 'channel_id'],
+    });
+    expect(shape(readState)).toEqual({
+      indexes: ['read_state_channel_id_idx', 'read_state_server_id_idx'],
+      checks: ['read_state_last_read_seq_check'],
+      references: [
+        'server_id -> server cascade',
+        'channel_id -> channel cascade',
+        'user_id -> app_user',
       ],
     });
   });

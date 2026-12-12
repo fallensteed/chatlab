@@ -8,6 +8,7 @@ export default defineConfig({
     './src/modules/audit/adapters/schema.ts',
     './src/modules/servers/adapters/schema.ts',
     './src/modules/channels/adapters/schema.ts',
+    './src/modules/messaging/adapters/schema.ts',
   ],
   out: './drizzle',
 });

@@ -407,3 +407,42 @@ Images and caches can be pulled again; the source code is kept safe by commits o
       `membership-hook-required.test.ts`). `start()` always wires `channels.membershipEndedHook`, so it
       cannot be run unwired without mocking `createChannels`; the guard in `createServers` is the
       single place that fails closed. Reason recorded after gatekeeper round 1 so a human can review.
+
+## ADR-019 Phase 4 scope and implementation choices
+- 2026-12-12, architect, for human review. None is hard to reverse; no advisor consultation.
+  1. Modules: `messaging` owns message, channel_event and read_state and exposes a
+     `TimelineReader` (events after a seq, oldest retained seq, current message views) through
+     its `index.ts`. `realtime` owns the `RealtimeBus` port, its adapters and the WebSocket
+     gateway. Both join the eslint module-boundary list.
+  2. WebSocket through `@fastify/websocket` (MIT, Fastify org, on `ws`, MIT), checked for
+     licence and maintenance before it is added (CLAUDE.md rule 6). The upgrade route carries
+     `config.action: 'realtime.connect'` like every route.
+  3. Bus notifications are references for every scope, never content: `{ scope, type,
+     serverId, channelId?, seq?, userId?, sessionId? }`. The receiving replica loads current
+     rows (channelView, memberView, message views) and computes receivers at delivery. A
+     channel-scope receiver set is computed once per event (users allowed `channel.read` from
+     current Membership and ChannelMember rows), never cached per socket.
+  4. Events published in Phase 4: the three timeline events, readStateUpdated, sessionRevoked
+     ('signedOut' on sign-out, 'expired' found at heartbeat), and every server-scope event whose
+     use case exists (serverUpdated, serverDeleted, channelCreated/Updated/Deleted,
+     channelOrderChanged, channelMemberAdded/Removed, memberJoined/Left/Removed/Banned).
+     memberRoleChanged lands with `member.updateRole` (P6-1); 'disabled' and app.* in Phase 6.
+     The bus notification of a membership end or channel-member removal is the access-changed
+     signal of P4-9: the gateway drops the target's subscriptions before delivering it.
+  5. Unread counts: `channel.list` takes a `ReadStateReader` port implemented by messaging and
+     wired in `main.ts`; the count runs in one query over the caller's visible channel ids.
+  6. `attachmentIds` with any id answers `UPLOAD_NOT_READY` until Phase 5;
+     `messageView.attachments` is always empty.
+  7. Limits (configuration, in memory per replica, `createUserRateLimiter`): message.send 60 per
+     minute per user; 10 open sockets per user (the 11th upgrade gets 429 `RATE_LIMITED`); 30
+     upgrades per minute per user; 120 client frames per minute per socket (over: errorEvent
+     `RATE_LIMITED`, frame ignored); 1000 subscriptions per socket.
+  8. ChannelEvent pruning (72 h) waits for the job runner (Phase 5). Resume still answers
+     `resyncRequired` from the oldest retained seq and the 1000-event cap.
+  9. Web: at most 200 rendered message rows per channel, no virtualisation dependency; older
+     pages by cursor. Server-scope events make the client refetch the affected list instead of
+     patching state; an event removing the user from the open server or channel navigates to
+     `/`. Reconnect backoff 1 s doubling to 30 s with full jitter, reset after `ready`.
+  10. P4-8 (typing, presence) is optional and skipped unless budget remains.
+  - Rules out: a virtualisation library, per-socket permission caches, content in NOTIFY or in
+    channel_event, a second message store, server-scope replay.

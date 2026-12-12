@@ -15,6 +15,13 @@
       "when": 1797093467947,
       "tag": "0001_servers_and_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797098119808,
+      "tag": "0002_messaging",
+      "breakpoints": true
     }
   ]
 }
