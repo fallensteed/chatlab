@@ -88,6 +88,7 @@ async function grant(
       action,
       targetType: 'channel',
       targetId: channel.id,
+      channelId: channel.id,
     };
     await tx.recordAudit(auditOf(caller, now, { ...audit, after: { userId } }));
     await publishChannelEvent(tx, 'channelMemberAdded', channel, userId);
@@ -147,11 +148,13 @@ export function removeChannelMember(
     }
     requireAllowed(caller, 'channelMember.remove', facts);
     await tx.channels.removeMember(channelId, targetUserId);
-    const audit = { serverId: channel.serverId, targetType: 'channel', targetId: channelId };
     await tx.recordAudit(
       auditOf(caller, now, {
-        ...audit,
+        serverId: channel.serverId,
         action: 'channelMember.remove',
+        targetType: 'channel',
+        targetId: channelId,
+        channelId,
         before: { userId: targetUserId },
       }),
     );
@@ -177,6 +180,7 @@ export function leaveChannel(
         action: 'channelMember.leave',
         targetType: 'channel',
         targetId: channelId,
+        channelId,
       }),
     );
     await publishChannelEvent(tx, 'channelMemberRemoved', channel, caller.userId);

@@ -1,17 +1,19 @@
 // The channels module's public surface. Other modules may import only this file.
 import type { FastifyInstance } from 'fastify';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Queryable } from '../../db/client';
 import { createUserRateLimiter } from '../../http/user-rate-limit';
 import type { RealtimeBus } from '../realtime';
 import type { MembershipEndedHook, SessionHook, SessionOf } from '../servers';
 import { createChannelRepo } from './adapters/channel-repo';
+import { channel, channelMember } from './adapters/schema';
 import { createTransactionRunner } from './adapters/transaction';
 import { registerChannelMemberRoutes } from './http/channel-members';
 import { registerChannelRoutes } from './http/channels';
 import type { ChannelRouteDependencies } from './http/route-support';
 import type { ChannelScopeReader, ReadStateReader } from './domain/ports';
 
-export { channel, channelMember } from './adapters/schema';
+export { channel, channelMember };
 export { loadChannelScope, type ChannelScope } from './domain/scope';
 export { toChannelView } from './domain/use-cases/manage-channels';
 export type { ChannelScopeReader, ReadProgress, ReadStateReader } from './domain/ports';
@@ -71,4 +73,13 @@ export function createChannels(db: Database, options: ChannelsOptions): Channels
         createChannelRepo(tx).deleteMemberships(serverId, userId),
     },
   };
+}
+
+/**
+ * The channel ids whose audit entries a server admin may read: public channels (deleted or not)
+ * and private ones the user is a ChannelMember of (permissions.md#audit-row-filter).
+ */
+export function auditVisibleChannelIds(serverId: string, userId: string): SQL {
+  const isMember = sql`exists (select 1 from ${channelMember} where ${channelMember.channelId} = ${channel.id} and ${channelMember.userId} = ${userId})`;
+  return sql`select ${channel.id} from ${channel} where ${channel.serverId} = ${serverId} and (${channel.visibility} = 'public' or ${isMember})`;
 }

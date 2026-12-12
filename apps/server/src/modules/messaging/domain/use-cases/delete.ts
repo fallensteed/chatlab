@@ -34,6 +34,7 @@ export function deleteMessage(
         action: 'message.delete',
         targetType: 'message',
         targetId: current.id,
+        channelId: current.channelId,
         before: { authorId: current.authorId },
       }),
     );

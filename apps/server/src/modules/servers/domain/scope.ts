@@ -62,6 +62,7 @@ interface AuditTarget {
   action: string;
   targetType: string;
   targetId: string;
+  channelId?: string;
   before?: unknown;
   after?: unknown;
 }

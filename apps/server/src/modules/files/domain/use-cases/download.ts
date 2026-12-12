@@ -32,6 +32,7 @@ export function downloadLink(
         action: 'upload.read',
         targetType: 'upload',
         targetId: upload.id,
+        channelId: upload.channelId,
         after: { objectKey: upload.objectKey },
       }),
     );

@@ -137,6 +137,8 @@ export interface AuditWrite {
   action: string;
   targetType: string;
   targetId: string;
+  /** Set when the entry's scope resolves through a channel; audit.listServer filters on it. */
+  channelId?: string;
   before?: unknown;
   after?: unknown;
   requestId: string;

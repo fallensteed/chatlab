@@ -68,6 +68,7 @@ function channelAudit(
     action,
     targetType: 'channel',
     targetId: channel.id,
+    channelId: channel.id,
     ...(!isPrivate && detail),
   });
 }

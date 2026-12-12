@@ -29,6 +29,7 @@ function auditCreation(
       action: 'upload.create',
       targetType: 'upload',
       targetId: created.uploadId,
+      channelId: created.channelId,
       after: { objectKey: created.objectKey },
     }),
   );

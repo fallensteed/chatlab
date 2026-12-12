@@ -5,6 +5,7 @@ import { connectDatabase, type Database, type Queryable } from './db/client';
 import { applyMigrations } from './db/migrate';
 import { createJobRunner, registeredJobs, type JobRunner } from './jobs';
 import { createIdentity, type Identity } from './modules/identity';
+import { createAdmin } from './modules/admin';
 import { createChannels } from './modules/channels';
 import { createAttachmentStore, createFiles, createS3ObjectStore } from './modules/files';
 import { createMessaging, createReadStateReader } from './modules/messaging';
@@ -56,6 +57,7 @@ function createFeatureModules(
     sendRateLimitPerMinute: config.messageSendRateLimitPerMinute,
     eventRetentionHours: config.eventRetentionHours,
   });
+  const admin = createAdmin(db, session);
   const realtime = createRealtime(db, {
     ...session,
     bus,
@@ -66,7 +68,7 @@ function createFeatureModules(
     limits: config.realtime,
   });
   const files = createFilesWhenStored(config, db, session);
-  return { channels, servers, messaging, realtime, files };
+  return { channels, servers, messaging, realtime, files, admin };
 }
 
 function createBusFor(config: Config): RealtimeBus<Queryable> {
@@ -119,6 +121,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     routes: (instance) => {
       identity.registerRoutes(instance);
       modules.servers.registerRoutes(instance);
+      modules.admin.registerRoutes(instance);
       modules.channels.registerRoutes(instance);
       modules.messaging.registerRoutes(instance);
       modules.files?.registerRoutes(instance);
