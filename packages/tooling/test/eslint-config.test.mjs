@@ -5,6 +5,7 @@ import {
   MAX_COGNITIVE_COMPLEXITY,
   MAX_FUNCTION_LINES,
   moduleBoundaryConfig,
+  webStorageConfig,
 } from '../src/eslint-config.mjs';
 
 const ruleValue = (name) =>
@@ -75,5 +76,39 @@ describe('module boundary rules', () => {
     [`${modules}/identity/http/me.ts`, "import { read } from '../adapters/user-repo';"],
   ])('allows %s with %s', async (filePath, code) => {
     expect(await lint(filePath, code)).toEqual([]);
+  });
+});
+
+describe('web storage rules (ADR-006)', () => {
+  const lint = async (filePath, code) => {
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      overrideConfig: [
+        { files: ['**/*.ts'], languageOptions: { globals: { document: 'readonly' } } },
+        ...webStorageConfig,
+      ],
+      cwd: '/repo',
+    });
+    const [result] = await eslint.lintText(code, { filePath: `/repo/${filePath}` });
+    return result.messages.map((message) => message.message);
+  };
+
+  it.each([
+    'localStorage.setItem("a", "b");',
+    'sessionStorage.clear();',
+    'indexedDB.open("db");',
+    'caches.open("c");',
+    'window.localStorage.getItem("a");',
+    'globalThis.indexedDB.open("db");',
+    'document.cookie = "a=b";',
+    'navigator.serviceWorker.register("/sw.js");',
+  ])('reports %s in web code', async (code) => {
+    const messages = await lint('apps/web/src/x.ts', code);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('ADR-006');
+  });
+
+  it('allows the same code outside the web app', async () => {
+    expect(await lint('apps/server/src/x.ts', 'document.cookie = "a=b";')).toEqual([]);
   });
 });

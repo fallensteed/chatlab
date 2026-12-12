@@ -223,7 +223,7 @@ Tests first:
 Reference: docs/screens.md#1-sign-in-signin, docs/ui-system.md#layout, docs/ui-system.md#states-every-data-screen,
 plan/DECISIONS.md#adr-006-web-client-keeps-nothing, .claude/skills/ui-system
 Out of scope: server rail, channel list and other Phase 3 screens; serving the build from the server (P7).
-- [ ] done
+- [x] done
 
 ### P2-C8 Dev Keycloak realm and SSO setup guide (P2-1 Keycloak, P2-8)
 Worker: implementer

@@ -8,16 +8,19 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@chatlab/contracts": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@chatlab/tooling": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^26.0.0",
+    "vite": "^7.3.8",
     "vitest": "^5.1.2"
   }
 }

@@ -96,8 +96,9 @@ New components are appended here in the same change that adds them.
 
 | Component | Purpose | Notes |
 | --- | --- | --- |
-| `AppShell` | existing frame; hosts the grid and landmarks | |
-| `Button` | primary, secondary, danger, quiet | busy state sets `aria-busy`, keeps width |
+| `AppShell` | skeleton, sign-in or shell grid (header, `nav` Servers, `nav` Channels, `main`) | state in `session.ts`, in memory |
+| `SignInScreen` | sign-in link plus reason line (ended, failed, disabled, unavailable) | `screens/signin/` |
+| `Button` | primary, secondary, danger, quiet | busy state sets `aria-busy`, keeps width (busy not yet built) |
 | `IconButton` | icon only | requires a visible-on-hover and accessible name |
 | `TextField`, `TextArea`, `Select`, `Checkbox`, `RadioGroup` | form controls | label always visible; error text linked by `aria-describedby` |
 | `Dialog` | modal | focus trap, Escape closes, labelled by title |

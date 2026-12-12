@@ -49,6 +49,32 @@ export const moduleBoundaryConfig = SERVER_MODULES.flatMap((module) => [
   },
 ]);
 
+const STORAGE_MESSAGE = 'the web client keeps nothing in the browser (ADR-006)';
+const BROWSER_STORAGE_GLOBALS = ['localStorage', 'sessionStorage', 'indexedDB', 'caches'];
+
+const forbiddenProperty = (object, property) => ({ object, property, message: STORAGE_MESSAGE });
+
+/** ADR-006: no browser storage, script cookies or service worker in web code. */
+export const webStorageConfig = [
+  {
+    files: ['**/apps/web/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...BROWSER_STORAGE_GLOBALS.map((name) => ({ name, message: STORAGE_MESSAGE })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        forbiddenProperty('document', 'cookie'),
+        forbiddenProperty('navigator', 'serviceWorker'),
+        ...['window', 'globalThis'].flatMap((object) =>
+          BROWSER_STORAGE_GLOBALS.map((property) => forbiddenProperty(object, property)),
+        ),
+      ],
+    },
+  },
+];
+
 /** Shared flat ESLint config: type-aware strict TypeScript plus sonarjs. */
 export const chatlabEslintConfig = tseslint.config(
   {
@@ -78,5 +104,6 @@ export const chatlabEslintConfig = tseslint.config(
   { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
   { files: ['**/*.config.*'], rules: { 'no-restricted-exports': 'off' } }, // tools require a default export
   ...moduleBoundaryConfig,
+  ...webStorageConfig,
   { files: ['**/*.test.*'], rules: { 'max-lines-per-function': 'off' } },
 );
