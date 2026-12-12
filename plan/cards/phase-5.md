@@ -96,7 +96,7 @@ plan/DECISIONS.md#adr-020-phase-5-scope-and-implementation-choices (items 2-6), 
 Out of scope: S3 calls (P5-C4), routes (P5-C5).
 - [ ] done
 
-### [ ] P5-C4 S3 ObjectStore adapter and in-memory fake (P5-2)
+### [x] P5-C4 S3 ObjectStore adapter and in-memory fake (P5-2)
 Worker: implementer
 Files: apps/server/src/modules/files/adapters/{s3-object-store,memory-object-store}.ts, apps/server/package.json
 (@aws-sdk/client-s3, @aws-sdk/s3-request-presigner), apps/server/test/modules/files/{s3-object-store,memory-object-store}.test.ts

@@ -8,7 +8,7 @@ const SERVICE = 's3';
 const ENV_FILE = new URL('../../../../.env.local', import.meta.url);
 
 /** A variable from the environment, else from `.env.local`; never printed. */
-function secret(name: string): string {
+export function secret(name: string): string {
   const fromEnv = process.env[name];
   if (fromEnv) return fromEnv;
   const line = readFileSync(ENV_FILE, 'utf8')
