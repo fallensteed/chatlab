@@ -1,0 +1,172 @@
+/* Design tokens (docs/ui-system.md). Components use only these; no raw values elsewhere. */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --color-surface-rail: #e4e9ee;
+  --color-surface-sidebar: #f0f3f6;
+  --color-surface-base: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-hover: #e2e8ee;
+  --color-surface-selected: #d3e2ee;
+  --color-surface-skeleton: #e4e9ee;
+  --color-overlay-scrim: rgb(14 20 26 / 55%);
+
+  /* Text */
+  --color-text-primary: #1a222a;
+  --color-text-secondary: #46535f;
+  --color-text-muted: #55626e;
+  --color-text-on-accent: #ffffff;
+  --color-text-link: #1c5a85;
+
+  /* Accent, status */
+  --color-accent: #1f5f8b;
+  --color-accent-hover: #174a6d;
+  --color-danger: #b3261e;
+  --color-danger-surface: #fbe9e7;
+  --color-success: #1b6e3c;
+  --color-warning: #85560a;
+  --color-warning-surface: #fdf1dc;
+  --color-private: #5b3f8c;
+
+  /* Lines and focus */
+  --color-border-subtle: #d9e0e6;
+  --color-border-control: #6c7985;
+  --color-focus-ring: #0b5cad;
+
+  /* Spacing (4 px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-pill: 62.5rem;
+
+  /* Type */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 650;
+
+  /* Shadow */
+  --shadow-popover: 0 0.25rem 1rem rgb(14 20 26 / 18%);
+  --shadow-dialog: 0 0.5rem 2rem rgb(14 20 26 / 28%);
+
+  /* Focus ring geometry */
+  --focus-ring-width: 0.1875rem;
+  --focus-ring-offset: 0.125rem;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout */
+  --size-rail: 4.25rem;
+  --size-sidebar: 16rem;
+  --size-detail: 20rem;
+  --size-timeline-max: 52rem;
+  --size-control: 2.25rem;
+  --size-touch: 2.75rem;
+  --breakpoint-note: 'compact below 48rem, medium below 80rem';
+
+  /* Stacking */
+  --layer-sticky: 10;
+  --layer-popover: 20;
+  --layer-dialog: 30;
+  --layer-toast: 40;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-surface-rail: #0c1014;
+  --color-surface-sidebar: #151a20;
+  --color-surface-base: #1b2128;
+  --color-surface-raised: #232a32;
+  --color-surface-hover: #2a323b;
+  --color-surface-selected: #23394d;
+  --color-surface-skeleton: #28303a;
+  --color-overlay-scrim: rgb(0 0 0 / 65%);
+
+  --color-text-primary: #e7ebef;
+  --color-text-secondary: #b3bec9;
+  --color-text-muted: #a0acb8;
+  --color-text-on-accent: #0a1722;
+  --color-text-link: #8ec5ee;
+
+  --color-accent: #7bb8e3;
+  --color-accent-hover: #98c9ec;
+  --color-danger: #ff9b92;
+  --color-danger-surface: #3b1f1d;
+  --color-success: #75d396;
+  --color-warning: #eab45a;
+  --color-warning-surface: #38290f;
+  --color-private: #c8b0f2;
+
+  --color-border-subtle: #2e3741;
+  --color-border-control: #7f8c98;
+  --color-focus-ring: #9ccbf0;
+
+  --shadow-popover: 0 0.25rem 1rem rgb(0 0 0 / 50%);
+  --shadow-dialog: 0 0.5rem 2rem rgb(0 0 0 / 60%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-surface-rail: #0c1014;
+    --color-surface-sidebar: #151a20;
+    --color-surface-base: #1b2128;
+    --color-surface-raised: #232a32;
+    --color-surface-hover: #2a323b;
+    --color-surface-selected: #23394d;
+    --color-surface-skeleton: #28303a;
+    --color-overlay-scrim: rgb(0 0 0 / 65%);
+
+    --color-text-primary: #e7ebef;
+    --color-text-secondary: #b3bec9;
+    --color-text-muted: #a0acb8;
+    --color-text-on-accent: #0a1722;
+    --color-text-link: #8ec5ee;
+
+    --color-accent: #7bb8e3;
+    --color-accent-hover: #98c9ec;
+    --color-danger: #ff9b92;
+    --color-danger-surface: #3b1f1d;
+    --color-success: #75d396;
+    --color-warning: #eab45a;
+    --color-warning-surface: #38290f;
+    --color-private: #c8b0f2;
+
+    --color-border-subtle: #2e3741;
+    --color-border-control: #7f8c98;
+    --color-focus-ring: #9ccbf0;
+
+    --shadow-popover: 0 0.25rem 1rem rgb(0 0 0 / 50%);
+    --shadow-dialog: 0 0.5rem 2rem rgb(0 0 0 / 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+}
