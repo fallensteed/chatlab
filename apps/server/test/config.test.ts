@@ -17,6 +17,7 @@ describe('loadConfig', () => {
     expect(config.port).toBe(13000);
     expect(config.trustProxy).toBe(false);
     expect(config.authRateLimitPerMinute).toBe(20);
+    expect(config.inviteAcceptRateLimitPerMinute).toBe(10);
   });
 
   it('reads app-admin subjects and the admin claim', () => {
@@ -67,9 +68,11 @@ describe('loadConfig', () => {
       ...validEnv,
       TRUST_PROXY: 'true',
       AUTH_RATE_LIMIT_PER_MINUTE: '5',
+      INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE: '3',
     });
 
     expect(config.trustProxy).toBe(true);
     expect(config.authRateLimitPerMinute).toBe(5);
+    expect(config.inviteAcceptRateLimitPerMinute).toBe(3);
   });
 });

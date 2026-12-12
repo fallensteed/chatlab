@@ -26,6 +26,9 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
   const servers = createServers(database.db, {
     creationPolicy: { current: () => Promise.resolve('everyone') }, // ADR-018 item 3 until Phase 6
+    // Placeholder until channels implements the hook in P3-C5; then main.ts wires channels here.
+    membershipEndedHook: { membershipEnded: () => Promise.resolve() },
+    inviteAcceptRateLimitPerMinute: config.inviteAcceptRateLimitPerMinute,
     requireSession: identity.requireSession,
     sessionOf: identity.sessionOf,
   });

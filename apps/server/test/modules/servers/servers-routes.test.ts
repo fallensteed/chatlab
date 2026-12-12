@@ -30,6 +30,8 @@ describe('servers routes', () => {
     });
     const servers = createServers(database.db, {
       creationPolicy: { current: () => Promise.resolve('everyone') },
+      membershipEndedHook: { membershipEnded: () => Promise.resolve() },
+      inviteAcceptRateLimitPerMinute: 10,
       requireSession: identity.requireSession,
       sessionOf: identity.sessionOf,
     });

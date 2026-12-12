@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { memberRoleSchema, serverVisibilitySchema } from '@chatlab/contracts';
 import { z } from 'zod';
 import type { Queryable } from '../../../db/client';
@@ -202,7 +202,37 @@ const memberListOf = (tx: Queryable): Pick<ServerRepo, 'listActiveMembers'> => (
   },
 });
 
+const endsOf = (tx: Queryable): Pick<ServerRepo, 'countActiveOwners' | 'endMembership'> => ({
+  async countActiveOwners(serverId) {
+    const rows = await tx
+      .select({ owners: count() })
+      .from(membership)
+      .where(
+        and(
+          eq(membership.serverId, serverId),
+          eq(membership.role, 'owner'),
+          eq(membership.state, 'active'),
+        ),
+      );
+    return first(rows).owners;
+  },
+
+  async endMembership(serverId, userId, end) {
+    await tx
+      .update(membership)
+      .set({ state: end.state, role: 'member', banReason: end.banReason, updatedAt: end.now })
+      .where(and(eq(membership.serverId, serverId), eq(membership.userId, userId)));
+  },
+});
+
 /** The servers module's reads and writes of `server` and `membership`. */
 export function createServerRepo(tx: Queryable): ServerRepo {
-  return { ...readsOf(tx), ...writesOf(tx), ...membersOf(tx), ...memberListOf(tx), ...listsOf(tx) };
+  return {
+    ...readsOf(tx),
+    ...writesOf(tx),
+    ...membersOf(tx),
+    ...memberListOf(tx),
+    ...listsOf(tx),
+    ...endsOf(tx),
+  };
 }

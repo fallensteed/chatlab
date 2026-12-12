@@ -1,6 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   idSchema,
+  inviteAcceptRequestSchema,
+  inviteAcceptResponseSchema,
+  inviteCreateRequestSchema,
+  inviteCreateResponseSchema,
+  inviteListResponseSchema,
   memberListResponseSchema,
   pageRequestSchema,
   serverCreateRequestSchema,
@@ -14,10 +19,13 @@ import {
 } from '@chatlab/contracts';
 import { z } from 'zod';
 import { ApiError } from '../../../http/errors';
+import type { UserRateLimiter } from '../../../http/user-rate-limit';
 import { ServerRuleError } from '../domain/errors';
 import type { Caller, ServersDependencies } from '../domain/ports';
 import { listDirectory, listMembers, listServers } from '../domain/use-cases/browse-servers';
+import { acceptInvite, createInvite, listInvites, revokeInvite } from '../domain/use-cases/invites';
 import { joinServer } from '../domain/use-cases/join-server';
+import { leaveServer } from '../domain/use-cases/leave';
 import {
   createServer,
   deleteServer,
@@ -28,6 +36,7 @@ import {
 const CREATED = 201;
 const NO_CONTENT = 204;
 const serverParams = z.object({ serverId: idSchema });
+const inviteParams = serverParams.extend({ inviteId: idSchema });
 
 /** The session hook as the identity module provides it; it sets `request.session`. */
 export type SessionHook = (request: FastifyRequest) => Promise<void>;
@@ -39,6 +48,7 @@ export interface ServerRouteDependencies {
   servers: ServersDependencies;
   requireSession: SessionHook;
   sessionOf: SessionOf;
+  inviteAcceptLimiter: UserRateLimiter;
 }
 
 function callerOf(request: FastifyRequest, sessionOf: SessionOf): Caller {
@@ -135,10 +145,63 @@ const registerWrites: Register = (app, deps) => {
   );
 };
 
+const registerMembership: Register = (app, deps) => {
+  const { servers } = deps;
+  app.delete(
+    '/api/servers/:serverId/members/me',
+    routeOptions(deps, 'member.leave'),
+    (request, reply) =>
+      answering(async () => {
+        const { serverId } = serverParams.parse(request.params);
+        await leaveServer(servers, callerIn(deps, request), serverId);
+        return reply.status(NO_CONTENT).send();
+      }),
+  );
+};
+
+const registerInvites: Register = (app, deps) => {
+  const { servers } = deps;
+  const inviteRoutes = '/api/servers/:serverId/invites';
+  app.get(inviteRoutes, routeOptions(deps, 'invite.list'), (request) =>
+    answering(async () => {
+      const { serverId } = serverParams.parse(request.params);
+      const page = pageRequestSchema.parse(request.query);
+      return inviteListResponseSchema.parse(
+        await listInvites(servers, callerIn(deps, request), serverId, page),
+      );
+    }),
+  );
+  app.post(inviteRoutes, routeOptions(deps, 'invite.create'), (request, reply) =>
+    answering(async () => {
+      const { serverId } = serverParams.parse(request.params);
+      const body = inviteCreateRequestSchema.parse(request.body);
+      const created = await createInvite(servers, callerIn(deps, request), serverId, body);
+      return reply.status(CREATED).send(inviteCreateResponseSchema.parse(created));
+    }),
+  );
+  app.delete(`${inviteRoutes}/:inviteId`, routeOptions(deps, 'invite.revoke'), (request, reply) =>
+    answering(async () => {
+      const { serverId, inviteId } = inviteParams.parse(request.params);
+      await revokeInvite(servers, callerIn(deps, request), serverId, inviteId);
+      return reply.status(NO_CONTENT).send();
+    }),
+  );
+  app.post('/api/invites/accept', routeOptions(deps, 'invite.accept'), (request) =>
+    answering(async () => {
+      const caller = callerIn(deps, request);
+      deps.inviteAcceptLimiter.hit(caller.userId);
+      const body = inviteAcceptRequestSchema.parse(request.body);
+      return inviteAcceptResponseSchema.parse(await acceptInvite(servers, caller, body));
+    }),
+  );
+};
+
 /** Registers the server routes of docs/api.md#self and #server-and-members. */
 export function registerServerRoutes(app: FastifyInstance, deps: ServerRouteDependencies): void {
   registerLists(app, deps);
   registerWrites(app, deps);
+  registerMembership(app, deps);
+  registerInvites(app, deps);
   app.get('/api/servers/:serverId', routeOptions(deps, 'server.read'), (request) =>
     answering(async () => {
       const { serverId } = serverParams.parse(request.params);

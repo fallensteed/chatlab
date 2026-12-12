@@ -105,7 +105,7 @@ docs/permissions.md#self-actions, docs/architecture.md#4-rest-request-path
 Out of scope: leave, remove, ban (P3-C4); invites (P3-C4); events (ADR-018 item 1); app admin routes (P6).
 - [ ] done
 
-### [ ] P3-C4 Membership end with a fail-closed hook, and invites (P3-2 leave, P3-3, P3-8, P3-10)
+### [x] P3-C4 Membership end with a fail-closed hook, and invites (P3-2 leave, P3-3, P3-8, P3-10)
 Worker: implementer
 Files: apps/server/src/modules/servers/domain/{membership,invite,invite-code}.ts, .../domain/ports.ts
 (`MembershipEndedHook`), .../domain/use-cases/{end-membership,leave,remove,ban,invites}.ts,

@@ -1,4 +1,6 @@
+import type { Queryable } from '../../../db/client';
 import type { MemberRole, MembershipState } from './authorize';
+import type { InviteFacts } from './invite';
 
 export interface ServerRecord {
   id: string;
@@ -60,6 +62,43 @@ export interface ServerRepo extends ScopeReader {
   listJoined(userId: string, page: PageOf<ServerKey>): Promise<JoinedServerRow[]>;
   listPublic(page: PageOf<ServerKey>): Promise<ServerRecord[]>;
   listActiveMembers(serverId: string, page: PageOf<string>): Promise<MemberListRow[]>;
+  countActiveOwners(serverId: string): Promise<number>;
+  /** Moves a Membership to a new state; the role always becomes 'member'. */
+  endMembership(serverId: string, userId: string, end: MembershipEnd): Promise<void>;
+}
+
+export interface MembershipEnd {
+  state: MembershipState;
+  banReason: string | null;
+  now: Date;
+}
+
+export interface InviteRecord extends InviteFacts {
+  id: string;
+  serverId: string;
+  codeHint: string;
+  createdBy: string;
+}
+
+export interface NewInvite {
+  serverId: string;
+  codeHash: Buffer;
+  codeHint: string;
+  createdBy: string;
+  maxUses: number | null;
+  expiresAt: Date;
+  now: Date;
+}
+
+export interface InviteRepo {
+  insert(invite: NewInvite): Promise<InviteRecord>;
+  /** Finds an invite by code hash and locks the row until the transaction ends. */
+  lockByHash(codeHash: Buffer): Promise<InviteRecord | null>;
+  find(serverId: string, inviteId: string): Promise<InviteRecord | null>;
+  /** Invites of a server, newest id first, those with an id below `page.after`. */
+  list(serverId: string, page: PageOf<string>): Promise<InviteRecord[]>;
+  recordUse(inviteId: string, state: 'active' | 'exhausted', now: Date): Promise<void>;
+  end(inviteId: string, state: 'expired' | 'revoked', now: Date): Promise<void>;
 }
 
 /** Keyset page request; repositories return up to `limit + 1` rows so callers can see a next page. */
@@ -88,6 +127,9 @@ export interface AuditWrite {
 /** The repositories and audit writer of one database transaction. */
 export interface ServersTransaction {
   servers: ServerRepo;
+  invites: InviteRepo;
+  /** The open transaction itself, handed to the membership-ended hook. */
+  handle: Queryable;
   recordAudit(entry: AuditWrite): Promise<void>;
 }
 
@@ -102,7 +144,14 @@ export interface Caller {
   requestId: string;
 }
 
+/** Called inside the transaction of every Membership that leaves 'active'; a throw rolls it back. */
+export interface MembershipEndedHook {
+  membershipEnded(tx: Queryable, serverId: string, userId: string): Promise<void>;
+}
+
 export interface ServersDependencies {
+  membershipEndedHook: MembershipEndedHook;
+  randomBytes: (size: number) => Uint8Array;
   inTransaction: RunInTransaction;
   creationPolicy: ServerCreationPolicy;
   now: () => Date;
