@@ -18,7 +18,8 @@ import {
   removeChannelMember,
   type Granted,
 } from '../domain/use-cases/channel-members';
-import { answering, callerOf, routeOptions, type ChannelRouteDependencies } from './route-support';
+import { answering, callerOf } from '../../../http/use-case-routes';
+import { routeOptions, type ChannelRouteDependencies } from './route-support';
 
 const OK = 200;
 const CREATED = 201;

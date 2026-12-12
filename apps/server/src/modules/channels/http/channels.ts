@@ -17,7 +17,8 @@ import {
   updateChannel,
 } from '../domain/use-cases/manage-channels';
 import { reorderChannels } from '../domain/use-cases/reorder-channels';
-import { answering, callerOf, routeOptions, type ChannelRouteDependencies } from './route-support';
+import { answering, callerOf } from '../../../http/use-case-routes';
+import { routeOptions, type ChannelRouteDependencies } from './route-support';
 
 const CREATED = 201;
 const NO_CONTENT = 204;

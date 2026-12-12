@@ -18,9 +18,8 @@ import {
   serverUpdateResponseSchema,
 } from '@chatlab/contracts';
 import { z } from 'zod';
-import { ApiError } from '../../../http/errors';
 import type { UserRateLimiter } from '../../../http/user-rate-limit';
-import { ServerRuleError } from '../domain/errors';
+import { answering, callerOf } from '../../../http/use-case-routes';
 import type { Caller, ServersDependencies } from '../domain/ports';
 import { listDirectory, listMembers, listServers } from '../domain/use-cases/browse-servers';
 import { acceptInvite, createInvite, listInvites, revokeInvite } from '../domain/use-cases/invites';
@@ -50,27 +49,6 @@ export interface ServerRouteDependencies {
   requireSession: SessionHook;
   sessionOf: SessionOf;
   inviteAcceptLimiter: UserRateLimiter;
-}
-
-function callerOf(request: FastifyRequest, sessionOf: SessionOf): Caller {
-  const { user } = sessionOf(request);
-  return {
-    userId: user.id,
-    displayName: user.displayName,
-    userStatus: user.status,
-    isAppAdmin: user.isAppAdmin,
-    requestId: request.id,
-  };
-}
-
-/** Runs a use case and turns its expected refusals into the documented error envelope. */
-async function answering<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    if (error instanceof ServerRuleError) throw new ApiError(error.code, error.message);
-    throw error;
-  }
 }
 
 type Register = (app: FastifyInstance, deps: ServerRouteDependencies) => void;
