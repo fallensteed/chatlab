@@ -448,3 +448,43 @@ Images and caches can be pulled again; the source code is kept safe by commits o
     channel_event, a second message store, server-scope replay.
 
 - ADR-019 addendum (P4-C6): the bus notification schema gained an optional `reason` (signedOut|expired|disabled) so sessionRevoked can say why.
+
+## ADR-020 Phase 5 scope and implementation choices
+- 2026-12-12, architect, for human review. None is hard to reverse; no advisor consultation.
+  1. Dev object store: SeaweedFS (Apache-2.0; plan/REFERENCES.md rules out archived MinIO and
+     prefers it over Garage, AGPL). Pinned image, container `chatlab-seaweedfs`, S3 API on
+     127.0.0.1:19333 (ADR-007), data under `$CHATLAB_DATA/volumes/seaweedfs`, access keys in
+     `.env.local`, one private bucket `chatlab-dev` with CORS for the dev web origin only.
+     Production S3 is external (ADR-009); the code speaks plain S3, nothing SeaweedFS-specific.
+  2. S3 client: `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` (Apache-2.0, AWS),
+     checked for licence and maintenance before adding. Presigned PUT signs `content-type` and
+     `content-length`, so a body of another size or type fails the signature and stores nothing;
+     `upload.complete` still HEADs the object (P5-6). Presigned GET sets
+     `response-content-type` and `response-content-disposition`.
+  3. `files` module owns `upload` and an `ObjectStore` port (presignPut, presignGet, head,
+     delete). messaging reaches uploads only through an `AttachmentStore` port it declares and
+     files implements, wired in `main.ts` (as ADR-019 item 5). Uploads of a message are listed
+     in (created_at, id) order; no position column.
+  4. Inline allow list: config `UPLOAD_INLINE_TYPES`, default `image/png,image/jpeg,image/gif,
+     image/webp`. It must be a subset of `UPLOAD_ALLOWED_TYPES` and may never hold
+     `text/html`, `image/svg+xml`, `application/xhtml+xml`, `text/xml`, `application/xml` or a
+     JavaScript type; config load fails otherwise. Every other type is served `attachment`.
+     Content types compare as lowercase media types; a type with parameters (`;`) is refused.
+  5. Defaults (config): `UPLOAD_MAX_BYTES` 26214400; `UPLOAD_ALLOWED_TYPES` the four images plus
+     `application/pdf,text/plain,application/zip`; 20 'requested' uploads per user
+     (`RATE_LIMITED`); upload.create 30 per minute per user. No per-server storage quota yet.
+  6. Errors: any `attachmentIds` entry that is missing, not 'uploaded', of another channel or
+     of another uploader answers `UPLOAD_NOT_READY` (one code, no oracle). `upload.complete`
+     on an 'uploaded' upload returns its view again; on 'attached' or 'expired' answers
+     `UPLOAD_REJECTED`. A repeated `clientKey` compares body and the attachment id set.
+  7. Jobs: a small runner in `apps/server/src/jobs/` (interval per job, transaction-scoped
+     `pg_try_advisory_xact_lock`, errors logged, never thrown, stopped on close). Phase 5
+     registers upload-expiry plus the two jobs deferred to it: event-prune (ADR-019 item 8)
+     and session-cleanup (Phase 2 owner note). invite-expiry, purge, audit-prune: later.
+  8. Web: the image preview fetches the presigned GET into a Blob with `cache: 'no-store'`,
+     shows it by object URL and revokes it on unmount; previews only the four default inline
+     image types. CSP gains `img-src 'self' blob:` and `connect-src 'self' <S3 public origin>`.
+  - Rules out: MinIO, browser-chosen keys, public buckets or ACLs, POST-policy uploads, a
+    queue table for deletes (state 'expired' with `object_deleted_at` NULL is the queue),
+    malware scanning, drop and paste upload (extras), deleting objects of purged channels
+    (waits for the purge job).

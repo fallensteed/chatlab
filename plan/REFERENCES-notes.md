@@ -97,3 +97,12 @@ Open: Matrix power levels and Keycloak OIDC pages were truncated; their entries 
 URL: https://www.postgresql.org/docs/current/sql-notify.html | Licence: PostgreSQL licence docs, ideas only | Read on: 2026-12-12
 - Default payload must be shorter than 8000 bytes; the docs advise sending the key of a row instead of data. A bus ref stays under 500 bytes (tested in `notification.test.ts`).
 - `pg_notify` inside a transaction delivers only on commit.
+
+## seaweedfs-s3
+### Dev object store
+URL: https://github.com/seaweedfs/seaweedfs | Licence: Apache-2.0 | Read on: 2026-12-12 (P5-C1)
+- Image `docker.io/chrislusf/seaweedfs:4.57`, run as `server -s3 -s3.config=s3.json`; S3 API on container port 8333, mapped to 127.0.0.1:19333.
+- The image entrypoint drops to uid 1000, so dev.sh runs it with `--userns=keep-id:uid=1000,gid=1000 --user 1000:1000` to write the host-owned volume.
+- The identity file lists only the generated dev key (`.env.local`); an unsigned GET is refused with 403.
+- Verified: header-signed PUT/HEAD return the stored size and type; presigned PUT (query form) with `content-length` and `content-type` signed stores on exact match and answers 403 for one byte more or another type; bucket CORS via `PutBucketCors` allows PUT, GET, HEAD from the dev web origin and refuses other origins. All three ADR-020 item 2 needs work.
+- No `weed shell` command sets CORS; dev.sh calls the S3 API with `curl --aws-sigv4`. `-s3.allowedOrigins` is global and not used.

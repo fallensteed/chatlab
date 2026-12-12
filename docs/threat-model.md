@@ -89,7 +89,7 @@ D = denial of service, E = elevation of privilege.
 | T | Client picks object key and overwrites others | Server-chosen key scoped by server and channel | P5-2 |
 | T | Upload larger or of other type than declared | Size and type in presign policy, verify object after upload | P5-3, P5-6 |
 | I | Download link leaks to non-members, or to a removed ChannelMember | Presign after step 8 check, minutes of lifetime, private bucket; covered by the Phase 5 accept line | P5-2, P5-4 |
-| E | Uploaded HTML or SVG runs script on our origin | `Content-Disposition: attachment` unless on inline allow list; separate S3 origin | P5-6 |
+| E | Uploaded HTML or SVG runs script on our origin | `Content-Disposition: attachment` unless on the inline allow list (ADR-020 item 4); separate S3 origin | P5-6 |
 | D | Storage exhaustion | Quotas from config, cleanup of expired uploads | P5-3 |
 
 ### admin

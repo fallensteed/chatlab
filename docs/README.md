@@ -8,6 +8,7 @@ Run every command from the repository root, `/srv/local/chatlab`. The scripts so
     ./scripts/dev.sh up       # start the dev containers (rootless podman)
     ./scripts/dev.sh status   # show what is running
     ./scripts/dev.sh down     # stop them
+    ./scripts/dev.sh up seaweedfs   # S3 dev store on 127.0.0.1:19333, bucket chatlab-dev, keys in .env.local
 
 Containers are named `chatlab-*` on the `chatlab` network and bind to 127.0.0.1 only.
 
