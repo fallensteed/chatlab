@@ -161,11 +161,7 @@ describe('authorize: the matrix', () => {
 });
 
 describe('authorize: guards', () => {
-  const asRole = (
-    role: MemberRole,
-    guards: GuardFacts,
-    channel = joinedPrivateChannel,
-  ): Facts => ({
+  const asRole = (role: MemberRole, guards: GuardFacts, channel = joinedPrivateChannel): Facts => ({
     server: activeServer,
     membership: { role, state: 'active' },
     channel,

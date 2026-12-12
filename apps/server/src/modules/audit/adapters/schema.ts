@@ -2,9 +2,10 @@ import { sql } from 'drizzle-orm';
 import { check, index, inet, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { uuidV7 } from '../../../db/uuid-v7';
 import { appUser } from '../../identity';
+import { server } from '../../servers';
 
-// Table of docs/data-model.md#audit_entry-auditentry-module-audit. The FK from server_id to
-// server is added by the migration that creates `server` (Phase 3).
+// Table of docs/data-model.md#audit_entry-auditentry-module-audit. App-wide entries have no
+// server; a purged server leaves its entries with server_id NULL.
 export const auditEntry = pgTable(
   'audit_entry',
   {
@@ -13,7 +14,7 @@ export const auditEntry = pgTable(
       .$defaultFn(() => uuidV7()),
     at: timestamp('at', { withTimezone: true }).notNull(),
     actorId: uuid('actor_id').references(() => appUser.id),
-    serverId: uuid('server_id'),
+    serverId: uuid('server_id').references(() => server.id, { onDelete: 'set null' }),
     action: text('action').notNull(),
     targetType: text('target_type').notNull(),
     targetId: uuid('target_id'),

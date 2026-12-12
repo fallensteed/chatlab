@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { auditEntry } from '../../src/modules/audit/adapters/schema';
+import { channel, channelMember } from '../../src/modules/channels/adapters/schema';
 import { appUser, loginAttempt, session } from '../../src/modules/identity/adapters/schema';
+import { invite, membership, server } from '../../src/modules/servers/adapters/schema';
 
 const byName = (left: string, right: string) => left.localeCompare(right);
 
@@ -13,8 +15,20 @@ function shape(table: PgTable) {
     checks: config.checks.map((check) => check.name).sort(byName),
     references: config.foreignKeys.map((key) => {
       const reference = key.reference();
-      return `${reference.columns[0]?.name ?? '?'} -> ${getTableConfig(reference.foreignTable).name}`;
+      const onDelete = key.onDelete && key.onDelete !== 'no action' ? ` ${key.onDelete}` : '';
+      return `${reference.columns[0]?.name ?? '?'} -> ${getTableConfig(reference.foreignTable).name}${onDelete}`;
     }),
+  };
+}
+
+// Columns as `name type [not null]`, in declaration order, plus a composite primary key.
+function columns(table: PgTable) {
+  const config = getTableConfig(table);
+  return {
+    columns: config.columns.map(
+      (column) => `${column.name} ${column.getSQLType()}${column.notNull ? ' not null' : ''}`,
+    ),
+    primaryKey: config.primaryKeys.flatMap((key) => key.columns.map((column) => column.name)),
   };
 }
 
@@ -31,7 +45,7 @@ describe('Phase 2 schema matches docs/data-model.md', () => {
     expect(shape(session)).toEqual({
       indexes: ['session_ended_at_idx', 'session_token_hash_key', 'session_user_id_active_idx'],
       checks: ['session_ended_at_check', 'session_state_check'],
-      references: ['user_id -> app_user'],
+      references: ['user_id -> app_user cascade'],
     });
   });
 
@@ -55,7 +69,152 @@ describe('Phase 2 schema matches docs/data-model.md', () => {
         'audit_entry_server_at_id_idx',
       ],
       checks: ['audit_entry_source_address_check'],
-      references: ['actor_id -> app_user'],
+      references: ['actor_id -> app_user', 'server_id -> server set null'],
+    });
+  });
+});
+
+describe('Phase 3 schema matches docs/data-model-servers.md', () => {
+  it('server: columns, directory, app list and FK indexes, name, visibility and status checks', () => {
+    expect(columns(server)).toEqual({
+      columns: [
+        'id uuid not null',
+        'name text not null',
+        'visibility text not null',
+        'status text not null',
+        'created_by uuid not null',
+        'created_at timestamp with time zone not null',
+        'updated_at timestamp with time zone not null',
+        'deleted_at timestamp with time zone',
+      ],
+      primaryKey: [],
+    });
+    expect(shape(server)).toEqual({
+      indexes: ['server_created_at_id_idx', 'server_created_by_idx', 'server_directory_idx'],
+      checks: ['server_name_length', 'server_status_check', 'server_visibility_check'],
+      references: ['created_by -> app_user'],
+    });
+  });
+
+  it('membership: columns, one row per pair, list and last-owner indexes, role, state and ban checks', () => {
+    expect(columns(membership)).toEqual({
+      columns: [
+        'id uuid not null',
+        'server_id uuid not null',
+        'user_id uuid not null',
+        'role text not null',
+        'state text not null',
+        'ban_reason text',
+        'joined_at timestamp with time zone not null',
+        'updated_at timestamp with time zone not null',
+      ],
+      primaryKey: [],
+    });
+    expect(shape(membership)).toEqual({
+      indexes: [
+        'membership_owner_idx',
+        'membership_server_state_id_idx',
+        'membership_server_user_key',
+        'membership_user_id_active_idx',
+      ],
+      checks: [
+        'membership_ban_reason_check',
+        'membership_ban_reason_length',
+        'membership_role_check',
+        'membership_state_check',
+      ],
+      references: ['server_id -> server cascade', 'user_id -> app_user'],
+    });
+  });
+
+  it('invite: columns, code lookup, list, expiry and FK indexes, use, expiry and state checks', () => {
+    expect(columns(invite)).toEqual({
+      columns: [
+        'id uuid not null',
+        'server_id uuid not null',
+        'code_hash bytea not null',
+        'code_hint text not null',
+        'created_by uuid not null',
+        'state text not null',
+        'max_uses integer',
+        'uses integer not null',
+        'expires_at timestamp with time zone not null',
+        'created_at timestamp with time zone not null',
+        'ended_at timestamp with time zone',
+      ],
+      primaryKey: [],
+    });
+    expect(shape(invite)).toEqual({
+      indexes: [
+        'invite_code_hash_key',
+        'invite_created_by_idx',
+        'invite_expires_at_active_idx',
+        'invite_server_id_id_idx',
+      ],
+      checks: [
+        'invite_code_hint_length',
+        'invite_ended_at_check',
+        'invite_expires_at_check',
+        'invite_max_uses_check',
+        'invite_state_check',
+        'invite_uses_check',
+      ],
+      references: ['server_id -> server cascade', 'created_by -> app_user'],
+    });
+  });
+
+  it('channel: columns, live-name key and list index, name, topic, visibility and position checks', () => {
+    expect(columns(channel)).toEqual({
+      columns: [
+        'id uuid not null',
+        'server_id uuid not null',
+        'name text not null',
+        'topic text not null',
+        'visibility text not null',
+        'position integer not null',
+        'last_seq bigint not null',
+        'created_at timestamp with time zone not null',
+        'updated_at timestamp with time zone not null',
+        'deleted_at timestamp with time zone',
+      ],
+      primaryKey: [],
+    });
+    expect(shape(channel)).toEqual({
+      indexes: ['channel_server_name_key', 'channel_server_position_id_idx'],
+      checks: [
+        'channel_name_length',
+        'channel_position_check',
+        'channel_topic_length',
+        'channel_visibility_check',
+      ],
+      references: ['server_id -> server cascade'],
+    });
+  });
+
+  it('channel_member: columns, composite key, list and FK indexes, cascades from server and channel', () => {
+    expect(columns(channelMember)).toEqual({
+      columns: [
+        'server_id uuid not null',
+        'channel_id uuid not null',
+        'user_id uuid not null',
+        'added_by uuid not null',
+        'added_at timestamp with time zone not null',
+      ],
+      primaryKey: ['channel_id', 'user_id'],
+    });
+    expect(shape(channelMember)).toEqual({
+      indexes: [
+        'channel_member_added_by_idx',
+        'channel_member_server_user_idx',
+        'channel_member_user_id_idx',
+      ],
+      checks: [],
+      references: [
+        'server_id -> server cascade',
+        'channel_id -> channel cascade',
+        'user_id -> app_user',
+        'added_by -> app_user',
+      ],
     });
   });
 });

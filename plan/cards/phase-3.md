@@ -47,7 +47,7 @@ plan/REFERENCES-notes.md#discord-permissions
 Out of scope: loading facts from the database (P3-C3, P3-C5), routes other than the check.
 - [ ] done
 
-### [ ] P3-C2 Servers and channels schema, migration at start-up (P3-1..P3-4 tables)
+### [x] P3-C2 Servers and channels schema, migration at start-up (P3-1..P3-4 tables)
 Worker: data-workflow-designer
 Files: apps/server/src/modules/servers/adapters/schema.ts, apps/server/src/modules/channels/adapters/schema.ts,
 apps/server/drizzle/ (one generated migration), apps/server/src/main.ts, apps/server/test/db/schema-shape.test.ts,

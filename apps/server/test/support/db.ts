@@ -30,7 +30,7 @@ export function adminDatabaseUrl(): string {
   return `postgres://${POSTGRES_USER}:${encodeURIComponent(postgresPassword())}@${POSTGRES_ADDRESS}/chatlab`;
 }
 
-function databaseUrl(baseUrl: string, name: string): string {
+export function databaseUrl(baseUrl: string, name: string): string {
   const url = new URL(baseUrl);
   url.pathname = `/${name}`;
   return url.toString();

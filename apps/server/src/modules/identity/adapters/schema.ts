@@ -1,20 +1,9 @@
 import { sql } from 'drizzle-orm';
-import {
-  boolean,
-  check,
-  index,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from 'drizzle-orm/pg-core';
-import { bytea } from '../../../db/columns';
+import { boolean, check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bytea, instant } from '../../../db/columns';
 import { uuidV7 } from '../../../db/uuid-v7';
 
-// Tables of docs/data-model.md, module identity. Times are supplied by the code, never defaulted.
-const instant = (name: string) => timestamp(name, { withTimezone: true });
-
+// Tables of docs/data-model.md, module identity.
 export const appUser = pgTable(
   'app_user',
   {

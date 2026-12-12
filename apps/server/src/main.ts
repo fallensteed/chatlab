@@ -2,12 +2,16 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app';
 import { loadConfig } from './config';
 import { connectDatabase } from './db/client';
+import { applyMigrations } from './db/migrate';
 import { createIdentity } from './modules/identity';
 import { createOidcClient } from './modules/identity/adapters/oidc-client';
 
 const CALLBACK_PATH = '/api/auth/callback';
 
-/** Starts the server from an environment; closing the app also closes the database. */
+/**
+ * Starts the server from an environment: pending migrations run before anything listens.
+ * Closing the app also closes the database.
+ */
 export async function start(env: Record<string, string | undefined>): Promise<FastifyInstance> {
   const config = loadConfig(env);
   const oidc = createOidcClient({
@@ -16,6 +20,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     clientSecret: config.oidcClientSecret,
     redirectUri: `${config.publicOrigin}${CALLBACK_PATH}`,
   });
+  await applyMigrations(config.databaseUrl);
   const database = connectDatabase(config.databaseUrl);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc });
   const app = await buildApp({

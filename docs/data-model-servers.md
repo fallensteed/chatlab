@@ -16,7 +16,7 @@ channels in Phase 3, messaging in Phase 4, files in Phase 5).
 | created_at, updated_at, deleted_at | timestamptz | first two NOT NULL; deleted_at NULL, soft delete |
 
 Indexes: (visibility, name, id) WHERE deleted_at IS NULL AND status = 'active' serves `server.directory`;
-(created_at, id) serves `app.server.list`. Read by: `server.read`, `server.list`, `server.directory`,
+(created_at, id) serves `app.server.list`; (created_by) for the FK. Read by: `server.read`, `server.list`, `server.directory`,
 `app.server.list`. Retention: soft-deleted servers disappear at once and are hard-deleted with every child row
 (FKs ON DELETE CASCADE) and their objects after 30 days by the purge job.
 
@@ -51,7 +51,8 @@ Retention: lives with the server. Leaving keeps the row (state 'left') so a ban 
 | created_at, ended_at | timestamptz | created NOT NULL; ended NULL while active |
 
 Indexes: UNIQUE code_hash serves `invite.accept`; (server_id, id DESC) serves `invite.list`; (expires_at)
-WHERE state = 'active' serves expiry. Read by: `invite.list` (never the code). Hard delete 30 days after
+WHERE state = 'active' serves expiry; (created_by) for the FK. Checks: `expires_at <= created_at + 30 days` and
+(state = 'active') = (ended_at IS NULL). Read by: `invite.list` (never the code). Hard delete 30 days after
 `ended_at`.
 
 ## channel (Channel), module channels
@@ -79,7 +80,7 @@ channels are hidden at once and hard-deleted with all child rows after 30 days.
 | added_by, added_at | uuid, timestamptz | NOT NULL; added_by FK app_user |
 
 Indexes: PK serves the step 8 check and `channelMember.list`; (server_id, user_id) serves `channel.list`,
-unread counts and the membership-end delete; (added_by) for the FK. Read by: `channelMember.list`,
+unread counts and the membership-end delete; (user_id) and (added_by) for the FKs. Read by: `channelMember.list`,
 `privateChannel.list` (count only). Retention: hard delete on remove, leave or when the server Membership
 leaves 'active'; purged with the channel.
 

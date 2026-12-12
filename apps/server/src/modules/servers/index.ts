@@ -13,3 +13,9 @@ export {
   type ServerFacts,
   type Subject,
 } from './domain/authorize';
+
+/**
+ * Exported so other modules' schemas can declare foreign keys to servers. Reading or
+ * writing this table from another module breaks architecture rule 5; call servers instead.
+ */
+export { server } from './adapters/schema';

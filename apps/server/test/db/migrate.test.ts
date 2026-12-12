@@ -26,13 +26,23 @@ async function tableNames(url: string): Promise<string[]> {
 describe('applyMigrations', () => {
   afterEach(async () => {
     await dropDatabase(database.adminUrl, scratchName);
-  });
+  }, 30_000); // dropping a database waits for other workers' create and drop
 
-  it('runs twice on an empty database without error and creates the Phase 2 tables', async () => {
+  it('runs twice on an empty database without error and creates the Phase 2 and 3 tables', async () => {
     const url = await recreateDatabase(database.adminUrl, scratchName);
     await applyMigrations(url);
     await applyMigrations(url);
-    expect(await tableNames(url)).toEqual(['app_user', 'audit_entry', 'login_attempt', 'session']);
+    expect(await tableNames(url)).toEqual([
+      'app_user',
+      'audit_entry',
+      'channel',
+      'channel_member',
+      'invite',
+      'login_attempt',
+      'membership',
+      'server',
+      'session',
+    ]);
   });
 
   it('lets two concurrent runs finish without applying a file twice', async () => {
