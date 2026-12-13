@@ -180,7 +180,7 @@ Tests first:
 - changing the setting saves and shows the new value; each tab renders loading, empty and error
 Reference: docs/screens.md#6, .claude/skills/ui-system
 Out of scope: hiding "Create server" for non-admins (ADR-021 item 5).
-- [ ] done
+- [x] done
 
 ### P6-C8 Privilege and audit coverage tests (P6-3, P6-4, accept)
 Worker: test-engineer

@@ -5,11 +5,13 @@ export type Screen = 'signin-failed' | 'app';
 export type Route =
   | { kind: 'home' }
   | { kind: 'invite' }
+  | { kind: 'admin' }
   | { kind: 'server'; serverId: string; channelId?: string }
   | { kind: 'settings'; serverId: string };
 
 const SERVER_PATH = /^\/s\/([^/]+)(?:\/(settings)|\/c\/([^/]+))?\/?$/;
 const INVITE_PATH = '/invite';
+const ADMIN_PATH = '/admin';
 const NAVIGATE_EVENT = 'chatlab:navigate';
 
 const SIGNIN_PATHS = ['/signin', '/signin-failed'];
@@ -29,6 +31,7 @@ export function returnPath(pathname: string, search: string, hash = ''): string 
 /** Reads the app route from a path; anything unknown is the home route. */
 export function routeForPath(pathname: string): Route {
   if (pathname === INVITE_PATH) return { kind: 'invite' };
+  if (pathname === ADMIN_PATH) return { kind: 'admin' };
   const match = SERVER_PATH.exec(pathname);
   if (match?.[1] === undefined) return { kind: 'home' };
   const serverId = decodeURIComponent(match[1]);

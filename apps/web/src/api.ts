@@ -1,4 +1,8 @@
 import {
+  appServerListResponseSchema,
+  appSettingsReadResponseSchema,
+  appSettingsUpdateResponseSchema,
+  appUserListResponseSchema,
   auditListResponseSchema,
   channelCreateResponseSchema,
   channelUpdateResponseSchema,
@@ -25,6 +29,11 @@ import {
   uploadDownloadResponseSchema,
 } from '@chatlab/contracts';
 import type {
+  AppServerListResponse,
+  AppSettingsReadResponse,
+  AppSettingsUpdateRequest,
+  AppSettingsUpdateResponse,
+  AppUserListResponse,
   AuditListResponse,
   ChannelCreateRequest,
   ChannelUpdateRequest,
@@ -390,4 +399,60 @@ export async function fetchBlob(url: string): Promise<Blob | null> {
   } catch {
     return null;
   }
+}
+
+const adminUserPath = (userId: string): string => `/api/admin/users/${encodeURIComponent(userId)}`;
+const adminServerPath = (serverId: string): string =>
+  `/api/admin/servers/${encodeURIComponent(serverId)}`;
+
+/** One page of every person on the app. */
+export function fetchAppUsers(cursor: string | null): Promise<ApiResult<AppUserListResponse>> {
+  return callApi('GET', `/api/admin/users${cursorQuery(cursor)}`, appUserListResponseSchema);
+}
+
+/** Signs a person out everywhere and blocks sign-in. */
+export function disableUser(userId: string): Promise<ApiResult<undefined>> {
+  return callApi('POST', `${adminUserPath(userId)}/disable`, noContent);
+}
+
+/** Lets a disabled person sign in again. */
+export function enableUser(userId: string): Promise<ApiResult<undefined>> {
+  return callApi('POST', `${adminUserPath(userId)}/enable`, noContent);
+}
+
+/** One page of every server on the app, with status and member count. */
+export function fetchAppServers(cursor: string | null): Promise<ApiResult<AppServerListResponse>> {
+  return callApi('GET', `/api/admin/servers${cursorQuery(cursor)}`, appServerListResponseSchema);
+}
+
+/** Stops a server from being used without deleting it. */
+export function disableAppServer(serverId: string): Promise<ApiResult<undefined>> {
+  return callApi('POST', `${adminServerPath(serverId)}/disable`, noContent);
+}
+
+/** Brings a disabled server back. */
+export function enableAppServer(serverId: string): Promise<ApiResult<undefined>> {
+  return callApi('POST', `${adminServerPath(serverId)}/enable`, noContent);
+}
+
+/** Deletes any server for everyone, as an app admin. */
+export function deleteAppServer(serverId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', adminServerPath(serverId), noContent);
+}
+
+/** The app-wide settings. */
+export function fetchAppSettings(): Promise<ApiResult<AppSettingsReadResponse>> {
+  return callApi('GET', '/api/admin/settings', appSettingsReadResponseSchema);
+}
+
+/** Saves the app-wide settings. */
+export function updateAppSettings(
+  request: AppSettingsUpdateRequest,
+): Promise<ApiResult<AppSettingsUpdateResponse>> {
+  return callApi('PATCH', '/api/admin/settings', appSettingsUpdateResponseSchema, request);
+}
+
+/** One page of the app-wide activity log, newest first. */
+export function fetchAppAudit(cursor: string | null): Promise<ApiResult<AuditListResponse>> {
+  return callApi('GET', `/api/admin/audit${cursorQuery(cursor)}`, auditListResponseSchema);
 }

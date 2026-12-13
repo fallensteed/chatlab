@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { fetchServers } from '../../api';
 import type { ServerSummary } from '../../api';
+import { Menu } from '../../components/Menu';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { navigate, useRoute } from '../../router';
@@ -9,6 +10,8 @@ import type { Route } from '../../router';
 import { strings } from '../../strings';
 import { useLoad } from '../../use-load';
 import type { Loaded } from '../../use-load';
+import { AdminScreen } from '../admin/AdminScreen';
+import { adminStrings } from '../admin/strings';
 import { CreateServerDialog } from '../servers/CreateServerDialog';
 import { DirectoryDialog } from '../servers/DirectoryDialog';
 import { JoinInviteDialog } from '../servers/JoinInviteDialog';
@@ -23,6 +26,7 @@ import { shellStrings } from './strings';
 
 type ShellProps = Readonly<{
   userId: string;
+  isAppAdmin: boolean;
   displayName: string;
   signOutFailed: boolean;
   onSignOut: () => void;
@@ -149,11 +153,31 @@ function AddServerDialogs({
   return null;
 }
 
-function ShellHeader({ displayName, signOutFailed, onSignOut }: ShellProps): ReactElement {
+/** The person's name; app admins get a menu with the way to `/admin`. */
+function AccountName({ displayName, isAppAdmin }: ShellProps): ReactElement {
+  if (!isAppAdmin) return <span>{displayName}</span>;
+  return (
+    <Menu
+      label={adminStrings.accountMenu}
+      glyph={displayName}
+      items={[
+        {
+          label: adminStrings.menuEntry,
+          onSelect: () => {
+            navigate('/admin');
+          },
+        },
+      ]}
+    />
+  );
+}
+
+function ShellHeader(props: ShellProps): ReactElement {
+  const { signOutFailed, onSignOut } = props;
   return (
     <header className="shell-header">
       <h1>{strings.productName}</h1>
-      <span>{displayName}</span>
+      <AccountName {...props} />
       <Button variant="quiet" onClick={onSignOut}>
         {strings.signOut}
       </Button>
@@ -223,10 +247,17 @@ function useServers(): { state: Loaded<readonly ServerSummary[]>; reload: () => 
 type MainContentProps = Parameters<typeof MainContent>[0];
 
 /** The `main` landmark around the routed content. */
-function MainRegion(props: MainContentProps): ReactElement {
+function MainRegion({
+  isAppAdmin,
+  ...props
+}: MainContentProps & Readonly<{ isAppAdmin: boolean }>): ReactElement {
   return (
     <main className="shell-main">
-      <MainContent {...props} />
+      {props.route.kind === 'admin' ? (
+        <AdminScreen userId={props.userId} isAppAdmin={isAppAdmin} />
+      ) : (
+        <MainContent {...props} />
+      )}
     </main>
   );
 }
@@ -261,6 +292,7 @@ export function Shell(props: ShellProps): ReactElement {
       />
       <MainRegion
         userId={props.userId}
+        isAppAdmin={props.isAppAdmin}
         route={route}
         server={server}
         list={list}

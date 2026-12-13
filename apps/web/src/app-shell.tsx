@@ -33,6 +33,7 @@ export function AppShell(): ReactElement {
     return (
       <Shell
         userId={session.me.id}
+        isAppAdmin={session.me.isAppAdmin}
         displayName={session.me.displayName}
         signOutFailed={hasSignOutFailed}
         onSignOut={() => void endSession()}
