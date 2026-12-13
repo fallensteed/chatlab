@@ -7,7 +7,7 @@ import { handleNotFound } from './errors';
 const ASSETS_ROUTE = '/assets/*';
 const ASSETS_DIRECTORY = 'assets';
 const INDEX_FILE = 'index.html';
-const API_PREFIX = '/api/';
+const API_ROOT = '/api';
 const ONE_YEAR_SECONDS = 31_536_000;
 const IMMUTABLE_CACHE = `public, max-age=${String(ONE_YEAR_SECONDS)}, immutable`;
 const REVALIDATE_CACHE = 'no-cache';
@@ -61,7 +61,7 @@ function acceptsHtml(request: FastifyRequest): boolean {
 }
 
 function isWebPath(path: string): boolean {
-  if (path.startsWith(API_PREFIX) || path === API_PREFIX.slice(0, -1)) return false;
+  if (path === API_ROOT || path.startsWith(`${API_ROOT}/`)) return false;
   return !path.split('/').includes('..');
 }
 

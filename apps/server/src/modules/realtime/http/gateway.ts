@@ -41,8 +41,7 @@ export function registerGateway(app: FastifyInstance, deps: GatewayDependencies)
       },
       (socket, request) => {
         const caller = callerOf(request, deps.sessionOf);
-        const closed = admission.releaseSlot(caller);
-        socket.on('close', closed);
+        socket.on('close', admission.releaseSlot(caller));
         serveSocket(socket, caller, request.id, request.log, {
           ...deps,
           framesPerMinute: deps.limits.framesPerMinute,
