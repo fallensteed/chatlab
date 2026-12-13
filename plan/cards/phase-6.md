@@ -199,4 +199,4 @@ Tests first:
 - table test: each admin action produces exactly one matching audit entry
 Reference: docs/threat-model.md#admin, docs/permissions.md#testing-the-matrix-p3-5
 Out of scope: fixing product code; report failures as findings to the orchestrator.
-- [ ] done
+- [x] done
