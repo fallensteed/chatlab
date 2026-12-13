@@ -1,120 +1,122 @@
 # Morning report: overnight run, 2026-12-12
 
-Built from STATE, DECISIONS, BACKLOG ticks, git log, ledger and gate logs only. Nothing was run. No `docs/reviews/`.
-
-
-**Short version:** Phases 0 to 5 are done and each ended with GATE PASS. Phase 6 (Administration)
-is partly done. The driver stopped after its 2 sessions ("phase 6 is not finished"). Phases 7 and 8
-were not started. Total spend $60.65.
+Built only from plan/STATE.md, the DECISIONS.md amendments, BACKLOG ticks, `git log`,
+`logs/overnight/ledger.tsv`, the newest gate log tail and `docs/reviews/`. I ran no tests and
+read no source. Everything below is what those files claim, not something I re-checked.
 
 ## 1. What works now and how to open it
-Working: OIDC sign-in (Keycloak dev realm), sessions, servers, invites, channels (public and
-private), messages with realtime WebSocket and resume, unread counts, file attachments via S3,
-and (server side) admin routes. Web: rail, channel list, timeline, composer, attachments, server settings.
-
-Start (per STATE and docs/README.md; I did NOT run any of this):
-1. `./scripts/dev.sh up` (Postgres, Keycloak, S3 store; `status` to check).
-2. `pnpm --filter @chatlab/server dev` with `APP_ADMIN_CLAIM=groups` and
-   `APP_ADMIN_CLAIM_VALUE=chatlab-admins` (server on 13000, applies migrations at start).
-   Phase 6 needs `DATABASE_MIGRATION_URL` (owner role) as well as `DATABASE_URL`; see section 4.
-3. Web dev server on 15173 (command not in my sources; see `docs/README.md`).
-
-ADR-007 ports (all bound to 127.0.0.1 on the server): API 13000, web 15173, Postgres 15432,
-SonarQube 19000, Keycloak 19080, S3 store 19333.
-
-SSH tunnel from your laptop (replace the host):
-`ssh -N -L 15173:127.0.0.1:15173 -L 13000:127.0.0.1:13000 -L 19080:127.0.0.1:19080 user@host`
-Then open http://127.0.0.1:15173. Keycloak (19080) must be tunnelled because the browser is
-redirected to it. Add `-L 19000:127.0.0.1:19000` for SonarQube and `-L 19333:127.0.0.1:19333`
-if the browser must reach the S3 store for uploads (presigned URLs; not confirmed). Test users
-alice and bob are in the Keycloak dev realm (STATE phase 2).
+- Branch `overnight`, 107 commits. Phases 0 to 7 are ticked in the backlog. Phase 8 (mobile,
+  stretch) is untouched.
+- Per STATE.md: OIDC sign-in (Keycloak dev realm), servers, rooms and roles, private channels,
+  realtime messaging over WebSocket with resume, S3 file uploads (SeaweedFS in dev), server
+  and app admin screens, a container image, a Helm chart and a Playwright smoke test.
+- Start things (from `docs/README.md` and STATE.md): `./scripts/dev.sh up|down|status`
+  (Postgres, Keycloak, object store); `pnpm --filter @chatlab/server dev` serves on
+  127.0.0.1:13000; `./scripts/sonar.sh up|scan|report|down` serves SonarQube on 127.0.0.1:19000
+  (login in `.env.local`); `./scripts/e2e.sh` runs the browser smoke test.
+- Docs to read first: `README.md`, `docs/operations.md`, `docs/testing.md`, `docs/sso.md`.
+- SSH tunnel: only two ports appear in my sources (13000 app, 19000 SonarQube). I did NOT
+  read ADR-007, so the Postgres, Keycloak and object-store ports are not listed here. Check
+  the ADR-007 table, then add one `-L` per port:
+  `ssh -N -L 13000:127.0.0.1:13000 -L 19000:127.0.0.1:19000 <user>@<host>`
+  then open http://127.0.0.1:13000. Sign-in redirects to Keycloak, so its port needs
+  forwarding too. Not verified: that this works from a remote browser. The public origin
+  and issuer URL are configured values, so they must match what the browser sees.
 
 ## 2. Phases
-| Phase | Status | Gate and coverage (lines/branches/functions) | Sonar |
-| --- | --- | --- | --- |
-| 0 Bootstrap | done | GATE PASS; all four packages 100/100/100 | not in logs |
-| 1 Design | done | GATE PASS; all 100/100/100 | not in logs |
-| 2 Identity | done | GATE PASS; server 99.71/96.59/99.24, others 100 | OK, 0 issues (STATE) |
-| 3 Servers, roles | done | GATE PASS; server 99.64/96.37/99.32, web 99.78/98.17/98.98 | OK, 0 issues (STATE) |
-| 4 Messaging | done (typing/presence skipped, optional) | GATE PASS; server 99.32/95.31/99.11, web 99.71/96.15/99.02 | OK, 0 issues (STATE) |
-| 5 Files | done | GATE PASS; server 99.33/95.52/99.13, web 99.51/95.51/98.90 | OK, 0 issues (STATE) |
-| 6 Administration | PARTIAL | no gate run for Phase 6 | no scan |
-| 7 Delivery, 8 Mobile | not started | | |
+Coverage is lines/branches/functions, from STATE.md. Sonar is as STATE.md reports it.
+The newest gate log (`gate-phase-7.log`) ends: format, lint, typecheck, test, secrets,
+audit and licences PASS, then `GATE PASS`. It has no Sonar line, so Sonar figures below
+come from STATE.md only.
 
-Notes on the numbers: contracts and tooling are 100/100/100 in every log. The `gate-phase-N.log`
-files show the fast gate (no Sonar line). Sonar results come from STATE, which says full gates
-passed for phases 2 to 5; I did not open Sonar. Phase 3 web branches are 98.17 in the log and
-97.81 in STATE; I used the log. Phase 4 session 1 hit the time limit (exit 124); a later session finished it. Branch coverage in phases 4 and 5 is only just above the 95% bar.
+| Phase | Status | Coverage (server / web) | Sonar |
+|---|---|---|---|
+| 0 Bootstrap | done | not recorded in STATE.md | not recorded |
+| 1 Design | done | contracts, tooling, server, web all 100 (fast gate) | not recorded |
+| 2 Identity | done | server 99.71/96.59/99.24; web 100 | OK, 0 issues |
+| 3 Servers, rooms | done | server 99.64/96.37/99.32; web 99.78/97.81/98.98 | OK, 0 issues |
+| 4 Messaging | done (C8 typing/presence skipped, optional) | server 99.32/95.3/99.11; web 99.71/96.15/99.02 | OK, 0 issues |
+| 5 Files | done | server 99.33/95.52/99.13; web 99.51/95.51/98.9 | OK, 0 issues |
+| 6 Admin | done | server 99.45/95.34/99.23; web 99.35/96.15/98.65 | OK, 0 issues |
+| 7 Delivery | done | server 99.46/95.44/99.25; web 99.35/96.15/98.65 | OK, 0 issues, 0 hotspots |
 
-Phase 6 detail (from `git log`, backlog ticks are all still empty):
-- Committed: cards and ADR-021 (d974d90); C1 schema, `app_setting`, audit `channel_id`, `chatlab_app`
-  DB role (dd3c90c, 0fbb779); C2 role change, unban, ban list (1e3525a); C3 audit reads with private
-  channel filter (ead02a4); C4 app admin users, servers, settings, creation policy (211416d);
-  C5 web server settings tabs Members and Bans (10d0a42).
-- Not committed: web Channels, Invites and Activity tabs (new files in `apps/web/src/screens/settings/`,
-  `AuditTable.tsx`, `format-time.ts`, edits to `api.ts`, strings, `ChannelPane.tsx`,
-  `TimelineScreen.tsx`, `docs/ui-system.md`, `plan/cards/phase-6.md`, and a new test file). I do not know whether
-  that work passes tests or lint. It looks like P6-C6.
-- Not started as far as the log shows: C7 and C8 (app admin web screens, privilege and accept tests;
-  I could not confirm card contents without reading the cards file).
-- Backlog P6-1..P6-8 are all unticked; the server side of P6-1, 2, 3, 6, 7, 8 appears covered by commits
-  C1 to C4, but nobody has verified that against the backlog wording.
+- Contracts and tooling are 100/100/100 where reported. All reported branch coverage is at
+  or above 95%, so the bar holds. Branch coverage is tight (95.3 to 95.5 on the server).
+- Phase 7: Trivy shows 0 HIGH/CRITICAL on the image (STATE.md). SBOM is in `docs/sbom/`.
+- Phase 8: not started, by design (stretch).
 
-## 3. Decisions made overnight (all by the architect, for your review)
-- ADR-018 (Phase 3): no realtime events yet, a fixed "everyone" creation policy until Phase 6,
-  invite codes 128-bit and stored hashed, 500-channel cap, migrations run at server start.
-- ADR-019 (Phase 4) and ADR-020 (Phase 5): scope and implementation choices; details in DECISIONS.md.
-  ADR-017 (Phase 2) records OIDC choices, including one `eslint-disable` for the deprecated
-  `allowInsecureRequests` (needed for the loopback http issuer) and `jose` for ID-token signatures.
-- ADR-021 (Phase 6), key points:
-  1. Private-channel audit entries are visible only to server owners and to admins who are members of
-     that channel. App-wide audit shows all. Entries store the channel id only.
-  2. **Hard to reverse:** a second database login role. `chatlab_app` (used by the server) has only
-     SELECT and INSERT on `audit_entry`; the owner role runs migrations. Phase 7's chart needs both URLs.
-  3. Audit API responses never include object keys or source addresses.
-  4. **Contradicts the backlog:** a role change does NOT revoke sessions (only disabling a user does).
-     It emits `memberRoleChanged` and is audited. This amends backlog P6-6 and the threat model. Needs your OK.
-  5. Cuts: no private-channel members panel in the Channels tab; "Create server" stays visible even
-     when policy is app-admins-only (the user sees a FORBIDDEN answer).
-- Owner-approved amendments dated today (before the run): disk move to /srv/local (ADR-012), `eslint-plugin-sonarjs`
-  and `argparse` exceptions, private channels required. Architect-made ADR-010 exception for `argparse`
-  and ADR-013 gitleaks false-positive ignores are on record.
-- Advisor consultations: 3 of 3 used in Phase 1; Phase 6 used 1 of 2 (architect session, per ADR-021).
+## 3. Decisions made overnight (DECISIONS.md amendments)
+Owner decisions (2026-12-12):
+- Data moved to `/srv/local` (ADR-012) because the system drive had 11 GB free.
+- Exceptions to the licence rule confirmed: `eslint-plugin-sonarjs` and
+  `@sonarsource/analyzer-commons-configurations` (LGPL, dev-only), and `argparse`.
+- Private channels are required (ADR-015 amended).
+- A role change does not revoke sessions (ADR-021 item 4); disabling a user does.
 
-## 4. Problems, risks, rule bends
-- Phase 6 was never gated: migrations 0005/0006, config, `dev.sh` and test support changed after the last
-  full gate. The first thing to learn is whether `./scripts/gate.sh` still prints GATE PASS.
-- Working tree is dirty (uncommitted C6 work, see above). `MORNING-REPORT.md` from an earlier run was
-  deleted in the tree and is replaced by this file. STATE.md is stale: it still says Phase 6 session 1
-  and lists C2 to C5 as not done.
-- Needs your approval: `tslib` (0BSD, via aws-sdk) as an ADR-010 named exception (Phase 5).
-- Unverified: real-browser Secure-cookie behaviour on http://127.0.0.1 (open since Phase 2); Blob-URL
-  image previews against the CSP; web first-channel redirect; the Mermaid diagrams in docs/architecture.md;
-  docs/sso.md against vendor docs; Vite dev server was never exercised against the sign-in callback.
-- Known gaps: pending-upload cap can overshoot slightly under concurrency; each image preview writes an
-  `upload.read` audit entry; migration 0004 allows NULL message body with attachments; gateway silent-socket
-  close can take up to 90 s (card says 75 s); replay test takes about 16 s; sign-out leaves the Keycloak
-  session alive; ban list sorts by `membership.updated_at` while `docs/api.md` says by id; the writer test
-  for "no name/topic/filename in private-channel audit entries" was missing at C3.
-- Rule bends: none recorded in my sources. I did not check the working tree against hard rules 1 to 8.
+Architect decisions, for your review: ADR-003 module layout, ADR-005 session cookie holds a
+random id (only its SHA-256 is stored) plus an Origin check, a login-binding cookie,
+ADR-016 private-channel events, `argparse` named exception. ADR-018 to ADR-022 set the scope
+of Phases 3 to 7. Advisor use: 3 of 3 in Phase 1 (2 are recorded in the amendments I read).
+- Phase 3 cuts: no realtime events, no reorder UI, fixed "everyone" server-creation policy
+  until Phase 6 replaced it.
+- Added by the architect without owner sign-off: `tslib` (0BSD, via aws-sdk) as an ADR-010
+  named exception. It needs your approval.
+
+## 4. Problems, risks, and rules that bent
+Needs your sign-off (`docs/security-exceptions.md`): SE-1 rate limits multiply by replica
+count; SE-3 no upload byte quota; SE-6 long sessions (12 h idle, 7 d absolute); SE-7 areas
+not covered by the review (S3 download headers, audit client address, invite/role/ban routes).
+Known and unfixed, no action asked: SE-2 upload not re-checked after complete; SE-4 content
+type not sniffed; SE-5 app-admin flag read only at sign-in; SE-8 `isSessionUsable` ignores
+user status.
+
+Not verified:
+- No hands-on browser try of the admin screens or of Blob-URL image previews against the CSP.
+- Keycloak/Authentik steps in `docs/sso.md` are unchecked against vendor docs. Authentik was
+  never run.
+- Mermaid diagrams in `docs/architecture.md` were never rendered.
+- `image.test.sh` and `docs.test.sh` are not part of `gate.sh`; run them by hand.
+- Chart pins Kubernetes 1.31.0 and `TRUST_PROXY=true`; DNS egress allows any destination;
+  the migration Job egress is not restricted. The chart was linted, not deployed.
+- Create-server button shows for everyone; the ban list sorts differently from `docs/api.md`.
+- Sign-out ends only the Chatlab session, not Keycloak's.
+- Gateway can take up to 90 s to close a silent socket (card says 75 s).
+
+Security review: `docs/reviews/security-review.md` (uncommitted until now) says "no findings",
+but it is partial. It read four areas (static assets, CSRF, WebSocket upgrade, download
+headers) and says it did not read the rest. Treat it as weak evidence. The in-repo
+`plan/security-review-p7.md` is the fuller review; I did not read it.
+
+Rules and process:
+- Phase 4 session 1 ended with exit 124 (timeout) after $8.07; session 2 finished it.
+- Phase 7 gate failed once: a DB test hit the 5 s timeout under load. The fix raised server
+  test timeouts to 30 s (commit 97e2014), then the gate passed. That is a timeout change, not
+  a threshold or coverage change, but it is the closest thing to bending the quality rule.
+- I found no push, remote, or out-of-repo action in my sources. I did not audit for them.
+- Earlier morning-report commits exist (7316bb3, 2332819); this file replaces the deleted one.
 
 ## 5. Spend per phase (ledger.tsv, USD)
-| Phase | Sessions | Cost |
-| --- | --- | --- |
-| 0 | 2 | 2.91 |
-| 1 | 2 | 15.00 |
-| 2 | 1 | 7.66 |
-| 3 | 2 | 10.03 |
-| 4 | 2 | 9.29 |
-| 5 | 2 | 7.23 |
-| 6 | 3 | 8.14 |
-| report sessions | 2 | 0.38 |
-| **Total** | 16 | **60.65** |
+| Phase | Cost |
+|---|---|
+| 0 | 2.91 |
+| 1 | 15.00 |
+| 2 | 7.66 |
+| 3 | 10.03 |
+| 4 | 9.29 |
+| 5 | 7.23 |
+| 6 | 11.05 |
+| 7 | 7.08 |
+| report sessions | 0.64 |
+| security review | 0.16 |
+| **Total** | **71.06** |
 
-## 6. Next three steps
-1. Look at the uncommitted C6 work. Run `./scripts/gate.sh`. Fix or commit it, then tick the cards.
-   Update STATE.md, which is stale.
-2. Finish Phase 6: C7 and C8 (app admin screens, privilege tests, accept tests). Then run the full gate with Sonar
-   and the gatekeeper. Tick P6-1..P6-8.
-3. Rule on the open owner items: ADR-021 item 4 (no session revoke on role change), `tslib`
-   exception, create-server button behaviour. Then do the real-browser check through the tunnel.
+The ledger records driver sessions only. Subagent spend may or may not be included; I can't
+tell from the file.
+
+## 6. Suggested next three steps
+1. Review the owner items: SE-1, SE-3, SE-6, SE-7, the `tslib` exception, and the
+   Create-server button. Record answers in `plan/DECISIONS.md`.
+2. Open the app through the tunnel and click through sign-in, a private channel, an
+   upload with preview, and the admin screens. Nobody has done this by hand.
+3. Run the unrun checks: `image.test.sh`, `docs.test.sh`, a Helm install on a throwaway
+   cluster, and a real Authentik sign-in. Then decide whether to start Phase 8.
