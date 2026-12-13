@@ -10,8 +10,9 @@ what exists now, how to run it, numbers from the last gate, anything the next se
 
 ## Phase 7 Delivery hardening: done
 - Done: P7-C1..C8 (cards plan/cards/phase-7.md, ADR-022). Image: `scripts/gate-steps/image-build.sh`, Containerfile (distroless debian13, nonroot, Trivy 0 HIGH/CRITICAL), SBOM docs/sbom/. Chart deploy/helm/chatlab (helm-lint, manifests steps). Smoke: `./scripts/e2e.sh` (Playwright, passes; Secure cookie on http://127.0.0.1 confirmed, Phase 2 owner item closed). Docs: README.md, docs/operations.md, docs/testing.md.
-- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p7b.txt); coverage server 99.46/95.42/99.25, web 99.35/96.15/98.65, contracts/tooling 100; Sonar OK 0 issues, 0 hotspots.
+- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p7d.txt); coverage server 99.46/95.44/99.25, web 99.35/96.15/98.65, contracts/tooling 100; Sonar OK 0 issues, 0 hotspots.
 - Needs owner sign-off (docs/security-exceptions.md): SE-1 rate limits multiply by replica count, SE-3 no upload byte quota, SE-6 long session defaults (12 h idle, 7 d absolute), SE-7 remaining uncovered review areas (S3 download headers, audit client address, servers-module invite/role/ban routes). Unfixed, listed, no owner action: SE-2 upload object not re-checked after complete (ETag), SE-4 content type not sniffed, SE-5 app-admin flag read only at sign-in, SE-8 isSessionUsable ignores user.status. Review #9 (DB error logging) fixed. Review: plan/security-review-p7.md.
+- Gatekeeper round 1 fixed (security review finished, #9 log leak fixed, e2e re-run on HEAD: logs/e2e/run.log). image.test.sh and docs.test.sh are not in gate.sh; run by hand.
 - Notes: chart pins Kubernetes 1.31.0 and TRUST_PROXY=true; DNS egress allows any destination; migration Job egress not restricted; apps/web has no `dev` script (README uses vite exec); helm/kubeconform/playwright run as pinned containers; e2e needs the chatlab podman store.
 
 ## Phase 6 Administration: done
