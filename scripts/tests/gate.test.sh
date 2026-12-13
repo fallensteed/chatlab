@@ -12,7 +12,7 @@ export GATE_LOG_DIR="$work/logs"
 # Builds fake steps in $work/steps; steps named in $1 (space separated) fail.
 make_steps() {
   rm -rf "$work/steps"; mkdir -p "$work/steps"
-  for step in format lint typecheck test secrets audit licences sonar trivy-fs image-build trivy-image; do
+  for step in format lint typecheck test secrets audit licences sonar trivy-fs image-build trivy-image helm-lint manifests; do
     printf '#!/usr/bin/env bash\necho "output of %s"\n' "$step" >"$work/steps/$step.sh"
     chmod +x "$work/steps/$step.sh"
   done
@@ -31,8 +31,8 @@ grep -q 'sonar' <<<"$out" && fail "fast gate must not run sonar"
 [[ -s "$GATE_LOG_DIR/lint.log" ]] || fail "step log written"
 
 out="$(run_gate --full)"
-[[ "$(grep -c '^PASS ' <<<"$out")" -eq 11 ]] || fail "--full adds sonar, trivy-fs, image-build and trivy-image"
-[[ "$(grep -o "^PASS [a-z-]*" <<<"$out" | tail -n 4 | tr "\n" " ")" == "PASS sonar PASS trivy-fs PASS image-build PASS trivy-image " ]] || fail "--full order ends sonar, trivy-fs, image-build, trivy-image"
+[[ "$(grep -c '^PASS ' <<<"$out")" -eq 13 ]] || fail "--full adds sonar, trivy-fs, image-build, trivy-image, helm-lint and manifests"
+[[ "$(grep -o "^PASS [a-z-]*" <<<"$out" | tail -n 6 | tr "\n" " ")" == "PASS sonar PASS trivy-fs PASS image-build PASS trivy-image PASS helm-lint PASS manifests " ]] || fail "--full order ends sonar, trivy-fs, image-build, trivy-image, helm-lint, manifests"
 
 make_steps "lint sonar"
 out="$(run_gate --full)"; code=$?

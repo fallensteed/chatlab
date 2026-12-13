@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "chatlab.name" . }}
+  labels:
+    {{- include "chatlab.labels" . | nindent 4 }}
+data:
+  HOST: "0.0.0.0"
+  PORT: "13000"
+  TRUST_PROXY: "true"
+  PUBLIC_ORIGIN: {{ .Values.publicOrigin | quote }}
+  OIDC_ISSUER: {{ .Values.oidc.issuer | quote }}
+  OIDC_CLIENT_ID: {{ .Values.oidc.clientId | quote }}
+  S3_REGION: {{ .Values.s3.region | quote }}
+  S3_BUCKET: {{ .Values.s3.bucket | quote }}
+  {{- with .Values.s3.endpoint }}
+  S3_ENDPOINT: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.s3.publicEndpoint }}
+  S3_PUBLIC_ENDPOINT: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.appAdmin.subjects }}
+  APP_ADMIN_SUBJECTS: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.appAdmin.claim }}
+  APP_ADMIN_CLAIM: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.appAdmin.claimValue }}
+  APP_ADMIN_CLAIM_VALUE: {{ . | quote }}
+  {{- end }}

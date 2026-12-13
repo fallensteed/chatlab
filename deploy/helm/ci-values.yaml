@@ -1,0 +1,11 @@
+# Values used by the gate (helm lint and manifests steps). Names only; no secret material.
+publicOrigin: https://chat.example.test
+oidc:
+  issuer: https://idp.example.test/realms/chatlab
+  existingSecret: chatlab-oidc
+database:
+  existingSecret: chatlab-database
+s3:
+  endpoint: https://s3.example.test
+  bucket: chatlab-files
+  existingSecret: chatlab-s3

@@ -1,0 +1,45 @@
+# Chatlab chart values. Secrets are never set here: reference existing Kubernetes Secrets.
+image:
+  repository: localhost/chatlab-server
+  tag: dev
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+# Origin browsers use, without a trailing slash (required).
+publicOrigin: ''
+
+oidc:
+  issuer: '' # required
+  clientId: chatlab
+  # Optional Secret holding the client secret under `clientSecretKey`.
+  existingSecret: ''
+  clientSecretKey: client-secret
+
+database:
+  # Secret holding the least-privilege application URL (required). The owner URL belongs
+  # to the migration Job only and is never given to the Deployment.
+  existingSecret: ''
+  appUrlKey: DATABASE_URL
+
+s3:
+  endpoint: ''
+  publicEndpoint: ''
+  region: us-east-1
+  bucket: '' # required
+  # Optional Secret holding the access keys under the two keys below.
+  existingSecret: ''
+  accessKeyIdKey: access-key-id
+  secretAccessKeyKey: secret-access-key
+
+appAdmin:
+  subjects: ''
+  claim: ''
+  claimValue: ''
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 384Mi

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["publicOrigin", "oidc", "database", "s3"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "publicOrigin": { "type": "string", "minLength": 1 },
+    "oidc": {
+      "type": "object",
+      "required": ["issuer", "clientId"],
+      "properties": {
+        "issuer": { "type": "string", "minLength": 1 },
+        "clientId": { "type": "string", "minLength": 1 },
+        "existingSecret": { "type": "string" },
+        "clientSecretKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "database": {
+      "type": "object",
+      "required": ["existingSecret"],
+      "properties": {
+        "existingSecret": { "type": "string", "minLength": 1 },
+        "appUrlKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "s3": {
+      "type": "object",
+      "required": ["bucket"],
+      "properties": {
+        "endpoint": { "type": "string" },
+        "publicEndpoint": { "type": "string" },
+        "region": { "type": "string", "minLength": 1 },
+        "bucket": { "type": "string", "minLength": 1 },
+        "existingSecret": { "type": "string" },
+        "accessKeyIdKey": { "type": "string", "minLength": 1 },
+        "secretAccessKeyKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "appAdmin": {
+      "type": "object",
+      "properties": {
+        "subjects": { "type": "string" },
+        "claim": { "type": "string" },
+        "claimValue": { "type": "string" }
+      }
+    },
+    "resources": { "type": "object" }
+  }
+}

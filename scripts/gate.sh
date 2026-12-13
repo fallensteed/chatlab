@@ -13,7 +13,7 @@ source scripts/env.sh
 STEPS_DIR="${GATE_STEPS_DIR:-$ROOT/scripts/gate-steps}"
 export GATE_LOG_DIR="${GATE_LOG_DIR:-$ROOT/logs/gate}"
 FAST_STEPS=(format lint typecheck test secrets audit licences)
-FULL_STEPS=(sonar trivy-fs image-build trivy-image)
+FULL_STEPS=(sonar trivy-fs image-build trivy-image helm-lint manifests)
 MAX_FAILURE_LINES=30
 
 steps=("${FAST_STEPS[@]}")

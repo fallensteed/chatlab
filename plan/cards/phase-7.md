@@ -122,7 +122,7 @@ Tests first (scripts/tests/chart.test.sh, grep on rendered YAML):
 - rendering without publicOrigin fails with a schema error
 Reference: plan/DECISIONS.md#adr-022 (items 1, 4, 6), ADR-009, apps/server/src/config.ts (the env names)
 Out of scope: Ingress, HPA, PDB, NetworkPolicy, migration Job (P7-C4); any real cluster install.
-- [ ] done
+- [x] done
 
 ### P7-C4 Chart policy objects: Ingress, autoscaler, disruption budget, network policy, migration Job (P7-2 part 2)
 Worker: implementer
