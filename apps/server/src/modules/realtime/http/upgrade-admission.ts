@@ -12,10 +12,10 @@ export interface AdmissionLimits {
 export interface UpgradeAdmission {
   /** preHandler: refuses an Origin other than the public one. */
   requireOrigin: (request: FastifyRequest) => Promise<void>;
-  /** preHandler after sign-in: refuses a user who may not connect or is over a limit. */
+  /** preHandler after sign-in: refuses a user over a limit, otherwise reserves a socket slot. */
   admit: (request: FastifyRequest) => Promise<void>;
-  /** Counts a socket that opened; the returned function counts it closed. */
-  opened(caller: Caller): () => void;
+  /** Returns the function that frees the slot `admit` reserved; call it when the socket closes. */
+  releaseSlot(caller: Caller): () => void;
 }
 
 /** The checks made before a socket upgrade (docs/threat-model.md, realtime). */
@@ -45,13 +45,12 @@ export function createUpgradeAdmission(options: {
         if (countOf(caller.userId) >= options.limits.openSocketsPerUser) {
           throw new ApiError('RATE_LIMITED', 'Too many open connections');
         }
+        // Reserved here, in the same tick as the check, so concurrent upgrades cannot all pass.
+        openSockets.set(caller.userId, countOf(caller.userId) + 1);
         return Promise.resolve();
       }),
-    opened: (caller) => {
-      openSockets.set(caller.userId, countOf(caller.userId) + 1);
-      return () => {
-        openSockets.set(caller.userId, countOf(caller.userId) - 1);
-      };
+    releaseSlot: (caller) => () => {
+      openSockets.set(caller.userId, countOf(caller.userId) - 1);
     },
   };
 }

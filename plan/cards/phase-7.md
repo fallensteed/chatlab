@@ -193,7 +193,7 @@ Tests first:
 Reference: docs/threat-model.md#top-15-threats, .claude/skills/secure-defaults, the security-advisor report
 Out of scope: refactors the finding does not need (the simplifier pass follows); if the report
 holds more than about 300 lines of fixes, return it to the architect to split.
-- [ ] done
+- [x] done
 
 ### P7-C7 SonarQube clean-up and hotspot review (P7-4)
 Worker: scan-fixer

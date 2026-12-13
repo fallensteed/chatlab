@@ -7,6 +7,8 @@ function contentSecurityPolicy(objectStoreOrigin: string | undefined): string {
   const connectSources = ["'self'", ...(objectStoreOrigin ? [objectStoreOrigin] : [])];
   return [
     "default-src 'self'",
+    "script-src 'self'",
+    "form-action 'self'",
     "img-src 'self' blob:",
     `connect-src ${connectSources.join(' ')}`,
     "frame-ancestors 'none'",

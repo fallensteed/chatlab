@@ -158,4 +158,9 @@ CONFLICT oracle (M, L; accepted residual, rate limited in P3-9).
   admins, and no audit entry of its own for membership-end deletes.
 - A presigned download URL issued before a channel-member removal stays valid for its
   minutes of lifetime.
-- P7-6 re-reviews sign-in, sessions, authorisation, WebSocket and uploads against this file.
+- P7-6 re-reviewed sign-in, sessions, authorisation, WebSocket and uploads: no HIGH finding.
+  Fixed: CSP `form-action` and `script-src`, race in the open-socket cap. Open, recorded in
+  `docs/security-exceptions.md` (SE-1 to SE-8): in-memory rate limits multiplied by replicas,
+  upload bytes replaceable within the 15-minute PUT window, no byte quota, content type from
+  the header only, app-admin rights lag until session end, long session timeouts, and areas
+  the review did not reach.
