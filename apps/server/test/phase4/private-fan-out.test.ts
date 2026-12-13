@@ -55,6 +55,7 @@ describe('server-scope fan-out around a private channel', () => {
       ).body,
     );
     await world.call(dan, 'PUT', `/api/channels/${vault}/members/${eveId}`);
+    await expect.poll(() => sockets.eve.ofType('channelMemberAdded')).toHaveLength(1);
     sockets.eve.send({ type: 'subscribe', channels: [{ channelId: vault, lastSeq: null }] });
     await expect.poll(() => sockets.eve.ofType('subscribed')).toHaveLength(1);
     await world.call(dan, 'POST', `/api/channels/${vault}/messages`, { clientKey: KEY, body: 'x' });
