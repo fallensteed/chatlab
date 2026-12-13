@@ -140,9 +140,10 @@ describe('server settings', () => {
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
   });
 
-  it('renders NoPermission for a moderator', async () => {
+  it('gives a moderator the Invites tab and no settings form', async () => {
     open('moderator');
-    expect(await screen.findByRole('heading', { name: 'No permission' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Invites' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
   });
 
   it('admin renames, changes visibility, sees Saved and has no delete', async () => {

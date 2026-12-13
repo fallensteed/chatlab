@@ -11,7 +11,7 @@ import { serverStrings } from './strings';
 type InvitePeopleDialogProps = Readonly<{ serverId: string; onClose: () => void }>;
 
 /** The once-only link in a read-only field with a Copy button; copying uses the clipboard on click. */
-function InviteLinkBox({ link }: Readonly<{ link: string }>): ReactElement {
+export function InviteLinkBox({ link }: Readonly<{ link: string }>): ReactElement {
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const copy = async (): Promise<void> => {
     try {

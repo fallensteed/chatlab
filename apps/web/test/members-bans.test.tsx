@@ -68,11 +68,15 @@ describe('settings tabs', () => {
     expect(screen.getByRole('tab', { name: 'Members' }).getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Members' }));
     fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
-    expect(screen.getByRole('tab', { name: 'Bans' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Activity' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
     fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowRight' });
     expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowLeft' });
-    expect(screen.getByRole('tab', { name: 'Bans' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Activity' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
     fireEvent.keyDown(document.activeElement as Element, { key: 'Home' });
     expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement as Element, { key: 'x' });

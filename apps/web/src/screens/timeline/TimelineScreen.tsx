@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { ReactElement, SyntheticEvent } from 'react';
 import type { MemberRole, MessageView } from '@chatlab/contracts';
 import { Button } from '../../components/Button';
+import { formatTime } from '../../format-time';
 import { ErrorState } from '../../components/ErrorState';
 import { NoPermission } from '../../components/NoPermission';
 import { Skeleton } from '../../components/Skeleton';
@@ -17,9 +18,6 @@ import type { TimelineHandle } from './use-timeline';
 type TimelineScreenProps = Readonly<{ channelId: string; userId: string; role: MemberRole }>;
 
 const MODERATOR_ROLES: readonly MemberRole[] = ['owner', 'admin', 'moderator'];
-
-const formatTime = (iso: string): string =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
 
 type RowProps = Readonly<{
   message: MessageView;

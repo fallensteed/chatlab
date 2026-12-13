@@ -114,6 +114,7 @@ New components are appended here in the same change that adds them.
 | `NoPermission` | page-level denial | explains who can do it; no retry |
 | `ConnectionBanner` | reconnecting, offline | `role="status"`; "Reconnecting. Messages will load when back." |
 | `Toast` | confirmations | `role="status"`, 6 s, never the only error report |
+| `AuditTable` | server and app activity | paged DataTable: when, who, action, target id; no name lookups |
 | `FormActions` | form footer: error line, Cancel, submit | busy sets `aria-busy`; built in P3-C7 |
 | `ChannelList`, `ChannelItem` | rail items with lock and unread | see `screens.md` |
 | `MemberPicker` | search and add a person to a channel | combobox over `member.list` |

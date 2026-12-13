@@ -1,9 +1,12 @@
 import {
+  auditListResponseSchema,
   channelCreateResponseSchema,
+  channelUpdateResponseSchema,
   channelListResponseSchema,
   errorResponseSchema,
   inviteAcceptResponseSchema,
   inviteCreateResponseSchema,
+  inviteListResponseSchema,
   meReadResponseSchema,
   memberListBannedResponseSchema,
   memberListResponseSchema,
@@ -22,11 +25,15 @@ import {
   uploadDownloadResponseSchema,
 } from '@chatlab/contracts';
 import type {
+  AuditListResponse,
   ChannelCreateRequest,
+  ChannelUpdateRequest,
   ChannelListResponse,
   ErrorCode,
   InviteAcceptResponse,
+  InviteCreateRequest,
   InviteCreateResponse,
+  InviteListResponse,
   MeReadResponse,
   MemberListBannedResponse,
   MemberListResponse,
@@ -153,8 +160,44 @@ export function acceptInvite(code: string): Promise<ApiResult<InviteAcceptRespon
 }
 
 /** Creates an invite; the answer carries the only copy of the code. */
-export function createInvite(serverId: string): Promise<ApiResult<InviteCreateResponse>> {
-  return callApi('POST', `${serverPath(serverId)}/invites`, inviteCreateResponseSchema, {});
+export function createInvite(
+  serverId: string,
+  request: Partial<InviteCreateRequest> = {},
+): Promise<ApiResult<InviteCreateResponse>> {
+  return callApi('POST', `${serverPath(serverId)}/invites`, inviteCreateResponseSchema, request);
+}
+
+/** One page of a server's invites; `cursor` continues an earlier page. */
+export function fetchInvites(
+  serverId: string,
+  cursor: string | null,
+): Promise<ApiResult<InviteListResponse>> {
+  return callApi(
+    'GET',
+    `${serverPath(serverId)}/invites${cursorQuery(cursor)}`,
+    inviteListResponseSchema,
+  );
+}
+
+/** Revokes an invite so its code stops working. */
+export function revokeInvite(serverId: string, inviteId: string): Promise<ApiResult<undefined>> {
+  return callApi(
+    'DELETE',
+    `${serverPath(serverId)}/invites/${encodeURIComponent(inviteId)}`,
+    noContent,
+  );
+}
+
+/** One page of a server's activity log, newest first. */
+export function fetchServerAudit(
+  serverId: string,
+  cursor: string | null,
+): Promise<ApiResult<AuditListResponse>> {
+  return callApi(
+    'GET',
+    `${serverPath(serverId)}/audit${cursorQuery(cursor)}`,
+    auditListResponseSchema,
+  );
 }
 
 /** Leaves a server; `LAST_OWNER` when the caller is its only owner. */
@@ -239,6 +282,16 @@ export function createChannel(serverId: string, request: ChannelCreateRequest) {
 export type ServerSummary = ServerListResponse['items'][number];
 
 const channelPath = (channelId: string): string => `/api/channels/${encodeURIComponent(channelId)}`;
+
+/** Renames a channel or changes its topic. */
+export function updateChannel(channelId: string, request: ChannelUpdateRequest) {
+  return callApi('PATCH', channelPath(channelId), channelUpdateResponseSchema, request);
+}
+
+/** Deletes a channel with its messages and files. */
+export function deleteChannel(channelId: string): Promise<ApiResult<undefined>> {
+  return callApi('DELETE', channelPath(channelId), noContent);
+}
 
 /** One page of a channel's messages, newest first; `cursor` continues an earlier page. */
 export function fetchMessages(

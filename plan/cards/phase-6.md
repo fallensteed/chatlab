@@ -162,7 +162,7 @@ Tests first:
 - Activity renders pages and its loading, empty and error states
 Reference: docs/screens.md#5, .claude/skills/ui-system
 Out of scope: the private channel members panel (ADR-021 item 5).
-- [ ] done
+- [x] done
 
 ### P6-C7 Web app admin screens (P6-5)
 Worker: frontend-designer

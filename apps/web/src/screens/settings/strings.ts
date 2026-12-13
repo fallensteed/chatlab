@@ -49,3 +49,61 @@ export const memberStrings = {
   banReason: 'Reason (optional)',
   roleLabels: { owner: 'Owner', admin: 'Admin', moderator: 'Moderator', member: 'Member' },
 } as const;
+
+/** Text of the Channels tab. */
+export const channelTabStrings = {
+  channels: 'Channels',
+  caption: 'Channels you can see',
+  loading: 'Loading channels',
+  empty: 'No channels yet. Create one from the channel list.',
+  nameColumn: 'Name',
+  topicColumn: 'Topic',
+  actionsColumn: 'Actions',
+  private: 'Private',
+  actionsFor: (name: string): string => `Actions for ${name}`,
+  menuGlyph: '…',
+  rename: 'Rename',
+  editTopic: 'Edit topic',
+  delete: 'Delete',
+  nameLabel: 'Channel name',
+  topicLabel: 'Topic',
+  renameTitle: (name: string): string => `Rename ${name}`,
+  topicTitle: (name: string): string => `Edit topic of ${name}`,
+  save: 'Save',
+  deleteTitle: (name: string): string => `Delete ${name}?`,
+  deleteMessage: 'Its messages and files are deleted too. This cannot be undone.',
+  deleteConfirm: 'Delete channel',
+} as const;
+
+/** Text of the Invites tab. */
+export const inviteTabStrings = {
+  invites: 'Invites',
+  caption: 'Invites',
+  loading: 'Loading invites',
+  empty: 'No invites. Create one to bring people in.',
+  create: 'Create invite',
+  codeColumn: 'Code',
+  stateColumn: 'State',
+  usesColumn: 'Uses',
+  expiresColumn: 'Expires',
+  creatorColumn: 'Created by',
+  actionsColumn: 'Actions',
+  you: 'You',
+  uses: (used: number, max: number | null): string =>
+    `${String(used)} of ${max === null ? 'unlimited' : String(max)}`,
+  states: { active: 'Active', exhausted: 'Used up', expired: 'Expired', revoked: 'Revoked' },
+  revoke: 'Revoke',
+  revokeInvite: (hint: string): string => `Revoke invite ${hint}`,
+  maxUsesLabel: 'Maximum uses',
+  maxUsesHint: 'A whole number from 1 to 1000, or leave empty for no limit.',
+  hoursLabel: 'Expires in hours',
+  hoursHint: 'A whole number from 1 to 720.',
+} as const;
+
+/** Text of the Activity tab. */
+export const activityStrings = {
+  activity: 'Activity',
+  caption: 'Server activity',
+  loading: 'Loading activity',
+  empty: 'No activity yet. Changes made by admins appear here.',
+} as const;

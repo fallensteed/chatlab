@@ -413,7 +413,7 @@ describe('server header menu', () => {
   it.each([
     ['owner', ['Server settings', 'Invite people', 'Leave server']],
     ['admin', ['Server settings', 'Invite people', 'Leave server']],
-    ['moderator', ['Invite people', 'Leave server']],
+    ['moderator', ['Server settings', 'Invite people', 'Leave server']],
     ['member', ['Leave server']],
   ])('%s sees %j', async (role, expected) => {
     await open(`/s/${SA}/c/${cid(1)}`, role);

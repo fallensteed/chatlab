@@ -19,6 +19,16 @@ export const strings = {
   loadMoreFailed: 'Could not load more. Try again.',
 } as const;
 
+/** Text of the shared activity table. */
+export const auditStrings = {
+  atColumn: 'When',
+  actorColumn: 'Who',
+  actionColumn: 'Action',
+  targetColumn: 'Target',
+  you: 'You',
+  system: 'System',
+} as const;
+
 const errorMessages: Record<ErrorCode, string> = {
   VALIDATION_FAILED: 'Check the fields and try again.',
   UNAUTHENTICATED: 'Your session ended. Sign in again.',

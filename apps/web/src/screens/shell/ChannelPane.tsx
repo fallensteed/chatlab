@@ -35,7 +35,7 @@ type ChannelPaneProps = Readonly<{
 
 function menuItemsFor(server: ServerSummary, open: (dialog: PaneDialog) => void): MenuItem[] {
   const items: MenuItem[] = [];
-  if (canManageServer(server.myRole)) {
+  if (canInvite(server.myRole)) {
     items.push({
       label: serverStrings.serverSettings,
       onSelect: () => {
