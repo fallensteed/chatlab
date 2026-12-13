@@ -1,0 +1,13 @@
+.git
+node_modules
+**/node_modules
+**/dist
+**/coverage
+logs
+.env.local
+.env*
+dev
+plan
+docs
+config
+MORNING-REPORT.md

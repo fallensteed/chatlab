@@ -572,3 +572,14 @@ Images and caches can be pulled again; the source code is kept safe by commits o
      cards; P7-C6 fixes the review findings. Background jobs run on every replica. P7-C1
      proves two concurrent runs of each job end like one run; if one does not, that job takes
      a `pg_try_advisory_xact_lock` and skips when busy. No leader election.
+  - Amendment to item 5 (2026-12-12, architect, P7-C2, for human review): the runtime stage is
+    `gcr.io/distroless/nodejs22-debian13:nonroot` pinned by digest (`sha256:c9dc1b97b3c2…f684`,
+    full digest in the Containerfile). Reason: the pinned debian12 digest is the newest upstream
+    and still carries 1 CRITICAL and 7 HIGH (libc6, libssl3) that Debian fixed but distroless has
+    not rebuilt; the debian13 image (Node 22.24, OpenSSL 3.5) scans with 0 HIGH or CRITICAL on
+    trivy 0.77.0. Same layout (`/nodejs/bin/node`, UID 65532), and the bundle has no native
+    addons, so the bookworm build stage stays. Rules out a documented exception for fixable
+    findings, `--ignore-unfixed`, and a slim runtime with shell, apt and npm. Rule for later
+    scans: re-pin to the newest digest first; only a finding with no fixed base goes to
+    docs/security-exceptions.md with owner sign-off. A native addon would move the build stage
+    to trixie.

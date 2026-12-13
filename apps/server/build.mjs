@@ -1,4 +1,4 @@
-// Bundles the server and the migrate job into dist/. Workspace packages (@chatlab/*) are
+// Bundles the server, the migrate job and the container healthcheck into dist/. Workspace packages (@chatlab/*) are
 // inlined because they ship as TypeScript; every npm dependency stays external and is
 // installed next to the bundle.
 import { cp, readFile, rm } from 'node:fs/promises';
@@ -12,7 +12,11 @@ const npmDependencies = Object.keys(manifest.dependencies).filter(
 
 await rm(new URL('./dist', import.meta.url), { recursive: true, force: true });
 await build({
-  entryPoints: { serve: 'bin/serve.ts', migrate: 'bin/migrate.ts' },
+  entryPoints: {
+    serve: 'bin/serve.ts',
+    migrate: 'bin/migrate.ts',
+    healthcheck: 'bin/healthcheck.ts',
+  },
   outdir: 'dist',
   outExtension: { '.js': '.mjs' },
   bundle: true,

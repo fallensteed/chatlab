@@ -89,7 +89,7 @@ Tests first:
 - trivy-image step exits non-zero when given an image with a known HIGH finding (old pinned tag)
 Reference: plan/DECISIONS.md#adr-022 (items 1, 5, 6), ADR-009, ADR-012, .claude/skills/quality-gate#vulnerabilities
 Out of scope: Helm chart; pushing or tagging the image for any registry (CLAUDE.md rule 3).
-- [ ] done
+- [x] done
 
 ### P7-C3 Helm chart core and chart gate steps (P7-2 part 1)
 Worker: implementer
