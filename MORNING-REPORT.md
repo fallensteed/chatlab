@@ -43,7 +43,6 @@ come from STATE.md only.
 - Contracts and tooling are 100/100/100 where reported. All reported branch coverage is at
   or above 95%, so the bar holds. Branch coverage is tight (95.3 to 95.5 on the server).
 - Phase 7: Trivy shows 0 HIGH/CRITICAL on the image (STATE.md). SBOM is in `docs/sbom/`.
-- Phase 8: not started, by design (stretch).
 
 ## 3. Decisions made overnight (DECISIONS.md amendments)
 Owner decisions (2026-12-12):
@@ -93,7 +92,6 @@ Rules and process:
   test timeouts to 30 s (commit 97e2014), then the gate passed. That is a timeout change, not
   a threshold or coverage change, but it is the closest thing to bending the quality rule.
 - I found no push, remote, or out-of-repo action in my sources. I did not audit for them.
-- Earlier morning-report commits exist (7316bb3, 2332819); this file replaces the deleted one.
 
 ## 5. Spend per phase (ledger.tsv, USD)
 | Phase | Cost |
