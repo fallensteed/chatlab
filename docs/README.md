@@ -56,3 +56,9 @@ The system drive is nearly full, so nothing is written there.
 | Temporary files | `/srv/local/chatlab-data/tmp` |
 
 Decisions are in `plan/DECISIONS.md`; the handover note is `plan/STATE.md`.
+
+## More
+
+- [operations.md](operations.md): environment variables, roles, migrations, backup, scaling, install.
+- [testing.md](testing.md): test layers, how to run them, coverage policy, logs.
+- [overnight-kit.md](overnight-kit.md): launching the unattended build run.
