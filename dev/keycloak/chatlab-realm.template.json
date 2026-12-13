@@ -17,7 +17,10 @@
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://127.0.0.1:15173/api/auth/callback"],
+      "redirectUris": [
+        "http://127.0.0.1:15173/api/auth/callback",
+        "http://127.0.0.1:13000/api/auth/callback"
+      ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256"

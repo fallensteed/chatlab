@@ -22,6 +22,7 @@ readonly SEAWEEDFS_PORT=19333
 readonly SEAWEEDFS_VOLUME_DIR="$CHATLAB_DATA/volumes/seaweedfs"
 readonly S3_BUCKET=chatlab-dev
 readonly WEB_ORIGIN=http://127.0.0.1:15173
+readonly E2E_ORIGIN=http://127.0.0.1:13000   # the built app served by scripts/e2e.sh
 readonly ENV_FILE=.env.local
 
 if ! chatlab_store_active; then
@@ -147,7 +148,7 @@ start_seaweedfs() {
     -p "127.0.0.1:$SEAWEEDFS_PORT:8333" \
     -v "$SEAWEEDFS_VOLUME_DIR:/seaweedfs:z" \
     "$SEAWEEDFS_IMAGE" server -dir=/seaweedfs/data -s3 -s3.config=/seaweedfs/s3.json \
-    -s3.allowedOrigins="$WEB_ORIGIN" -master.volumeSizeLimitMB=256 >/dev/null
+    -s3.allowedOrigins="$WEB_ORIGIN,$E2E_ORIGIN" -master.volumeSizeLimitMB=256 >/dev/null
 }
 
 # Sends a signed S3 request: s3_request METHOD PATH [BODY]. The key goes over stdin, not argv.
@@ -173,7 +174,7 @@ wait_for_seaweedfs() {
 
 # Creates the private bucket and its CORS rule; both calls are safe to repeat.
 ensure_bucket() {
-  local cors="<CORSConfiguration><CORSRule><AllowedOrigin>$WEB_ORIGIN</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3000</MaxAgeSeconds></CORSRule></CORSConfiguration>"
+  local cors="<CORSConfiguration><CORSRule><AllowedOrigin>$WEB_ORIGIN</AllowedOrigin><AllowedOrigin>$E2E_ORIGIN</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3000</MaxAgeSeconds></CORSRule></CORSConfiguration>"
   s3_request PUT "/$S3_BUCKET" >/dev/null
   [[ $(s3_request PUT "/$S3_BUCKET?cors" "$cors") == 200 ]] || { echo "Could not set bucket CORS." >&2; exit 1; }
 }

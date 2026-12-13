@@ -176,7 +176,7 @@ Tests first:
 Reference: plan/DECISIONS.md#adr-022 (items 1, 7), docs/workflows.md, docs/sso.md, plan/STATE.md#phase-2-identity-done
 Out of scope: other browsers, visual checks, putting the smoke into gate.sh, changing app code
 (if the app misbehaves, stop and return a problem statement).
-- [ ] done
+- [x] done
 
 ### P7-C6 Security review findings (P7-6 fixes)
 Worker: implementer
