@@ -181,19 +181,19 @@ disallowed uploads are refused before any bytes are stored.
 ## Phase 6: Administration
 Gate: full.
 
-- [ ] P6-1 Server admin: member list, change role, remove, ban and unban, manage invites,
+- [x] P6-1 Server admin: member list, change role, remove, ban and unban, manage invites,
       manage channels, view the server's audit log.
-- [ ] P6-2 App admin: list and disable users, list, disable and delete servers, app settings
+- [x] P6-2 App admin: list and disable users, list, disable and delete servers, app settings
       (who may create servers), view the global audit log.
-- [ ] P6-3 Every admin action writes an audit entry with actor, target, before and after.
-- [ ] P6-4 Privilege tests: server admin cannot call app admin routes; admin of A cannot act
+- [x] P6-3 Every admin action writes an audit entry with actor, target, before and after.
+- [x] P6-4 Privilege tests: server admin cannot call app admin routes; admin of A cannot act
       on B; nobody can raise their own role; the last owner cannot be removed.
-- [ ] P6-5 Web: server settings screens and app admin screens from the UI system.
-- [ ] P6-6 Disabling a user revokes their sessions and emits access-changed (from threat model).
+- [x] P6-5 Web: server settings screens and app admin screens from the UI system.
+- [x] P6-6 Disabling a user revokes their sessions and emits access-changed (from threat model).
       A role change does not revoke sessions; it emits access-changed and permissions are
       re-checked on every request (ADR-021 item 4, owner confirmed 2026-12-12).
-- [ ] P6-7 Audit table append-only: application database role has insert and select only; test proves update and delete fail (from threat model).
-- [ ] P6-8 Private channels in the server audit: entries about a private channel hold its id only (writer test), and `audit.listServer` filters them per the architect's ruling (proposed: owners and that channel's members only; `app.audit.list` keeps all) (from threat model).
+- [x] P6-7 Audit table append-only: application database role has insert and select only; test proves update and delete fail (from threat model).
+- [x] P6-8 Private channels in the server audit: entries about a private channel hold its id only (writer test), and `audit.listServer` filters them per the architect's ruling (proposed: owners and that channel's members only; `app.audit.list` keeps all) (from threat model).
 
 Accept: the privilege tests pass and each admin screen has loading, empty and error states.
 

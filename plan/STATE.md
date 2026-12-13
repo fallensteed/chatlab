@@ -4,13 +4,14 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 5 done; 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
+- Phase: 6 done; 5 done; 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
 - Branch: overnight
-- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 5
+- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 6
 
-## Phase 6 Administration: IN PROGRESS (session 1 ran low on budget)
-- Done: cards plan/cards/phase-6.md (8 cards, C1..C8) and ADR-021 (committed). P6-C1 (schema, app_setting, audit_entry.channel_id, chatlab_app role, DATABASE_MIGRATION_URL) is DONE: card tests pass as chatlab_app (commit 0fbb779); full gate not yet run: migrations 0005/0006, config, dev.sh, test support changed. Next session: run `./scripts/dev.sh up`, `./scripts/gate.sh`, then C2..C8 (C4 next; C3 done in ead02a4, missing: writer test that private-channel entries hold no name/topic/filename; C2 done in 1e3525a, ban list sorts by membership.updated_at, docs/api.md says by id; "subscriptions close on remove" not newly tested).
-- Owner items: ADR-021 item 4 says a role change does NOT revoke sessions (backlog P6-6 says it does); needs owner confirmation. Create-server button stays visible (docs/screens.md differs).
+## Phase 6 Administration: done
+- Done: P6-C1..C8 (schema, chatlab_app least-privilege role, member/ban/role routes, audit reads with private-channel filter, app admin module, web server settings tabs, web /admin screens, privilege and audit coverage tests). Cards: plan/cards/phase-6.md; ADR-021.
+- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p6.txt); coverage server 99.45/95.34/99.23, web 99.35/96.15/98.65, contracts/tooling 100; Sonar OK 0 issues.
+- Gatekeeper: one MUST FIX (role change keeps session test) fixed in a82f0d2. Needs owner: role change does not revoke sessions (ADR-021 item 4, confirmed 2026-12-12); Create-server button stays visible to everyone; Users tab has no empty-state test (caller is always listed); no hands-on browser try of the admin screens; ban list sorts by membership.updated_at while docs/api.md says by id.
 
 ## Phase 5 Files: done
 - Done: P5-C1..C8 (SeaweedFS dev store, upload table + migration 0003/0004, ObjectStore port + S3/memory adapters, upload routes + CSP, attachments on messages, job runner with upload-expiry/event-prune/session-cleanup, web composer attach/progress/chips/in-memory preview). Cards: plan/cards/phase-5.md; ADR-020.
