@@ -150,7 +150,7 @@ Tests first (scripts/tests/chart.test.sh):
 - migration Job is a pre-install,pre-upgrade hook and is the only manifest naming the migration secret
 Reference: plan/DECISIONS.md#adr-022 (item 4), ADR-009, docs/architecture.md#8-deployment-shape
 Out of scope: creating the `chatlab_app` database role (operator step, P7-C8 docs).
-- [ ] done
+- [x] done
 
 ### P7-C5 Browser smoke test with Playwright (P7-5)
 Worker: test-engineer

@@ -3,9 +3,31 @@ publicOrigin: https://chat.example.test
 oidc:
   issuer: https://idp.example.test/realms/chatlab
   existingSecret: chatlab-oidc
-database:
-  existingSecret: chatlab-database
 s3:
   endpoint: https://s3.example.test
   bucket: chatlab-files
   existingSecret: chatlab-s3
+database:
+  existingSecret: chatlab-database
+  migrationSecret: chatlab-migration
+ingress:
+  enabled: true
+  className: nginx
+  host: chat.example.test
+  tlsSecretName: chatlab-tls
+networkPolicy:
+  ingressController:
+    namespaceLabels:
+      kubernetes.io/metadata.name: ingress-nginx
+    podLabels:
+      app.kubernetes.io/name: ingress-nginx
+  egress:
+    postgres:
+      - cidr: 10.0.1.5/32
+        port: 5432
+    s3:
+      - cidr: 10.0.2.0/24
+        port: 443
+    oidc:
+      - cidr: 10.0.3.9/32
+        port: 443

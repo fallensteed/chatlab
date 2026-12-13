@@ -5,7 +5,9 @@ metadata:
   labels:
     {{- include "chatlab.labels" . | nindent 4 }}
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "chatlab.selectorLabels" . | nindent 6 }}

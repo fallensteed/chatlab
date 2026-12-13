@@ -1,58 +1,303 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
-  "required": ["publicOrigin", "oidc", "database", "s3"],
+  "required": [
+    "publicOrigin",
+    "oidc",
+    "database",
+    "s3"
+  ],
   "properties": {
     "image": {
       "type": "object",
-      "required": ["repository", "tag"],
+      "required": [
+        "repository",
+        "tag"
+      ],
       "properties": {
-        "repository": { "type": "string", "minLength": 1 },
-        "tag": { "type": "string", "minLength": 1 },
-        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        }
       }
     },
-    "replicaCount": { "type": "integer", "minimum": 1 },
-    "publicOrigin": { "type": "string", "minLength": 1 },
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "publicOrigin": {
+      "type": "string",
+      "minLength": 1
+    },
     "oidc": {
       "type": "object",
-      "required": ["issuer", "clientId"],
+      "required": [
+        "issuer",
+        "clientId"
+      ],
       "properties": {
-        "issuer": { "type": "string", "minLength": 1 },
-        "clientId": { "type": "string", "minLength": 1 },
-        "existingSecret": { "type": "string" },
-        "clientSecretKey": { "type": "string", "minLength": 1 }
+        "issuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "clientSecretKey": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "database": {
       "type": "object",
-      "required": ["existingSecret"],
+      "required": [
+        "existingSecret",
+        "migrationSecret"
+      ],
       "properties": {
-        "existingSecret": { "type": "string", "minLength": 1 },
-        "appUrlKey": { "type": "string", "minLength": 1 }
+        "existingSecret": {
+          "type": "string",
+          "minLength": 1
+        },
+        "appUrlKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "migrationSecret": {
+          "type": "string",
+          "minLength": 1
+        },
+        "migrationUrlKey": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "s3": {
       "type": "object",
-      "required": ["bucket"],
+      "required": [
+        "bucket"
+      ],
       "properties": {
-        "endpoint": { "type": "string" },
-        "publicEndpoint": { "type": "string" },
-        "region": { "type": "string", "minLength": 1 },
-        "bucket": { "type": "string", "minLength": 1 },
-        "existingSecret": { "type": "string" },
-        "accessKeyIdKey": { "type": "string", "minLength": 1 },
-        "secretAccessKeyKey": { "type": "string", "minLength": 1 }
+        "endpoint": {
+          "type": "string"
+        },
+        "publicEndpoint": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bucket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "accessKeyIdKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secretAccessKeyKey": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "appAdmin": {
       "type": "object",
       "properties": {
-        "subjects": { "type": "string" },
-        "claim": { "type": "string" },
-        "claimValue": { "type": "string" }
+        "subjects": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "claimValue": {
+          "type": "string"
+        }
       }
     },
-    "resources": { "type": "object" }
+    "resources": {
+      "type": "object"
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "className": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "tlsSecretName": {
+          "type": "string"
+        },
+        "annotations": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "host",
+          "className"
+        ],
+        "properties": {
+          "host": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "autoscaling": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "cpuTargetUtilization": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "migrationJob": {
+      "type": "object",
+      "properties": {
+        "backoffLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hookWeight": {
+          "type": "string"
+        }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "ingressController": {
+          "type": "object",
+          "properties": {
+            "namespaceLabels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "podLabels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "egress": {
+          "type": "object",
+          "properties": {
+            "postgres": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "cidr",
+                  "port"
+                ],
+                "properties": {
+                  "cidr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  }
+                }
+              }
+            },
+            "s3": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "cidr",
+                  "port"
+                ],
+                "properties": {
+                  "cidr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  }
+                }
+              }
+            },
+            "oidc": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "cidr",
+                  "port"
+                ],
+                "properties": {
+                  "cidr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }

@@ -21,6 +21,9 @@ database:
   # to the migration Job only and is never given to the Deployment.
   existingSecret: ''
   appUrlKey: DATABASE_URL
+  # Secret holding the owner URL for the migration Job only (required).
+  migrationSecret: ''
+  migrationUrlKey: DATABASE_MIGRATION_URL
 
 s3:
   endpoint: ''
@@ -43,3 +46,34 @@ resources:
     memory: 192Mi
   limits:
     memory: 384Mi
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ''
+  tlsSecretName: ''
+  # Merged over the nginx timeouts that keep /api/realtime WebSockets open.
+  annotations: {}
+
+autoscaling:
+  enabled: false
+  maxReplicas: 6
+  cpuTargetUtilization: 70
+
+migrationJob:
+  backoffLimit: 2
+  hookWeight: '-5'
+
+networkPolicy:
+  enabled: true
+  # Where traffic to the server comes from: the ingress controller's namespace and pods.
+  ingressController:
+    namespaceLabels:
+      kubernetes.io/metadata.name: ingress-nginx
+    podLabels:
+      app.kubernetes.io/name: ingress-nginx
+  # Egress targets as lists of { cidr, port }; DNS is always allowed.
+  egress:
+    postgres: []
+    s3: []
+    oidc: []
