@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { errorResponseSchema, healthResponseSchema } from '@chatlab/contracts';
 import type { FastifyInstance } from 'fastify';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { z } from 'zod';
 import { ApiError } from '../src/http/errors';
 import { captureLogs, closeTestApps, PUBLIC_ORIGIN, testApp, testConfig } from './support/app';
@@ -117,6 +118,61 @@ describe('request ids and error envelope', () => {
     expect(errorResponseSchema.parse(boom.json()).error.code).toBe('INTERNAL');
     expect(boom.statusCode).toBe(500);
     expect(boom.body).not.toContain('secrets');
+  });
+});
+
+describe('logging of unexpected errors', () => {
+  it('logs the error name and Postgres code but never the bound params of a failed query', async () => {
+    const logs = captureLogs();
+    const app = await testApp({
+      config: testConfig({ logLevel: 'info' }),
+      logStream: logs.stream,
+      routes: (instance) => {
+        instance.get('/t/db', { config: { action: 'me.read' } }, () => {
+          const cause = Object.assign(new Error('Key (body)=(hunter2-chat-body) exists'), {
+            code: '23505',
+          });
+          throw new DrizzleQueryError(
+            'insert into message (body) values ($1)',
+            ['hunter2-chat-body'],
+            cause,
+          );
+        });
+      },
+    });
+
+    const response = await app.inject({ method: 'GET', url: '/t/db' });
+
+    const output = logs.lines.join('\n');
+    expect(response.statusCode).toBe(500);
+    expect(output).toContain('unexpected error');
+    expect(output).toContain('DrizzleQueryError');
+    expect(output).toContain('23505');
+    expect(output).not.toContain('hunter2-chat-body');
+    expect(output).not.toContain('insert into message');
+  });
+});
+
+describe('logging of non-error throws', () => {
+  it('logs only the type when something other than an Error is thrown', async () => {
+    const logs = captureLogs();
+    const app = await testApp({
+      config: testConfig({ logLevel: 'info' }),
+      logStream: logs.stream,
+      routes: (instance) => {
+        instance.get('/t/str', { config: { action: 'me.read' } }, () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- proves non-Error throws stay unlogged
+          throw 'secret-string';
+        });
+      },
+    });
+
+    const response = await app.inject({ method: 'GET', url: '/t/str' });
+
+    const output = logs.lines.join('\n');
+    expect(response.statusCode).toBe(500);
+    expect(output).toContain('"errorName":"string"');
+    expect(output).not.toContain('secret-string');
   });
 });
 

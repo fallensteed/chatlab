@@ -59,6 +59,15 @@ function validationDetails(error: ZodError): ValidationDetail[] {
   return error.issues.map((issue) => ({ path: issue.path.join('.'), issue: issue.code }));
 }
 
+/** Name and Postgres code only: drizzle messages carry the SQL and bound params (user content). */
+function describeUnexpected(error: unknown): { errorName: string; postgresCode?: string } {
+  const name = error instanceof Error ? error.constructor.name : typeof error;
+  const code = [error, (error as { cause?: unknown } | null)?.cause]
+    .map((candidate) => (candidate as { code?: unknown } | null)?.code)
+    .find((value): value is string => typeof value === 'string');
+  return { errorName: name, ...(code && { postgresCode: code }) };
+}
+
 function toApiError(error: unknown, request: FastifyRequest): ApiError {
   if (error instanceof ApiError) return error;
   if (error instanceof ZodError) {
@@ -67,7 +76,7 @@ function toApiError(error: unknown, request: FastifyRequest): ApiError {
   if ((error as FastifyError).statusCode === 400) {
     return new ApiError('VALIDATION_FAILED', 'Request could not be parsed');
   }
-  request.log.error({ err: error }, 'unexpected error');
+  request.log.error(describeUnexpected(error), 'unexpected error');
   return new ApiError('INTERNAL', 'Unexpected error');
 }
 

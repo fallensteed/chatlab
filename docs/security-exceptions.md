@@ -12,8 +12,10 @@ listed in `plan/STATE.md`. No HIGH finding exists.
 | SE-4 | Content type is the client-declared header; bytes are not sniffed (review #4) | Separate S3 origin, `nosniff`, attachment disposition outside the inline list limit impact. Magic-byte check is a later task | Owner: no |
 | SE-5 | App-admin flag is re-read only at sign-in; removal leaves power until the session ends (review #6) | Sessions are bounded by SE-6 timeouts; revoke sessions of the user by hand on removal | Owner: no |
 | SE-6 | Session defaults of 12 h idle and 7 days absolute are long (review #7) | Configurable; internal testing only | Owner: yes (session policy) |
-| SE-7 | Areas not reviewed: `setUserStatus` session revocation, `deliverServerEvent`, `contentDisposition`, log redaction, messaging/channel/admin route handlers, default limiter and upload values in `config.ts` (review "Not reviewed") | Review stopped early. Existing tests cover revocation and redaction; no independent review yet | Owner: yes (accept or commission follow-up review) |
-| SE-8 | `isSessionUsable` does not check `user.status` (defence in depth) | Relies on disable revoking sessions (unverified, see SE-7) | Owner: no |
+| SE-7 | Areas the finished review still did not cover: headers S3 returns on the presigned GET (`nosniff`, content-type override), whether audit entries record the client address, and the servers module invite, role and ban routes (review "Still not covered") | Second pass covered revocation, `deliverServerEvent`, `contentDisposition`, log redaction, messaging/channel/admin routes and `config.ts` defaults; no finding there | Owner: yes (accept or commission follow-up review) |
+| SE-8 | `isSessionUsable` does not check `user.status` (defence in depth) | Relies on disable revoking sessions (covered by tests and the second review pass) | Owner: no |
+
+Fixed after the review: unexpected errors log only error name and Postgres code, never SQL or bound params (review #9).
 
 Fixed in P7-C6: CSP now has `form-action 'self'` and `script-src 'self'` (review #8); the
 open-socket cap reserves its slot in `admit` (review #5).

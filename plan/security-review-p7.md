@@ -2,9 +2,9 @@
 
 Date: 2026-12-12. Read-only review of `apps/server/src` against `docs/threat-model.md`
 and `.claude/skills/secure-defaults`. No code was changed. The coordinator stopped the
-review early, so the scope is partial (see "Not reviewed").
+review early; a second pass the same day covered the remaining scope (see "Second pass").
 
-Counts: high 0, medium 3, low 5.
+Counts: high 0, medium 4, low 5.
 
 ## Findings
 
@@ -18,10 +18,11 @@ Counts: high 0, medium 3, low 5.
 | 6 | low | `modules/identity/domain/use-cases/sign-in-user.ts:35` | The app-admin flag is re-read only at sign-in. Removing a subject from `APP_ADMIN_SUBJECTS`, or the claim at the IdP, leaves app-admin power until the session ends (up to 7 days). | At start-up, revoke the sessions of users whose flag no longer matches the config, or re-evaluate the flag on each request. | No |
 | 7 | low | `modules/identity/index.ts:40-41` | The default timeouts (12 h idle, 7 days absolute) are long for a defence deployment. A stolen or unattended session stays valid for days. | Set the defaults to a policy value, for example 30 min idle and 12 h absolute, and record it in an ADR. | Yes: session policy |
 | 8 | low | `apps/server/src/http/security-headers.ts:14` | The CSP has no `form-action`, and `default-src` does not cover it. Injected markup could post a form to any origin. | Add `form-action 'self'` (and an explicit `script-src 'self'`) to the CSP. | No |
+| 9 | medium | `apps/server/src/http/errors.ts:70` | Unexpected errors are logged as `{ err }`. drizzle-orm 0.45 wraps database failures in `DrizzleQueryError`, whose message holds the SQL and its bound `params`. A failed insert or update writes message bodies, file names, display names or emails into the logs, and the redact paths (`token`, `secret`, `code`, `state`) do not match `err.message`. Anyone with log access reads chat content. | Log only the error class, the Postgres `code` and the `cause` message (never `params`) for database errors, and add a test that a failed send does not put the body in the log. | No |
 
 Defence in depth, not counted as a finding: `isSessionUsable`
 (`modules/identity/domain/use-cases/check-session.ts:18`) does not check `user.status`. It
-relies on user disable revoking sessions, which this review did not verify (see below).
+relies on user disable revoking sessions, which the second pass verified (below).
 
 ## Checked and fine
 - OIDC: PKCE S256, state stored hashed, a binding cookie for login CSRF, nonce, and a
@@ -43,8 +44,36 @@ relies on user disable revoking sessions, which this review did not verify (see 
   signs content-type and content-length; the GET lives 300 s and is audited; a missing
   upload and a hidden one give the same NOT_FOUND.
 
-## Not reviewed (follow-up)
-- Whether `setUserStatus` revokes sessions in the same transaction.
-- `deliverServerEvent`, `contentDisposition`, and log redaction.
-- The messaging, channel and admin route handlers.
-- The default limiter and upload values in `config.ts`.
+## Second pass: checked and fine
+- User disable: `disableUser` (`modules/admin/domain/app-users.ts:38`) sets the status,
+  revokes every active session, writes the audit entry and publishes `sessionRevoked` in
+  one transaction (`modules/admin/adapters/transaction.ts:15`). It refuses the caller
+  disabling themself.
+- Admin routes: every `/api/admin/*` and audit route declares its action and the session
+  pre-handler, and each use case calls `requireAllowed` with the app action before any
+  read. Server audit loads the server scope first and limits non-owners to visible channels.
+- Messaging: send, history and read state load the channel scope from the channel id and
+  authorise against the channel's server. Edit and delete load the message, then the scope
+  of its channel, with the author guard; a missing and a hidden message give the same
+  NOT_FOUND. Attachments are claimed only for the sender and the channel.
+- Channels: list, create, update, delete, reorder and member actions all authorise against
+  the scope loaded from the database. Adding a member requires an active server member;
+  `privateChannel.join` checks the channel belongs to the path's server. The reorder audit
+  names no private channel.
+- Server-scope realtime (`modules/realtime/adapters/server-delivery.ts:74`): each receiver
+  is judged from current rows (active member, and channel visibility for channel events);
+  the removed user gets only their own removal event; subscriptions are dropped on server
+  delete, membership end, channel removal and channel delete.
+- Download headers (`modules/files/domain/disposition.ts:18`): `attachment` unless the type
+  is on the inline list; the plain filename strips control characters, quotes and
+  backslashes, and `filename*` is RFC 5987 encoded. No header injection.
+- Log redaction (`http/logging.ts`): the request serializer keeps method and path only (no
+  query, no headers); cookie, authorization and set-cookie are redacted as well. See #9.
+- `config.ts` defaults: host is loopback, `TRUST_PROXY` off, all limits positive integers,
+  start-up fails on missing S3 or migration settings, and the inline list may not contain a
+  forbidden type. Limiter values are reasonable; their weakness is #1.
+
+## Still not covered
+- The headers S3 returns on the presigned GET (`nosniff`, response content-type override).
+- Whether audit entries record "from where" (client address), as the skill requires.
+- The servers module routes (invites, roles, bans) beyond what the first pass covered.
