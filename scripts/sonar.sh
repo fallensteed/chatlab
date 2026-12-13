@@ -184,18 +184,25 @@ scan() {
   report
 }
 
-# Prints the gate status, each failed condition and open issues; exit 1 unless the gate is OK.
+# Prints the gate status, failed conditions, issue counts per severity, open issues and open hotspots.
+# Exit 1 unless the gate is OK.
 report() {
-  local gate issues
+  local gate issues hotspots
   gate="$(api qualitygates/project_status --get --data-urlencode "projectKey=$PROJECT_KEY")"
   issues="$(api issues/search --get --data-urlencode "componentKeys=$PROJECT_KEY" \
-    --data-urlencode resolved=false --data-urlencode ps=100)"
+    --data-urlencode resolved=false --data-urlencode facets=severities --data-urlencode ps=100)"
+  hotspots="$(api hotspots/search --get --data-urlencode "project=$PROJECT_KEY" \
+    --data-urlencode status=TO_REVIEW --data-urlencode ps=100)"
   {
     jq -r '"gate=\(.projectStatus.status)"' <<<"$gate"
     jq -r '.projectStatus.conditions[] | select(.status == "ERROR")
       | "condition \(.metricKey) \(.actualValue) (limit \(.errorThreshold))"' <<<"$gate"
     jq -r '"\(.total) open issues"' <<<"$issues"
+    jq -r '.facets[] | select(.property == "severities") | .values[]
+      | "severity \(.val) \(.count)"' <<<"$issues"
     jq -r '.issues[] | "\(.severity) \(.rule) \(.component | sub("^[^:]*:"; "")):\(.line // 0) \(.message)"' <<<"$issues"
+    jq -r '"\(.paging.total) open hotspots"' <<<"$hotspots"
+    jq -r '.hotspots[] | "\(.vulnerabilityProbability) \(.ruleKey) \(.component | sub("^[^:]*:"; "")):\(.line // 0) \(.message)"' <<<"$hotspots"
   } | head -n "$REPORT_LINES"
   local status
   status="$(jq -r .projectStatus.status <<<"$gate")"

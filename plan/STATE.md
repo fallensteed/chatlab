@@ -4,9 +4,15 @@ Keep this file under 120 lines. Newest phase at the top. Each phase gets at most
 what exists now, how to run it, numbers from the last gate, anything the next session must know.
 
 ## Current
-- Phase: 6 done; 5 done; 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
+- Phase: 7 done; 6 done; 5 done; 4 done; Phase 3 done; open owner item (Phase 2): real-browser Secure-cookie check on http://127.0.0.1
 - Branch: overnight
-- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 6
+- Last gate: `./scripts/gate.sh --full` GATE PASS for Phase 7
+
+## Phase 7 Delivery hardening: done
+- Done: P7-C1..C8 (cards plan/cards/phase-7.md, ADR-022). Image: `scripts/gate-steps/image-build.sh`, Containerfile (distroless debian13, nonroot, Trivy 0 HIGH/CRITICAL), SBOM docs/sbom/. Chart deploy/helm/chatlab (helm-lint, manifests steps). Smoke: `./scripts/e2e.sh` (Playwright, passes; Secure cookie on http://127.0.0.1 confirmed, Phase 2 owner item closed). Docs: README.md, docs/operations.md, docs/testing.md.
+- Gate: `./scripts/gate.sh --full` GATE PASS (logs/gate-full-p7b.txt); coverage server 99.46/95.42/99.25, web 99.35/96.15/98.65, contracts/tooling 100; Sonar OK 0 issues, 0 hotspots.
+- Needs owner sign-off (docs/security-exceptions.md): SE-1 rate limits multiply by replica count, SE-3 no upload byte quota, SE-6 parts of security review not done (messaging/admin routes, log redaction, disable-user session revoke), SE-7 isSessionUsable status check. Unfixed, listed: SE-2 upload object not re-checked after complete (ETag), SE-4 app-admin rights lag up to 7 days, SE-5 long session timeouts, SE-8. Security review was partial (plan/security-review-p7.md).
+- Notes: chart pins Kubernetes 1.31.0 and TRUST_PROXY=true; DNS egress allows any destination; migration Job egress not restricted; apps/web has no `dev` script (README uses vite exec); helm/kubeconform/playwright run as pinned containers; e2e needs the chatlab podman store.
 
 ## Phase 6 Administration: done
 - Done: P6-C1..C8 (schema, chatlab_app least-privilege role, member/ban/role routes, audit reads with private-channel filter, app admin module, web server settings tabs, web /admin screens, privilege and audit coverage tests). Cards: plan/cards/phase-6.md; ADR-021.

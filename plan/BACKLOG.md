@@ -202,20 +202,20 @@ Accept: the privilege tests pass and each admin screen has loading, empty and er
 ## Phase 7: Delivery hardening
 Gate: full, plus image and chart checks.
 
-- [ ] P7-1 `Containerfile`: multi-stage, non-root, read-only root file system friendly,
+- [x] P7-1 `Containerfile`: multi-stage, non-root, read-only root file system friendly,
       health check. Server serves the built web assets (ADR-006). Image builds with podman.
-- [ ] P7-2 Helm chart `deploy/helm/chatlab` per ADR-009: Deployment with 2 replicas and
+- [x] P7-2 Helm chart `deploy/helm/chatlab` per ADR-009: Deployment with 2 replicas and
       probes, Service, Ingress that allows WebSocket, autoscaler, disruption budget, network
       policy, migration Job, values for external PostgreSQL, S3 and OIDC.
       Accept: `helm lint` and a schema check of the rendered manifests pass in the gate.
-- [ ] P7-3 Trivy image scan with no HIGH or CRITICAL. Software bill of materials in `docs/sbom/`.
-- [ ] P7-4 SonarQube: gate green, no open issue above low severity, all hotspots reviewed.
-- [ ] P7-5 Browser smoke test (Playwright, Chromium only) against the dev stack: sign in,
+- [x] P7-3 Trivy image scan with no HIGH or CRITICAL. Software bill of materials in `docs/sbom/`.
+- [x] P7-4 SonarQube: gate green, no open issue above low severity, all hotspots reviewed.
+- [x] P7-5 Browser smoke test (Playwright, Chromium only) against the dev stack: sign in,
       create server, create channel, send message, second user receives it, upload a file.
-- [ ] P7-6 security-advisor reviews sign-in, sessions, authorisation, WebSocket and upload
+- [x] P7-6 security-advisor reviews sign-in, sessions, authorisation, WebSocket and upload
       code against `docs/threat-model.md`. Findings fixed or recorded with owner sign-off needed.
-- [ ] P7-7 Whole-branch simplification pass by the simplifier, then the gate again.
-- [ ] P7-8 Docs: root `README.md` quick start, `docs/operations.md` (configuration, migrations,
+- [x] P7-7 Whole-branch simplification pass by the simplifier, then the gate again.
+- [x] P7-8 Docs: root `README.md` quick start, `docs/operations.md` (configuration, migrations,
       backup, scaling notes), `docs/testing.md`.
 
 Accept: a newcomer can follow the README from clone to a running app on this machine.

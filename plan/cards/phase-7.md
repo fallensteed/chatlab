@@ -210,7 +210,7 @@ Tests first:
 - scripts/tests/sonar.test.sh: report output includes the hotspot and severity lines
 Reference: .claude/skills/quality-gate#sonarqube and #fixing-findings, ADR-008
 Out of scope: changing gate conditions, rule profiles or exclusions (CLAUDE.md rule 5).
-- [ ] done
+- [x] done
 
 ### P7-C8 README quick start, operations and testing docs (P7-8)
 Worker: implementer
@@ -235,4 +235,4 @@ Tests first:
 - every command in the README quick start runs and exits 0 in the readme check
 Reference: plan/DECISIONS.md#adr-022, ADR-007, ADR-012, docs/README.md
 Out of scope: changing any script or code to make the docs simpler; return a problem statement instead.
-- [ ] done
+- [x] done

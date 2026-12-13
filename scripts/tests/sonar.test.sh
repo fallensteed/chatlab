@@ -23,6 +23,9 @@ done
 api "qualitygates/get_by_project?project=chatlab" | jq -e '.qualityGate.name == "chatlab"' >/dev/null \
   || fail "chatlab gate not selected for the project"
 
-lines="$(./scripts/sonar.sh report | wc -l || true)"
+output="$(./scripts/sonar.sh report || true)"
+grep -q '^[0-9]* open hotspots$' <<<"$output" || fail "report lacks the open hotspot count"
+grep -q '^[0-9]* open issues$' <<<"$output" || fail "report lacks the open issue count"
+lines="$(wc -l <<<"$output")"
 (( lines <= 30 )) || fail "report prints more than 30 lines"
 echo "sonar.sh checks passed"
