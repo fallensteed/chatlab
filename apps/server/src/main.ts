@@ -95,7 +95,8 @@ function createRunnerFor(
 }
 
 /**
- * Starts the server from an environment: pending migrations run before anything listens.
+ * Starts the server from an environment: unless MIGRATE_ON_START is false, pending
+ * migrations run before anything listens.
  * Closing the app also closes the database.
  */
 export async function start(env: Record<string, string | undefined>): Promise<FastifyInstance> {
@@ -106,7 +107,8 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
     clientSecret: config.oidcClientSecret,
     redirectUri: `${config.publicOrigin}${CALLBACK_PATH}`,
   });
-  await applyMigrations(config.databaseMigrationUrl); // owner role; its connection closes after
+  const ownerUrl = config.migrateOnStart ? config.databaseMigrationUrl : undefined;
+  if (ownerUrl !== undefined) await applyMigrations(ownerUrl); // owner role; closes after
   const database = connectDatabase(config.databaseUrl);
   const bus = createBusFor(config);
   const identity = createIdentity(database.db, { appAdmin: config.appAdmin, oidc, bus });
@@ -133,7 +135,7 @@ export async function start(env: Record<string, string | undefined>): Promise<Fa
       });
     },
   });
-  await app.listen({ host: '127.0.0.1', port: config.port });
+  await app.listen({ host: config.host, port: config.port });
   jobs.start();
   return app;
 }

@@ -76,6 +76,19 @@ describe('start', () => {
     DATABASE_HOOK_TIMEOUT_MS,
   );
 
+  it('starts without touching the owner connection when MIGRATE_ON_START is false', async () => {
+    const unreachableOwnerUrl = 'postgres://owner:unused@127.0.0.1:1/unreachable';
+
+    const app = await start({
+      ...env,
+      DATABASE_MIGRATION_URL: unreachableOwnerUrl,
+      MIGRATE_ON_START: 'false',
+    });
+
+    expect((await app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
+    await app.close();
+  });
+
   it('listens on loopback and answers healthz', async () => {
     const app = await start(env);
 

@@ -60,6 +60,7 @@ OW owner, AD admin, MO moderator, ME member, NM non-member (signed in).
 | Action id | Class | AA | OW | AD | MO | ME | NM | Route or event |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | health.read | public | yes | yes | yes | yes | yes | yes | GET /healthz, GET /readyz |
+| web.read | public | yes | yes | yes | yes | yes | yes | GET /assets/*, and any other non-API GET that accepts HTML (only when `WEB_ROOT` is set) |
 | auth.login | public | yes | yes | yes | yes | yes | yes | GET /api/auth/login |
 | auth.callback | public | yes | yes | yes | yes | yes | yes | GET /api/auth/callback |
 | session.revoke | self | yes | yes | yes | yes | yes | yes | POST /api/auth/logout |

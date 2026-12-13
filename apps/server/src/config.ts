@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { AppAdminConfig } from './modules/identity/domain/app-admin';
 
 const DEFAULT_PORT = 13000; // ADR-007
+const DEFAULT_HOST = '127.0.0.1'; // loopback unless the deployment says otherwise (ADR-007)
 const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 20;
 const DEFAULT_INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE = 10;
 const DEFAULT_CHANNEL_WRITE_RATE_LIMIT_PER_MINUTE = 20;
@@ -52,12 +53,15 @@ const mediaTypeList = (defaults: string) =>
 
 const environmentSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  DATABASE_MIGRATION_URL: z.string().min(1),
+  DATABASE_MIGRATION_URL: z.string().min(1).optional(),
   OIDC_ISSUER: z.url(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1).optional(),
   PUBLIC_ORIGIN: z.url(),
+  HOST: z.string().min(1).default(DEFAULT_HOST),
   PORT: portNumber.default(DEFAULT_PORT),
+  WEB_ROOT: z.string().min(1).optional(),
+  MIGRATE_ON_START: booleanText.default(true),
   TRUST_PROXY: booleanText.default(false),
   AUTH_RATE_LIMIT_PER_MINUTE: positiveInteger.default(DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE),
   INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE: positiveInteger.default(
@@ -125,14 +129,19 @@ export interface S3Config {
 export interface Config {
   /** The least-privilege application role (docs/data-model.md#database-roles). */
   databaseUrl: string;
-  /** The owner role; used only by the start-up migration. */
-  databaseMigrationUrl: string;
+  /** The owner role; used only by migrations. Present whenever `migrateOnStart` is true. */
+  databaseMigrationUrl: string | undefined;
+  /** Whether start applies pending migrations; false when a separate job does (ADR-022). */
+  migrateOnStart: boolean;
   oidcIssuer: string;
   oidcClientId: string;
   oidcClientSecret: string | undefined;
   /** Origin without a trailing slash, as browsers send it in `Origin`. */
   publicOrigin: string;
+  host: string;
   port: number;
+  /** Directory of built web assets; undefined serves the API only. */
+  webRoot: string | undefined;
   trustProxy: boolean;
   authRateLimitPerMinute: number;
   inviteAcceptRateLimitPerMinute: number;
@@ -166,6 +175,11 @@ function invalidUploadVariables(values: Values): string[] {
   return isInlineSafe ? [] : ['UPLOAD_INLINE_TYPES'];
 }
 
+function missingMigrationVariables(values: Values): string[] {
+  const isMissing = values.MIGRATE_ON_START && values.DATABASE_MIGRATION_URL === undefined;
+  return isMissing ? ['DATABASE_MIGRATION_URL'] : [];
+}
+
 function missingS3Variables(values: Values): string[] {
   if (values.S3_ENDPOINT === undefined) return [];
   const required = {
@@ -176,6 +190,14 @@ function missingS3Variables(values: Values): string[] {
   return Object.entries(required)
     .filter(([, value]) => value === undefined)
     .map(([name]) => name);
+}
+
+function invalidVariables(values: Values): string[] {
+  return [
+    ...missingMigrationVariables(values),
+    ...invalidUploadVariables(values),
+    ...missingS3Variables(values),
+  ];
 }
 
 function s3ConfigFrom(values: Values): S3Config | undefined {
@@ -220,16 +242,19 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw new ConfigError([...new Set(names)]);
   }
   const values = parsed.data;
-  const invalid = [...invalidUploadVariables(values), ...missingS3Variables(values)];
+  const invalid = invalidVariables(values);
   if (invalid.length > 0) throw new ConfigError(invalid);
   return {
     databaseUrl: values.DATABASE_URL,
     databaseMigrationUrl: values.DATABASE_MIGRATION_URL,
+    migrateOnStart: values.MIGRATE_ON_START,
     oidcIssuer: values.OIDC_ISSUER,
     oidcClientId: values.OIDC_CLIENT_ID,
     oidcClientSecret: values.OIDC_CLIENT_SECRET,
     publicOrigin: new URL(values.PUBLIC_ORIGIN).origin,
+    host: values.HOST,
     port: values.PORT,
+    webRoot: values.WEB_ROOT,
     trustProxy: values.TRUST_PROXY,
     authRateLimitPerMinute: values.AUTH_RATE_LIMIT_PER_MINUTE,
     inviteAcceptRateLimitPerMinute: values.INVITE_ACCEPT_RATE_LIMIT_PER_MINUTE,

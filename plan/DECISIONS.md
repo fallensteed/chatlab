@@ -528,3 +528,47 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   5. Scope cuts: the private-channel members panel in the settings Channels tab is not built
      (members are managed where Phase 3 put them); the web keeps "Create server" visible and
      shows the FORBIDDEN answer when the policy is app_admins (no `/api/me` field added).
+
+## ADR-022 Phase 7 scope and implementation choices
+- 2026-12-12, architect, for human review. **Items 4 and 7 are hard to reverse or bend
+  ADR-007** (migration credentials leave the app pod; one container off the `chatlab`
+  network); the orchestrator may take them to the advisor.
+  1. Tools run as pinned containers from the chatlab store (ADR-007 "scanners as pinned
+     containers"): helm, kubeconform, trivy (existing 0.77.0) and the Playwright browser
+     image. Nothing is installed on the host; caches go under `$CHATLAB_DATA/cache/<tool>`.
+     Rules out host installs of helm/kubeconform and host Chromium (it lacks libgbm, libatk
+     and libasound, and installing them needs sudo).
+  2. Server build: esbuild (MIT, already in the lockfile; added as a direct devDependency of
+     `@chatlab/server`) bundles `bin/serve.ts` and `bin/migrate.ts` with the workspace packages
+     inlined and npm dependencies external. Web build: `vite build` to `apps/web/dist`.
+     Rules out running tsx in production and a `tsc` emit (extensionless ESM imports).
+  3. The server serves the built web assets (ADR-006) with `@fastify/static` (MIT, fastify
+     org) when `WEB_ROOT` is set; unset keeps today's dev and test behaviour. Non-API GETs
+     that accept HTML fall back to `index.html` (sent with `cache-control: no-cache`); hashed
+     `/assets/*` are immutable. New `HOST` setting (default 127.0.0.1; the image sets 0.0.0.0).
+  4. Migrations: `MIGRATE_ON_START` (default true, so dev is unchanged) and a `bin/migrate.ts`
+     entry that migrates and exits. `DATABASE_MIGRATION_URL` is required only when migrating.
+     The chart runs migrations in a pre-install/pre-upgrade hook Job that alone receives the
+     owner URL; the Deployment sets `MIGRATE_ON_START=false` and never sees it (ADR-021 item 2).
+     The `chatlab_app` role is created by the operator before install (docs/operations.md).
+  5. Image: build stage `node:22-bookworm-slim`, runtime `gcr.io/distroless/nodejs22-debian12:nonroot`
+     (both pinned by digest), UID 65532, `podman build --format docker` so HEALTHCHECK (an exec
+     of a small node script calling `/healthz`) is kept. Name `localhost/chatlab-server`.
+     No `--ignore-unfixed`: an unfixable HIGH or CRITICAL goes to docs/security-exceptions.md
+     through the architect.
+  6. Full gate adds, in order: image-build, trivy-image, helm-lint, manifests (kubeconform
+     `-strict` against a pinned Kubernetes version, plus scripts/tests/chart.test.sh assertions
+     on the rendered output). The image check runs the container read-only on the `chatlab`
+     network against chatlab-postgres. The SBOM (CycloneDX, by trivy) is written by
+     `scripts/sbom.sh` to `docs/sbom/`, not by the gate.
+  7. Browser smoke (P7-5): Playwright runs in the pinned Playwright image, container
+     `chatlab-e2e`, `--rm`, with pasta forwarding only ports 13000, 19080 and 19333 from the
+     container's loopback to the host's, so the browser sees the same 127.0.0.1 origins as the
+     server and Keycloak (a secure context, so Secure cookies work). It publishes and listens on
+     nothing. Rules out `--network host` (shares the host namespace with the owner's
+     services) and a `chatlab`-network browser (http on a non-loopback name drops Secure cookies).
+     `scripts/e2e.sh` is run by hand, not by the gate; evidence goes to `logs/e2e/`.
+  8. P7-6 (security-advisor) and P7-7 (simplifier) are agent runs by the orchestrator, not
+     cards; P7-C6 fixes the review findings. Background jobs run on every replica. P7-C1
+     proves two concurrent runs of each job end like one run; if one does not, that job takes
+     a `pg_try_advisory_xact_lock` and skips when busy. No leader election.

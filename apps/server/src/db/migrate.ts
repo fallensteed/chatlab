@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
-const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../drizzle', import.meta.url));
+/** From a bundled `dist/*.mjs` the SQL sits beside it (build.mjs copies it); from `src/db` it is two levels up. */
+const BUNDLED_MIGRATIONS = fileURLToPath(new URL('./drizzle', import.meta.url));
+const SOURCE_MIGRATIONS = fileURLToPath(new URL('../../drizzle', import.meta.url));
+const MIGRATIONS_FOLDER = existsSync(BUNDLED_MIGRATIONS) ? BUNDLED_MIGRATIONS : SOURCE_MIGRATIONS;
 
 /** Arbitrary constant naming the advisory lock that serialises concurrent migration runs. */
 const MIGRATION_LOCK_KEY = 4_242_017;

@@ -9,6 +9,7 @@ import { addOriginCheck } from './http/origin-check';
 import { requireKnownActions } from './http/route-actions';
 import { addRequestIdHeader, generateRequestId } from './http/request-id';
 import { addSecurityHeaders } from './http/security-headers';
+import { registerWebAssets, webNotFoundHandler } from './http/web-assets';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -49,10 +50,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     errorResponseBuilder: () => new ApiError('RATE_LIMITED', 'Too many requests'),
   });
   app.setErrorHandler(handleError);
-  app.setNotFoundHandler(handleNotFound);
+  app.setNotFoundHandler(
+    config.webRoot === undefined ? handleNotFound : webNotFoundHandler(config.webRoot),
+  );
 
   requireKnownActions(app);
   registerHealthRoutes(app, options.ping);
+  if (config.webRoot !== undefined) registerWebAssets(app, config.webRoot);
   options.routes?.(app);
   await app.ready();
   return app;

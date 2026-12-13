@@ -69,6 +69,7 @@ function appOnly(id: string, guard: Cell = Y): ActionDefinition {
 
 export const ACTIONS: readonly ActionDefinition[] = [
   sameForAll('health.read', 'public'),
+  sameForAll('web.read', 'public'),
   sameForAll('auth.login', 'public'),
   sameForAll('auth.callback', 'public'),
   sameForAll('session.revoke', 'self'),

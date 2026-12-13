@@ -72,6 +72,8 @@ size 1..configured maximum. Strings are trimmed; a name that is empty after trim
 | --- | --- | --- | --- | --- | --- |
 | GET | /healthz | health.read | - | healthResponse | - |
 | GET | /readyz | health.read | - | healthResponse | UNAVAILABLE |
+| GET | /assets/* | web.read | - | a built web asset, `cache-control: public, max-age=31536000, immutable`; registered only when `WEB_ROOT` is set | NOT_FOUND |
+| GET | any other non-`/api` path accepting `text/html` | web.read | - | `index.html` with `cache-control: no-cache` and the security headers; only when `WEB_ROOT` is set, otherwise NOT_FOUND | NOT_FOUND |
 | GET | /api/auth/login?returnTo= | auth.login | authLoginRequest (query: `returnTo` optional relative path, max 512, default `/`; an unusable value falls back to `/`) | 302 to issuer | UNAVAILABLE |
 | GET | /api/auth/callback?code=&state= | auth.callback | authCallbackRequest (query, not strict: unknown keys such as `session_state` are dropped; `code`, `state`, `iss`, `error` optional; query response mode only, never form_post, so the SameSite=Lax binding cookie arrives, ADR-005) | 302 to `returnTo` or `/signin-failed` | - (every failure, including a malformed query or an issuer `error`, redirects; never 400) |
 | POST | /api/auth/logout | session.revoke | - | 204 | ORIGIN_REJECTED |

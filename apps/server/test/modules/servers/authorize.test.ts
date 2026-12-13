@@ -14,6 +14,7 @@ import {
 // Columns: AA OW AD MO ME NM. "-" denies; any other word is a guard (or "yes").
 const EXPECTED_MATRIX = `
 health.read public yes yes yes yes yes yes
+web.read public yes yes yes yes yes yes
 auth.login public yes yes yes yes yes yes
 auth.callback public yes yes yes yes yes yes
 session.revoke self yes yes yes yes yes yes

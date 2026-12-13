@@ -171,3 +171,42 @@ describe('loadConfig event retention', () => {
     expect(loadConfig({ ...validEnv, EVENT_RETENTION_HOURS: '24' }).eventRetentionHours).toBe(24);
   });
 });
+
+describe('loadConfig production runtime', () => {
+  const withoutMigrationUrl = (extra: Record<string, string>): Record<string, string> => {
+    const env: Record<string, string> = { ...validEnv, ...extra };
+    delete env['DATABASE_MIGRATION_URL'];
+    return env;
+  };
+
+  it.each([
+    { name: 'HOST', pick: (c: ReturnType<typeof loadConfig>) => c.host, value: '0.0.0.0' },
+    { name: 'WEB_ROOT', pick: (c: ReturnType<typeof loadConfig>) => c.webRoot, value: '/srv/web' },
+  ])('reads $name and leaves it at its default when unset', ({ name, pick, value }) => {
+    const defaults = { HOST: '127.0.0.1', WEB_ROOT: undefined };
+
+    expect(pick(loadConfig(validEnv))).toBe(defaults[name as 'HOST' | 'WEB_ROOT']);
+    expect(pick(loadConfig({ ...validEnv, [name]: value }))).toBe(value);
+  });
+
+  it.each([
+    { text: undefined, expected: true },
+    { text: 'true', expected: true },
+    { text: 'false', expected: false },
+  ])('reads MIGRATE_ON_START=$text as $expected', ({ text, expected }) => {
+    const extra = text === undefined ? {} : { MIGRATE_ON_START: text };
+
+    expect(loadConfig({ ...validEnv, ...extra }).migrateOnStart).toBe(expected);
+  });
+
+  it('requires DATABASE_MIGRATION_URL when migrating on start', () => {
+    expect(() => loadConfig(withoutMigrationUrl({}))).toThrow(/DATABASE_MIGRATION_URL/);
+  });
+
+  it('does not require DATABASE_MIGRATION_URL when MIGRATE_ON_START is false', () => {
+    const config = loadConfig(withoutMigrationUrl({ MIGRATE_ON_START: 'false' }));
+
+    expect(config.migrateOnStart).toBe(false);
+    expect(config.databaseMigrationUrl).toBeUndefined();
+  });
+});
