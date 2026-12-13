@@ -35,6 +35,9 @@ REVIEWS="${REVIEWS:-/security-review}"          # run once after Phase 7; empty 
 USE_GOAL="${USE_GOAL:-1}"                       # 1 = use /goal so the session keeps going
 PUSH_BRANCH="${PUSH_BRANCH:-0}"                 # 1 = the driver pushes the overnight branch to origin
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
+# Headless sessions otherwise stop background subagents 10 minutes after the main turn
+# ends, losing half-built cards. The per-session timeout below still caps wall-clock time.
+export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS:-0}"
 
 # Per-session caps. Override one with, for example, PHASE_BUDGET_4=12.
 declare -A PHASE_BUDGET=( [0]=7 [1]=6 [2]=8 [3]=8 [4]=9 [5]=5 [6]=6 [7]=7 [8]=4 )

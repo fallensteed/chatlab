@@ -189,7 +189,9 @@ Gate: full.
 - [ ] P6-4 Privilege tests: server admin cannot call app admin routes; admin of A cannot act
       on B; nobody can raise their own role; the last owner cannot be removed.
 - [ ] P6-5 Web: server settings screens and app admin screens from the UI system.
-- [ ] P6-6 Disabling a user or changing a role revokes their sessions and emits access-changed (from threat model).
+- [ ] P6-6 Disabling a user revokes their sessions and emits access-changed (from threat model).
+      A role change does not revoke sessions; it emits access-changed and permissions are
+      re-checked on every request (ADR-021 item 4, owner confirmed 2026-12-12).
 - [ ] P6-7 Audit table append-only: application database role has insert and select only; test proves update and delete fail (from threat model).
 - [ ] P6-8 Private channels in the server audit: entries about a private channel hold its id only (writer test), and `audit.listServer` filters them per the architect's ruling (proposed: owners and that channel's members only; `app.audit.list` keeps all) (from threat model).
 

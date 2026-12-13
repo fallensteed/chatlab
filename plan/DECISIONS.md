@@ -138,6 +138,9 @@ Images and caches can be pulled again; the source code is kept safe by commits o
   `argparse` (Python-2.0, dev-only via eslint) accepted.
 - 2026-12-12, owner: private channels are required. ADR-015 amended; the Phase 1 documents
   that assumed "every member reads every channel" are updated in P1-8 before P1-4 and P1-7.
+- 2026-12-12, owner: ADR-021 item 4 confirmed. A role change does not revoke sessions
+  (permissions are re-checked on every request and access-changed is emitted); disabling a
+  user does. Backlog P6-6 reworded to match.
 - 2026-12-12, architect (for human review): ADR-010 gains a named-exception table with one
   entry, `argparse` (Python-2.0), a transitive dev-only dependency of eslint via js-yaml.
   Reason: Python-2.0 is a permissive PSF-style licence (attribution only, no copyleft), and
